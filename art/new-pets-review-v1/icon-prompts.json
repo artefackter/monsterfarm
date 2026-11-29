@@ -1,0 +1,58 @@
+{
+  "tool": "ImageGen",
+  "style_reference": "art/pets-melee-icons-v1/icons/ui512/DragonHead.png",
+  "prompts": [
+    {
+      "icon": "01_SnapChest",
+      "text": "Repaint the pet from the FIRST image as a finished square 2D collectible inventory icon. The SECOND image (purple dragon) is ONLY the rendering style guide: thick dark plum ink outline, sculpted cel shading, rich colours and handpainted gloss accents. Copy the first image's animal ONLY, all its distinguishing anatomy, proportions, colours and comic expression. Cobalt chest creature with jagged blue tufts, two round eyes, gigantic red lips and ivory triangular teeth, long bent blue arms and yellow gloves, gold latch. Center the single whole pet inside square transparent canvas, all accessories and extremities fully in frame, readable at 64px, no ground, shadow, border, lettering, backdrop, extra characters or watermark."
+    },
+    {
+      "icon": "02_HonkTwins",
+      "text": "Repaint the pet from the FIRST image as a finished square 2D collectible inventory icon. The SECOND image (purple dragon) is ONLY the rendering style guide: thick dark plum ink outline, sculpted cel shading, rich colours and handpainted gloss accents. Copy the first image's animal ONLY, all its distinguishing anatomy, proportions, colours and comic expression. White goose, one body and two heads on Y-shaped neck. Each angry head has one hollow orange trumpet beak. Center the single whole pet inside square transparent canvas, all accessories and extremities fully in frame, readable at 64px, no ground, shadow, border, lettering, backdrop, extra characters or watermark."
+    },
+    {
+      "icon": "03_TendrilHound",
+      "text": "Repaint the pet from the FIRST image as a finished square 2D collectible inventory icon. The SECOND image (purple dragon) is ONLY the rendering style guide: thick dark plum ink outline, sculpted cel shading, rich colours and handpainted gloss accents. Copy the first image's animal ONLY, all its distinguishing anatomy, proportions, colours and comic expression. Very long black suited dachshund with a featureless white narrow head and drooping ears, tie, four short white paws, four curled black tendrils on back. Center the single whole pet inside square transparent canvas, all accessories and extremities fully in frame, readable at 64px, no ground, shadow, border, lettering, backdrop, extra characters or watermark."
+    },
+    {
+      "icon": "04_RulerGiraffe",
+      "text": "Repaint the pet from the FIRST image as a finished square 2D collectible inventory icon. The SECOND image (purple dragon) is ONLY the rendering style guide: thick dark plum ink outline, sculpted cel shading, rich colours and handpainted gloss accents. Copy the first image's animal ONLY, all its distinguishing anatomy, proportions, colours and comic expression. Short green giraffe body on four hooves, very long yellow measuring ruler neck with black tick marks, round tan bald human face, projecting ears, one hair. Center the single whole pet inside square transparent canvas, all accessories and extremities fully in frame, readable at 64px, no ground, shadow, border, lettering, backdrop, extra characters or watermark."
+    },
+    {
+      "icon": "05_CoilCat",
+      "text": "Repaint the pet from the FIRST image as a finished square 2D collectible inventory icon. The SECOND image (purple dragon) is ONLY the rendering style guide: thick dark plum ink outline, sculpted cel shading, rich colours and handpainted gloss accents. Copy the first image's animal ONLY, all its distinguishing anatomy, proportions, colours and comic expression. Grinning black cat head with white eyes, enormous segmented crescent smile, hollow black helical spring instead of torso, cartoon white mitts and shoes. Center the single whole pet inside square transparent canvas, all accessories and extremities fully in frame, readable at 64px, no ground, shadow, border, lettering, backdrop, extra characters or watermark."
+    },
+    {
+      "icon": "06_FishCabin",
+      "text": "Repaint the pet from the FIRST image as a finished square 2D collectible inventory icon. The SECOND image (purple dragon) is ONLY the rendering style guide: thick dark plum ink outline, sculpted cel shading, rich colours and handpainted gloss accents. Copy the first image's animal ONLY, all its distinguishing anatomy, proportions, colours and comic expression. Round sleepy orange fish with a turquoise aquarium belly showing small blocky dark-haired person seated on a stool inside it. Bubbles and tail. Center the single whole pet inside square transparent canvas, all accessories and extremities fully in frame, readable at 64px, no ground, shadow, border, lettering, backdrop, extra characters or watermark."
+    },
+    {
+      "icon": "07_BurgerKnight",
+      "text": "Repaint the pet from the FIRST image as a finished square 2D collectible inventory icon. The SECOND image (purple dragon) is ONLY the rendering style guide: thick dark plum ink outline, sculpted cel shading, rich colours and handpainted gloss accents. Copy the first image's animal ONLY, all its distinguishing anatomy, proportions, colours and comic expression. Grumpy burger patty knight sandwiched between two golden buns, tiny brown feet, golden toy sword and green cucumber slice shield with three seeds. Center the single whole pet inside square transparent canvas, all accessories and extremities fully in frame, readable at 64px, no ground, shadow, border, lettering, backdrop, extra characters or watermark."
+    },
+    {
+      "icon": "08_PocketCrew",
+      "text": "Repaint the pet from the FIRST image as a finished square 2D collectible inventory icon. The SECOND image (purple dragon) is ONLY the rendering style guide: thick dark plum ink outline, sculpted cel shading, rich colours and handpainted gloss accents. Copy the first image's animal ONLY, all its distinguishing anatomy, proportions, colours and comic expression. One nested space pet. Open outer red suit holds a smaller opened blue suit with tiny yellow one inside. All three cyan visors and both distinct hinged open shells are visible. Center the single whole pet inside square transparent canvas, all accessories and extremities fully in frame, readable at 64px, no ground, shadow, border, lettering, backdrop, extra characters or watermark."
+    },
+    {
+      "icon": "09_ZipShark",
+      "text": "Repaint the pet from the FIRST image as a finished square 2D collectible inventory icon. The SECOND image (purple dragon) is ONLY the rendering style guide: thick dark plum ink outline, sculpted cel shading, rich colours and handpainted gloss accents. Copy the first image's animal ONLY, all its distinguishing anatomy, proportions, colours and comic expression. Rotund blue gray shark on four little feet, white belly, angular black angry eyes, gold zipper along the mouth, one tooth, big hollow zipper pull. Center the single whole pet inside square transparent canvas, all accessories and extremities fully in frame, readable at 64px, no ground, shadow, border, lettering, backdrop, extra characters or watermark."
+    },
+    {
+      "icon": "10_SpiderGran",
+      "text": "Repaint the pet from the FIRST image as a finished square 2D collectible inventory icon. The SECOND image (purple dragon) is ONLY the rendering style guide: thick dark plum ink outline, sculpted cel shading, rich colours and handpainted gloss accents. Copy the first image's animal ONLY, all its distinguishing anatomy, proportions, colours and comic expression. Grey haired old lady's angry face, white eyes, two teeth, grey dome dress on bent dark spider legs and two short raised wooden clubs. Center the single whole pet inside square transparent canvas, all accessories and extremities fully in frame, readable at 64px, no ground, shadow, border, lettering, backdrop, extra characters or watermark."
+    },
+    {
+      "icon": "11_WingedMolar",
+      "text": "Repaint the pet from the FIRST image as a finished square 2D collectible inventory icon. The SECOND image (purple dragon) is ONLY the rendering style guide: thick dark plum ink outline, sculpted cel shading, rich colours and handpainted gloss accents. Copy the first image's animal ONLY, all its distinguishing anatomy, proportions, colours and comic expression. Ivory molar with four tapered roots, two purple crystal wings, square black eyes and beaming smile with a row of tiny square teeth. Center the single whole pet inside square transparent canvas, all accessories and extremities fully in frame, readable at 64px, no ground, shadow, border, lettering, backdrop, extra characters or watermark."
+    },
+    {
+      "icon": "12_RibbonMimic",
+      "text": "Repaint the pet from the FIRST image as a finished square 2D collectible inventory icon. The SECOND image (purple dragon) is ONLY the rendering style guide: thick dark plum ink outline, sculpted cel shading, rich colours and handpainted gloss accents. Copy the first image's animal ONLY, all its distinguishing anatomy, proportions, colours and comic expression. Purple gift box with an open toothy bite, red ribbon unfurling from mouth like a tongue, raised red bow with a scowling eye hiding in each loop, four small purple feet. Center the single whole pet inside square transparent canvas, all accessories and extremities fully in frame, readable at 64px, no ground, shadow, border, lettering, backdrop, extra characters or watermark."
+    },
+    {
+      "icon": "13_CrownKnuckles",
+      "text": "Repaint the pet from the FIRST image as a finished square 2D collectible inventory icon. The SECOND image (purple dragon) is ONLY the rendering style guide: thick dark plum ink outline, sculpted cel shading, rich colours and handpainted gloss accents. Copy the first image's animal ONLY, all its distinguishing anatomy, proportions, colours and comic expression. Tiny blue crowned head, one simple eye and one X button eye, smile with blue drool, absurdly big blue arms and fists supporting tiny dangling body and feet. Center the single whole pet inside square transparent canvas, all accessories and extremities fully in frame, readable at 64px, no ground, shadow, border, lettering, backdrop, extra characters or watermark."
+    }
+  ]
+}

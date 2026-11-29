@@ -1,0 +1,696 @@
+{
+  "approval": "source_designs_approved",
+  "source": "../new-pets-review-v1",
+  "totals": {
+    "model_bytes_before": 2033236,
+    "model_bytes_after": 1279324,
+    "icon_bytes_before": 2500024,
+    "ui512_bytes": 1666535,
+    "small256_bytes": 609017,
+    "triangles_before": 23492,
+    "triangles_after": 20219,
+    "blender_bytes_before": 1487338,
+    "blender_bytes_after": 1217820
+  },
+  "icon_method": "RGBA8 PNG. UI512 preserves every original alpha value. Small256 uses an alpha-aware Lanczos resize. RGB is rounded to steps of 4 at both resolutions.",
+  "mesh_method": "Prune enclosed polygons, deduplicate vertex records, pack color as normalized unsigned short, optimize index order and vertex fetch. Only nearly planar faces use implicit flat normals. Editable scenes keep named parts and only remove faces enclosed within the same part.",
+  "render_comparison": "320 x 320, identical optics and lighting, front three-quarter and rear three-quarter. Mask threshold 0.5.",
+  "assets": [
+    {
+      "id": "01_SnapChest",
+      "name": "Сундук-хватайка",
+      "model": "models/01_SnapChest.glb",
+      "editable": "blender/01_SnapChest.blend",
+      "model_stats": {
+        "id": "01_SnapChest",
+        "model_bytes_before": 148320,
+        "model_bytes_after": 115640,
+        "triangles_before": 1624,
+        "triangles_after": 1430,
+        "vertices_before": 3816,
+        "vertices_after": 3310,
+        "flat_shading_from_faces": false,
+        "color_bits": 16,
+        "max_srgb_error": 0.01057
+      },
+      "icons": {
+        "id": "01_SnapChest",
+        "source_bytes": 239473,
+        "profiles": {
+          "ui512": {
+            "file": "icons/ui512/01_SnapChest.png",
+            "bytes": 159272,
+            "alpha_matches_reference_at_size": true,
+            "max_visible_rgb_error": 2,
+            "max_display_mean_error": 0.4862
+          },
+          "small256": {
+            "file": "icons/small256/01_SnapChest.png",
+            "bytes": 58571,
+            "alpha_matches_reference_at_size": true,
+            "max_visible_rgb_error": 2,
+            "max_display_mean_error": 0.7523
+          }
+        }
+      },
+      "blender_bytes_before": 112547,
+      "blender_bytes_after": 91942,
+      "paired_renders": {
+        "front": {
+          "silhouette_iou": 1.0,
+          "visible_rgb_mae": 0.0,
+          "visible_rgb_p99": 0.0
+        },
+        "back": {
+          "silhouette_iou": 1.0,
+          "visible_rgb_mae": 0.0,
+          "visible_rgb_p99": 0.0
+        }
+      }
+    },
+    {
+      "id": "02_HonkTwins",
+      "name": "Двугусь",
+      "model": "models/02_HonkTwins.glb",
+      "editable": "blender/02_HonkTwins.blend",
+      "model_stats": {
+        "id": "02_HonkTwins",
+        "model_bytes_before": 119744,
+        "model_bytes_after": 24880,
+        "triangles_before": 1388,
+        "triangles_after": 1191,
+        "vertices_before": 3060,
+        "vertices_after": 832,
+        "flat_shading_from_faces": true,
+        "color_bits": 16,
+        "max_srgb_error": 0.01334
+      },
+      "icons": {
+        "id": "02_HonkTwins",
+        "source_bytes": 160061,
+        "profiles": {
+          "ui512": {
+            "file": "icons/ui512/02_HonkTwins.png",
+            "bytes": 112576,
+            "alpha_matches_reference_at_size": true,
+            "max_visible_rgb_error": 2,
+            "max_display_mean_error": 0.2996
+          },
+          "small256": {
+            "file": "icons/small256/02_HonkTwins.png",
+            "bytes": 41088,
+            "alpha_matches_reference_at_size": true,
+            "max_visible_rgb_error": 2,
+            "max_display_mean_error": 0.5282
+          }
+        }
+      },
+      "blender_bytes_before": 107621,
+      "blender_bytes_after": 89354,
+      "paired_renders": {
+        "front": {
+          "silhouette_iou": 1.0,
+          "visible_rgb_mae": 0.0041,
+          "visible_rgb_p99": 0.0
+        },
+        "back": {
+          "silhouette_iou": 1.0,
+          "visible_rgb_mae": 0.0046,
+          "visible_rgb_p99": 0.0
+        }
+      }
+    },
+    {
+      "id": "03_TendrilHound",
+      "name": "Такса в чёрном",
+      "model": "models/03_TendrilHound.glb",
+      "editable": "blender/03_TendrilHound.blend",
+      "model_stats": {
+        "id": "03_TendrilHound",
+        "model_bytes_before": 151728,
+        "model_bytes_after": 123616,
+        "triangles_before": 1748,
+        "triangles_after": 1601,
+        "vertices_before": 3888,
+        "vertices_after": 3525,
+        "flat_shading_from_faces": false,
+        "color_bits": 16,
+        "max_srgb_error": 0.0134
+      },
+      "icons": {
+        "id": "03_TendrilHound",
+        "source_bytes": 152057,
+        "profiles": {
+          "ui512": {
+            "file": "icons/ui512/03_TendrilHound.png",
+            "bytes": 105166,
+            "alpha_matches_reference_at_size": true,
+            "max_visible_rgb_error": 2,
+            "max_display_mean_error": 0.3039
+          },
+          "small256": {
+            "file": "icons/small256/03_TendrilHound.png",
+            "bytes": 37850,
+            "alpha_matches_reference_at_size": true,
+            "max_visible_rgb_error": 2,
+            "max_display_mean_error": 0.5201
+          }
+        }
+      },
+      "blender_bytes_before": 112304,
+      "blender_bytes_after": 93514,
+      "paired_renders": {
+        "front": {
+          "silhouette_iou": 1.0,
+          "visible_rgb_mae": 0.0,
+          "visible_rgb_p99": 0.0
+        },
+        "back": {
+          "silhouette_iou": 1.0,
+          "visible_rgb_mae": 0.0,
+          "visible_rgb_p99": 0.0
+        }
+      }
+    },
+    {
+      "id": "04_RulerGiraffe",
+      "name": "Жираф-линейка",
+      "model": "models/04_RulerGiraffe.glb",
+      "editable": "blender/04_RulerGiraffe.blend",
+      "model_stats": {
+        "id": "04_RulerGiraffe",
+        "model_bytes_before": 161916,
+        "model_bytes_after": 130692,
+        "triangles_before": 1850,
+        "triangles_after": 1666,
+        "vertices_before": 4154,
+        "vertices_after": 3734,
+        "flat_shading_from_faces": false,
+        "color_bits": 16,
+        "max_srgb_error": 0.00668
+      },
+      "icons": {
+        "id": "04_RulerGiraffe",
+        "source_bytes": 85311,
+        "profiles": {
+          "ui512": {
+            "file": "icons/ui512/04_RulerGiraffe.png",
+            "bytes": 61030,
+            "alpha_matches_reference_at_size": true,
+            "max_visible_rgb_error": 2,
+            "max_display_mean_error": 0.1356
+          },
+          "small256": {
+            "file": "icons/small256/04_RulerGiraffe.png",
+            "bytes": 21634,
+            "alpha_matches_reference_at_size": true,
+            "max_visible_rgb_error": 2,
+            "max_display_mean_error": 0.2608
+          }
+        }
+      },
+      "blender_bytes_before": 115313,
+      "blender_bytes_after": 94684,
+      "paired_renders": {
+        "front": {
+          "silhouette_iou": 1.0,
+          "visible_rgb_mae": 0.0,
+          "visible_rgb_p99": 0.0
+        },
+        "back": {
+          "silhouette_iou": 1.0,
+          "visible_rgb_mae": 0.0,
+          "visible_rgb_p99": 0.0
+        }
+      }
+    },
+    {
+      "id": "05_CoilCat",
+      "name": "Кот-пружина",
+      "model": "models/05_CoilCat.glb",
+      "editable": "blender/05_CoilCat.blend",
+      "model_stats": {
+        "id": "05_CoilCat",
+        "model_bytes_before": 197612,
+        "model_bytes_after": 35228,
+        "triangles_before": 2208,
+        "triangles_after": 1961,
+        "vertices_before": 5088,
+        "vertices_after": 1121,
+        "flat_shading_from_faces": true,
+        "color_bits": 16,
+        "max_srgb_error": 0.0061
+      },
+      "icons": {
+        "id": "05_CoilCat",
+        "source_bytes": 185245,
+        "profiles": {
+          "ui512": {
+            "file": "icons/ui512/05_CoilCat.png",
+            "bytes": 129352,
+            "alpha_matches_reference_at_size": true,
+            "max_visible_rgb_error": 2,
+            "max_display_mean_error": 0.3627
+          },
+          "small256": {
+            "file": "icons/small256/05_CoilCat.png",
+            "bytes": 47299,
+            "alpha_matches_reference_at_size": true,
+            "max_visible_rgb_error": 2,
+            "max_display_mean_error": 0.6051
+          }
+        }
+      },
+      "blender_bytes_before": 122324,
+      "blender_bytes_after": 99946,
+      "paired_renders": {
+        "front": {
+          "silhouette_iou": 1.0,
+          "visible_rgb_mae": 0.058,
+          "visible_rgb_p99": 1.0
+        },
+        "back": {
+          "silhouette_iou": 1.0,
+          "visible_rgb_mae": 0.0603,
+          "visible_rgb_p99": 1.0
+        }
+      }
+    },
+    {
+      "id": "06_FishCabin",
+      "name": "Рыба-аквариум",
+      "model": "models/06_FishCabin.glb",
+      "editable": "blender/06_FishCabin.blend",
+      "model_stats": {
+        "id": "06_FishCabin",
+        "model_bytes_before": 223824,
+        "model_bytes_after": 158148,
+        "triangles_before": 2500,
+        "triangles_after": 2022,
+        "vertices_before": 5766,
+        "vertices_after": 4526,
+        "flat_shading_from_faces": false,
+        "color_bits": 16,
+        "max_srgb_error": 0.00874
+      },
+      "icons": {
+        "id": "06_FishCabin",
+        "source_bytes": 239214,
+        "profiles": {
+          "ui512": {
+            "file": "icons/ui512/06_FishCabin.png",
+            "bytes": 150535,
+            "alpha_matches_reference_at_size": true,
+            "max_visible_rgb_error": 2,
+            "max_display_mean_error": 0.5042
+          },
+          "small256": {
+            "file": "icons/small256/06_FishCabin.png",
+            "bytes": 55415,
+            "alpha_matches_reference_at_size": true,
+            "max_visible_rgb_error": 2,
+            "max_display_mean_error": 0.7072
+          }
+        }
+      },
+      "blender_bytes_before": 126217,
+      "blender_bytes_after": 98846,
+      "paired_renders": {
+        "front": {
+          "silhouette_iou": 1.0,
+          "visible_rgb_mae": 0.0,
+          "visible_rgb_p99": 0.0
+        },
+        "back": {
+          "silhouette_iou": 1.0,
+          "visible_rgb_mae": 0.0,
+          "visible_rgb_p99": 0.0
+        }
+      }
+    },
+    {
+      "id": "07_BurgerKnight",
+      "name": "Бургер-рыцарь",
+      "model": "models/07_BurgerKnight.glb",
+      "editable": "blender/07_BurgerKnight.blend",
+      "model_stats": {
+        "id": "07_BurgerKnight",
+        "model_bytes_before": 126896,
+        "model_bytes_after": 95156,
+        "triangles_before": 1592,
+        "triangles_after": 1317,
+        "vertices_before": 3226,
+        "vertices_after": 2691,
+        "flat_shading_from_faces": false,
+        "color_bits": 16,
+        "max_srgb_error": 0.00663
+      },
+      "icons": {
+        "id": "07_BurgerKnight",
+        "source_bytes": 211124,
+        "profiles": {
+          "ui512": {
+            "file": "icons/ui512/07_BurgerKnight.png",
+            "bytes": 127932,
+            "alpha_matches_reference_at_size": true,
+            "max_visible_rgb_error": 2,
+            "max_display_mean_error": 0.4737
+          },
+          "small256": {
+            "file": "icons/small256/07_BurgerKnight.png",
+            "bytes": 47726,
+            "alpha_matches_reference_at_size": true,
+            "max_visible_rgb_error": 2,
+            "max_display_mean_error": 0.6917
+          }
+        }
+      },
+      "blender_bytes_before": 112422,
+      "blender_bytes_after": 91255,
+      "paired_renders": {
+        "front": {
+          "silhouette_iou": 1.0,
+          "visible_rgb_mae": 0.0,
+          "visible_rgb_p99": 0.0
+        },
+        "back": {
+          "silhouette_iou": 1.0,
+          "visible_rgb_mae": 0.0,
+          "visible_rgb_p99": 0.0
+        }
+      }
+    },
+    {
+      "id": "08_PocketCrew",
+      "name": "Экипаж-матрёшка",
+      "model": "models/08_PocketCrew.glb",
+      "editable": "blender/08_PocketCrew.blend",
+      "model_stats": {
+        "id": "08_PocketCrew",
+        "model_bytes_before": 141452,
+        "model_bytes_after": 30828,
+        "triangles_before": 1812,
+        "triangles_after": 1667,
+        "vertices_before": 3592,
+        "vertices_after": 986,
+        "flat_shading_from_faces": true,
+        "color_bits": 16,
+        "max_srgb_error": 0.00874
+      },
+      "icons": {
+        "id": "08_PocketCrew",
+        "source_bytes": 201734,
+        "profiles": {
+          "ui512": {
+            "file": "icons/ui512/08_PocketCrew.png",
+            "bytes": 130736,
+            "alpha_matches_reference_at_size": true,
+            "max_visible_rgb_error": 2,
+            "max_display_mean_error": 0.4209
+          },
+          "small256": {
+            "file": "icons/small256/08_PocketCrew.png",
+            "bytes": 46619,
+            "alpha_matches_reference_at_size": true,
+            "max_visible_rgb_error": 2,
+            "max_display_mean_error": 0.5991
+          }
+        }
+      },
+      "blender_bytes_before": 109315,
+      "blender_bytes_after": 90871,
+      "paired_renders": {
+        "front": {
+          "silhouette_iou": 1.0,
+          "visible_rgb_mae": 0.0039,
+          "visible_rgb_p99": 0.0
+        },
+        "back": {
+          "silhouette_iou": 1.0,
+          "visible_rgb_mae": 0.0008,
+          "visible_rgb_p99": 0.0
+        }
+      }
+    },
+    {
+      "id": "09_ZipShark",
+      "name": "Акула на молнии",
+      "model": "models/09_ZipShark.glb",
+      "editable": "blender/09_ZipShark.blend",
+      "model_stats": {
+        "id": "09_ZipShark",
+        "model_bytes_before": 194676,
+        "model_bytes_after": 150240,
+        "triangles_before": 2368,
+        "triangles_after": 2051,
+        "vertices_before": 4978,
+        "vertices_after": 4273,
+        "flat_shading_from_faces": false,
+        "color_bits": 16,
+        "max_srgb_error": 0.00642
+      },
+      "icons": {
+        "id": "09_ZipShark",
+        "source_bytes": 203741,
+        "profiles": {
+          "ui512": {
+            "file": "icons/ui512/09_ZipShark.png",
+            "bytes": 130112,
+            "alpha_matches_reference_at_size": true,
+            "max_visible_rgb_error": 2,
+            "max_display_mean_error": 0.4708
+          },
+          "small256": {
+            "file": "icons/small256/09_ZipShark.png",
+            "bytes": 47209,
+            "alpha_matches_reference_at_size": true,
+            "max_visible_rgb_error": 2,
+            "max_display_mean_error": 0.6539
+          }
+        }
+      },
+      "blender_bytes_before": 122396,
+      "blender_bytes_after": 99309,
+      "paired_renders": {
+        "front": {
+          "silhouette_iou": 1.0,
+          "visible_rgb_mae": 0.0,
+          "visible_rgb_p99": 0.0
+        },
+        "back": {
+          "silhouette_iou": 1.0,
+          "visible_rgb_mae": 0.0,
+          "visible_rgb_p99": 0.0
+        }
+      }
+    },
+    {
+      "id": "10_SpiderGran",
+      "name": "Бабуля-паучиха",
+      "model": "models/10_SpiderGran.glb",
+      "editable": "blender/10_SpiderGran.blend",
+      "model_stats": {
+        "id": "10_SpiderGran",
+        "model_bytes_before": 158032,
+        "model_bytes_after": 113812,
+        "triangles_before": 1696,
+        "triangles_after": 1382,
+        "vertices_before": 4072,
+        "vertices_after": 3260,
+        "flat_shading_from_faces": false,
+        "color_bits": 16,
+        "max_srgb_error": 0.00648
+      },
+      "icons": {
+        "id": "10_SpiderGran",
+        "source_bytes": 206435,
+        "profiles": {
+          "ui512": {
+            "file": "icons/ui512/10_SpiderGran.png",
+            "bytes": 148517,
+            "alpha_matches_reference_at_size": true,
+            "max_visible_rgb_error": 2,
+            "max_display_mean_error": 0.4254
+          },
+          "small256": {
+            "file": "icons/small256/10_SpiderGran.png",
+            "bytes": 54809,
+            "alpha_matches_reference_at_size": true,
+            "max_visible_rgb_error": 2,
+            "max_display_mean_error": 0.6579
+          }
+        }
+      },
+      "blender_bytes_before": 117465,
+      "blender_bytes_after": 95396,
+      "paired_renders": {
+        "front": {
+          "silhouette_iou": 1.0,
+          "visible_rgb_mae": 0.0,
+          "visible_rgb_p99": 0.0
+        },
+        "back": {
+          "silhouette_iou": 1.0,
+          "visible_rgb_mae": 0.0,
+          "visible_rgb_p99": 0.0
+        }
+      }
+    },
+    {
+      "id": "11_WingedMolar",
+      "name": "Крылатый зуб",
+      "model": "models/11_WingedMolar.glb",
+      "editable": "blender/11_WingedMolar.blend",
+      "model_stats": {
+        "id": "11_WingedMolar",
+        "model_bytes_before": 72500,
+        "model_bytes_after": 62496,
+        "triangles_before": 916,
+        "triangles_after": 872,
+        "vertices_before": 1826,
+        "vertices_after": 1752,
+        "flat_shading_from_faces": false,
+        "color_bits": 16,
+        "max_srgb_error": 0.00642
+      },
+      "icons": {
+        "id": "11_WingedMolar",
+        "source_bytes": 193226,
+        "profiles": {
+          "ui512": {
+            "file": "icons/ui512/11_WingedMolar.png",
+            "bytes": 119154,
+            "alpha_matches_reference_at_size": true,
+            "max_visible_rgb_error": 2,
+            "max_display_mean_error": 0.45
+          },
+          "small256": {
+            "file": "icons/small256/11_WingedMolar.png",
+            "bytes": 45902,
+            "alpha_matches_reference_at_size": true,
+            "max_visible_rgb_error": 2,
+            "max_display_mean_error": 0.6743
+          }
+        }
+      },
+      "blender_bytes_before": 103051,
+      "blender_bytes_after": 85647,
+      "paired_renders": {
+        "front": {
+          "silhouette_iou": 1.0,
+          "visible_rgb_mae": 0.0,
+          "visible_rgb_p99": 0.0
+        },
+        "back": {
+          "silhouette_iou": 1.0,
+          "visible_rgb_mae": 0.0,
+          "visible_rgb_p99": 0.0
+        }
+      }
+    },
+    {
+      "id": "12_RibbonMimic",
+      "name": "Подарок-мимик",
+      "model": "models/12_RibbonMimic.glb",
+      "editable": "blender/12_RibbonMimic.blend",
+      "model_stats": {
+        "id": "12_RibbonMimic",
+        "model_bytes_before": 136700,
+        "model_bytes_after": 106176,
+        "triangles_before": 1644,
+        "triangles_after": 1432,
+        "vertices_before": 3488,
+        "vertices_after": 3012,
+        "flat_shading_from_faces": false,
+        "color_bits": 16,
+        "max_srgb_error": 0.00598
+      },
+      "icons": {
+        "id": "12_RibbonMimic",
+        "source_bytes": 240507,
+        "profiles": {
+          "ui512": {
+            "file": "icons/ui512/12_RibbonMimic.png",
+            "bytes": 166383,
+            "alpha_matches_reference_at_size": true,
+            "max_visible_rgb_error": 2,
+            "max_display_mean_error": 0.5273
+          },
+          "small256": {
+            "file": "icons/small256/12_RibbonMimic.png",
+            "bytes": 58769,
+            "alpha_matches_reference_at_size": true,
+            "max_visible_rgb_error": 2,
+            "max_display_mean_error": 0.7428
+          }
+        }
+      },
+      "blender_bytes_before": 110710,
+      "blender_bytes_after": 91027,
+      "paired_renders": {
+        "front": {
+          "silhouette_iou": 1.0,
+          "visible_rgb_mae": 0.0,
+          "visible_rgb_p99": 0.0
+        },
+        "back": {
+          "silhouette_iou": 1.0,
+          "visible_rgb_mae": 0.0,
+          "visible_rgb_p99": 0.0
+        }
+      }
+    },
+    {
+      "id": "13_CrownKnuckles",
+      "name": "Кулачный король",
+      "model": "models/13_CrownKnuckles.glb",
+      "editable": "blender/13_CrownKnuckles.blend",
+      "model_stats": {
+        "id": "13_CrownKnuckles",
+        "model_bytes_before": 199836,
+        "model_bytes_after": 132412,
+        "triangles_before": 2146,
+        "triangles_after": 1627,
+        "vertices_before": 5158,
+        "vertices_after": 3795,
+        "flat_shading_from_faces": false,
+        "color_bits": 16,
+        "max_srgb_error": 0.00856
+      },
+      "icons": {
+        "id": "13_CrownKnuckles",
+        "source_bytes": 181896,
+        "profiles": {
+          "ui512": {
+            "file": "icons/ui512/13_CrownKnuckles.png",
+            "bytes": 125770,
+            "alpha_matches_reference_at_size": true,
+            "max_visible_rgb_error": 2,
+            "max_display_mean_error": 0.3772
+          },
+          "small256": {
+            "file": "icons/small256/13_CrownKnuckles.png",
+            "bytes": 46126,
+            "alpha_matches_reference_at_size": true,
+            "max_visible_rgb_error": 2,
+            "max_display_mean_error": 0.6081
+          }
+        }
+      },
+      "blender_bytes_before": 115653,
+      "blender_bytes_after": 96029,
+      "paired_renders": {
+        "front": {
+          "silhouette_iou": 1.0,
+          "visible_rgb_mae": 0.0,
+          "visible_rgb_p99": 0.0
+        },
+        "back": {
+          "silhouette_iou": 1.0,
+          "visible_rgb_mae": 0.0,
+          "visible_rgb_p99": 0.0
+        }
+      }
+    }
+  ]
+}

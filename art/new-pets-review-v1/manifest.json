@@ -1,0 +1,113 @@
+{
+  "status": "art_approved",
+  "icon_pixels": [
+    512,
+    512
+  ],
+  "assets": [
+    {
+      "id": "01_SnapChest",
+      "working_name": "Сундук-хватайка",
+      "model": "models/01_SnapChest.glb",
+      "source": "blender/01_SnapChest.blend",
+      "icon": "icons/01_SnapChest.png",
+      "triangles": 1624
+    },
+    {
+      "id": "02_HonkTwins",
+      "working_name": "Двугусь",
+      "model": "models/02_HonkTwins.glb",
+      "source": "blender/02_HonkTwins.blend",
+      "icon": "icons/02_HonkTwins.png",
+      "triangles": 1388
+    },
+    {
+      "id": "03_TendrilHound",
+      "working_name": "Такса в чёрном",
+      "model": "models/03_TendrilHound.glb",
+      "source": "blender/03_TendrilHound.blend",
+      "icon": "icons/03_TendrilHound.png",
+      "triangles": 1748
+    },
+    {
+      "id": "04_RulerGiraffe",
+      "working_name": "Жираф-линейка",
+      "model": "models/04_RulerGiraffe.glb",
+      "source": "blender/04_RulerGiraffe.blend",
+      "icon": "icons/04_RulerGiraffe.png",
+      "triangles": 1850
+    },
+    {
+      "id": "05_CoilCat",
+      "working_name": "Кот-пружина",
+      "model": "models/05_CoilCat.glb",
+      "source": "blender/05_CoilCat.blend",
+      "icon": "icons/05_CoilCat.png",
+      "triangles": 2208
+    },
+    {
+      "id": "06_FishCabin",
+      "working_name": "Рыба-аквариум",
+      "model": "models/06_FishCabin.glb",
+      "source": "blender/06_FishCabin.blend",
+      "icon": "icons/06_FishCabin.png",
+      "triangles": 2500
+    },
+    {
+      "id": "07_BurgerKnight",
+      "working_name": "Бургер-рыцарь",
+      "model": "models/07_BurgerKnight.glb",
+      "source": "blender/07_BurgerKnight.blend",
+      "icon": "icons/07_BurgerKnight.png",
+      "triangles": 1592
+    },
+    {
+      "id": "08_PocketCrew",
+      "working_name": "Экипаж-матрёшка",
+      "model": "models/08_PocketCrew.glb",
+      "source": "blender/08_PocketCrew.blend",
+      "icon": "icons/08_PocketCrew.png",
+      "triangles": 1812
+    },
+    {
+      "id": "09_ZipShark",
+      "working_name": "Акула на молнии",
+      "model": "models/09_ZipShark.glb",
+      "source": "blender/09_ZipShark.blend",
+      "icon": "icons/09_ZipShark.png",
+      "triangles": 2368
+    },
+    {
+      "id": "10_SpiderGran",
+      "working_name": "Бабуля-паучиха",
+      "model": "models/10_SpiderGran.glb",
+      "source": "blender/10_SpiderGran.blend",
+      "icon": "icons/10_SpiderGran.png",
+      "triangles": 1696
+    },
+    {
+      "id": "11_WingedMolar",
+      "working_name": "Крылатый зуб",
+      "model": "models/11_WingedMolar.glb",
+      "source": "blender/11_WingedMolar.blend",
+      "icon": "icons/11_WingedMolar.png",
+      "triangles": 916
+    },
+    {
+      "id": "12_RibbonMimic",
+      "working_name": "Подарок-мимик",
+      "model": "models/12_RibbonMimic.glb",
+      "source": "blender/12_RibbonMimic.blend",
+      "icon": "icons/12_RibbonMimic.png",
+      "triangles": 1644
+    },
+    {
+      "id": "13_CrownKnuckles",
+      "working_name": "Кулачный король",
+      "model": "models/13_CrownKnuckles.glb",
+      "source": "blender/13_CrownKnuckles.blend",
+      "icon": "icons/13_CrownKnuckles.png",
+      "triangles": 2146
+    }
+  ]
+}
