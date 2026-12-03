@@ -16,3 +16,5 @@ dist/
 work/
 .idea/
 .vscode/
+
+/media/
