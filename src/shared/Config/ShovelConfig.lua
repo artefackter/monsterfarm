@@ -16,6 +16,17 @@ return {
  Legacy={Rusty='Chainsaw',Steel='Scythe',Combat='Katana',Bone='Chainsword',Golden='Dagger',Lunar='Butterfly',Rainbow='Pickaxe'},
  CarryDamage=1.5,CarryKnockout=1.5,CarryDistance=1.3,
  HalfAngle=70,Windup=.10,Swing=.36,Immunity=3,KnockFlight=.28,Switch=.35,
+ -- Lag (2026-12-02, owner: "can we fix that one who runs can hardly be hit?"). A blow was weighed by the server a
+ -- tenth of a second after the press and by its own picture of where people are. The swinger's screen shows the
+ -- others where they were a while ago - a quarter of a second in Studio with no network at all (measured: a bot seen
+ -- 12 studs off was 39 off for the server at the blow, at 73 studs a second; 46 further at 123), plus the ping in a
+ -- live game - and people here run 29 to 170 studs a second.
+ -- So the swinger's client names whoever stood within Range+See of it on its own screen at the press (no more than
+ -- Claims of them), and the server weighs those as the press comes in: each is held for the blow if no further off
+ -- than Range + Base + what they cover in Seconds at the pace they run + what the swinger covers in Own seconds (the
+ -- two together Max studs at most; no pace counts faster than Over times one's own WalkSpeed). Whoever was not named,
+ -- or is further than that, is weighed by Range alone after the windup, as before; walls still stop a blow.
+ Lag={See=1,Base=2,Seconds=.5,Own=.1,Max=90,Claims=8,Over=1.25},
  Chainsaw={Range=8,Cooldown=1.2,Knockout=1,Distance=6,Damage=10,Color='D2552A',Hands=2,Finishers={'SawPlunge','SawSweep'}},
  Scythe={Price=15000,Range=9,Cooldown=1.1,Knockout=1.3,Distance=9,Damage=15,Color='8A7BC8',Hands=2,Finishers={'ScytheWhirl','ScytheDescend'}},
  Katana={Price=250000,Range=10,Cooldown=1,Knockout=1.6,Distance=12,Damage=25,Color='D9DEE6',Hands=2,Finishers={'KatanaFlurry','KatanaIai'}},

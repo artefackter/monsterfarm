@@ -42,7 +42,8 @@ for name, meta in META do
 			p.Color = Color3.fromHex(neon)
 		end
 		if meta.j then
-			p:SetAttribute("Attach", p.Name == "HeadFace" and "Head" or p.Name)
+			-- (a textured piece of a group is <Group>Face, a second material <Name>2: both belong to the group)
+			p:SetAttribute("Attach", (p.Name:gsub("%d+$", ""):gsub("Face$", "")))
 		end
 		p.Parent = m
 	end

@@ -44,6 +44,16 @@ def group_roots(bones):
                 roots[b.name] = 'Leg' + side
         elif side and base == 'Tendril' and idx is None:
             roots[b.name] = 'Tendril' + side
+        elif side and base == 'Hand' and idx is None:
+            # a hand with no arm above it (the Floating Grin's hands hang in the air, 2026-11-18) swings as an arm
+            up, armed = b.parent, False
+            while up:
+                ub, us, ui = parse(up.name)
+                if us and ub in ('Arm', 'UpperArm', 'FrontUpper', 'Forearm'):
+                    armed = True
+                up = up.parent
+            if not armed:
+                roots[b.name] = 'Arm' + side
         elif b.name == 'Neck' or (b.name == 'Head' and 'Neck' not in names) or b.name == 'LowerJaw':
             roots[b.name] = 'Head'
     return roots
@@ -87,6 +97,9 @@ def run(job):
     bpy.context.view_layer.update()
     bones = arm.data.bones if arm else []
     roots = group_roots(bones)
+    # job "remap": {"Head": "Body"} renames a group (a creature that is all head has its head for a body)
+    remap = job.get('remap') or {}
+    roots = {k: remap.get(v, v) for k, v in roots.items()}
 
     def group_of(name):
         b = arm.data.bones.get(name) if arm else None

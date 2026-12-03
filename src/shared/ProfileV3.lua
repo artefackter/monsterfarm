@@ -20,6 +20,11 @@ function R.Migrate(d)
  -- never below the starting speed (owner, 2026-11-15: 900, not 0); speed points only ever grow, so this lifts
  -- only profiles made before it
  d.speedPoints=math.max(require(S.Config.ShopConfig).StartingSpeed or 0,math.floor(d.speedPoints))
+ -- health points (2026-11-20: the treadmill trains hearts too, RoadRules.Hearts): a profile from before that day has
+ -- trained them as it trained its speed
+ if type(d.healthPoints)~="number" or d.healthPoints~=d.healthPoints or math.abs(d.healthPoints)==math.huge then d.healthPoints=d.speedPoints end
+ d.healthPoints=math.max(0,math.floor(d.healthPoints))
+ require(S.StoreRules).Migrate(d) -- the Robux store: passes, risings in stock (2026-11-23)
  -- no mutations any more (2026-11-15): Golden, Lunar and Rainbow monsters become plain ones
  for _,z in d.zombies do if z.mutation~=nil and z.mutation~="None" then z.mutation="None" end end
  d.graveInventory=type(d.graveInventory)=="table" and d.graveInventory or {}

@@ -1,0 +1,69 @@
+{
+ "name": "HollownautKnight",
+ "pose": "rest",
+ "groups": {
+  "Body": {
+   "tris": 428,
+   "textured": false
+  },
+  "Head": {
+   "tris": 1412,
+   "textured": false
+  },
+  "ArmR": {
+   "tris": 488,
+   "textured": false
+  },
+  "LegR": {
+   "tris": 328,
+   "textured": false
+  },
+  "ArmL": {
+   "tris": 488,
+   "textured": false
+  },
+  "LegL": {
+   "tris": 328,
+   "textured": false
+  }
+ },
+ "pivots": {
+  "Head": [
+   0,
+   5.3,
+   0
+  ],
+  "ArmR": [
+   -1.12,
+   4.85,
+   -0.05
+  ],
+  "LegR": [
+   -0.46,
+   2.6,
+   -0.1
+  ],
+  "ArmL": [
+   1.12,
+   4.85,
+   -0.05
+  ],
+  "LegL": [
+   0.46,
+   2.6,
+   -0.1
+  ]
+ },
+ "bounds": [
+  [
+   -1.9199999570846558,
+   0.0,
+   -1.4130909442901611
+  ],
+  [
+   2.5999999046325684,
+   8.307415008544922,
+   1.6497251987457275
+  ]
+ ]
+}

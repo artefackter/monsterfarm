@@ -8,14 +8,41 @@ local M=require(script.Parent.MutantService);local Raid=require(script.Parent.Ra
 local Navigation=require(script.Parent.MutantNavigation)
 local Progression=require(S.Config.RoadProgression)
 local MonsterRules=require(S.RoadMonsterRules)
-local Road={Carriers={},Hearts={},Spots={},Drops={},Holds={},BlockedUntil={},Imps={},BossCfg={},Summons={},RevealedUntil={},Last=os.clock()}
+local Road={Carriers={},Hearts={},Spots={},Drops={},Holds={},BlockedUntil={},Imps={},BossCfg={},Summons={},RevealedUntil={},HitAt={},CaughtAt={},Last=os.clock()}
 local rng=Random.new();local base;local world;local lastOccupied=-math.huge
 local RARITY={Wooden=Pal.Common,Stone=Pal.Uncommon,Marble=Pal.Rare,Golden=Pal.Legendary,Emo=Color3.fromHex("FF4FB3"),Military=Color3.fromHex("9DB55A"),Ghost=Color3.fromHex("8FE8FF"),Lunar=Pal.Epic}
 local EARTH,STONE,DUSK=Color3.fromHex("A98463"),Color3.fromHex("8E86A8"),Color3.fromHex("6A5A94")
-local function notice(p,key,args) RS.Remotes.Notice:FireClient(p,key,args) end
+-- Guests (2026-11-29): runners that are not players - the bots (BotService). A guest is a table with a Character
+-- and attributes, on the road while it is in Road.Guests: the monsters chase and bite it as they do a player
+-- (Road.Tick adds it to the runners), nothing is sent to it, and out of hearts it is handed back to its owner
+-- (Road.OnGuestFaint).
+Road.Guests={}
+local function notice(p,key,args)
+ if typeof(p)~="Instance" then return end
+ RS.Remotes.Notice:FireClient(p,key,args)
+end
 local function at(s,x,y) return base*CFrame.new(x,y or 0,-s) end
 local function toRoad(pos) local v=base:PointToObjectSpace(pos);return -v.Z,v.X,pos.Y end
 Road.At=function(s,x,y) return at(s,x,y) end;Road.ToRoad=function(pos) return toRoad(pos) end
+-- A far move (owner, 2026-11-18: "when a player dies and is teleported to the start the game hangs with a wifi icon,
+-- like an unstable connection"). The place streams and pauses the client whenever what is around it has not arrived
+-- (StreamingIntegrityMode MinimumRadiusPause): put by the gate from thousands of studs down the road, the client had
+-- none of the island and stood paused until it came - half a second in Studio, seconds on a phone. So the place is
+-- sent first and the runner moved after, held where they are meanwhile (they may be falling); nothing bites them
+-- and nothing moves them twice while Road.Sending says so.
+Road.Sending={}
+local function send(p,cf)
+ if Road.Sending[p] then return end
+ local ch=p.Character;local root=ch and ch:FindFirstChild("HumanoidRootPart");if not root then return end
+ Road.Sending[p]=true;root.Anchored=true
+ task.spawn(function()
+  pcall(p.RequestStreamAroundAsync,p,cf.Position,C.StreamWait)
+  Road.Sending[p]=nil
+  if root.Parent then root.AssemblyLinearVelocity=Vector3.zero;root.AssemblyAngularVelocity=Vector3.zero end
+  if ch.Parent and p.Character==ch then ch:PivotTo(cf) end
+  if root.Parent then root.Anchored=false end
+ end)
+end
 -- The road itself, or one of the boss pockets beside it (RoadProgression.PocketAt).
 local function inRuins(s,x,margin) return math.abs(x)<C.Width/2+(margin or 0) or Progression.PocketAt(s,x,margin)~=nil end
 Road.InRuins=inRuins
@@ -23,7 +50,9 @@ function Road.IsOnRoad(p)
  local ch=p.Character;local root=ch and ch:FindFirstChild("HumanoidRootPart");local h=ch and ch:FindFirstChildOfClass("Humanoid")
  if not root or not h or h.Health<=0 or P.InHouse(p) then return false end
  local s,x,y=toRoad(root.Position)
- return s>C.GateLine and s<C.Length and inRuins(s,x,-1) and y>=P.PlazaTop-1 and y<P.PlazaTop+10
+ -- (the last arena reaches 40 studs past the road's end: its far side is the road too - 2026-11-22, a fighter
+ -- there was no runner, so the boss ignored them, healed and at last went away)
+ return s>C.GateLine and (s<C.Length or Progression.PocketAt(s,x,-1)~=nil) and inRuins(s,x,-1) and y>=P.PlazaTop-1 and y<P.PlazaTop+10
 end
 function Road.Blocked(p) return require(script.Parent.ActionService).Blocked(p) or os.clock()<(Road.BlockedUntil[p] or 0) end
 function Road.CancelPickup(p) Road.Holds[p]=nil;Raid.Cancel(p);require(script.Parent.ActionService).CancelDig(p) end
@@ -57,12 +86,12 @@ local function forWinners(p,spot)
  local cfg=Road.BossCfg[spot.Arena];return not (cfg and cfg.Winners) or cfg.Winners[p]==true
 end
 -- Arena geometry: the round pocket beside the road near the location's end (RoadProgression, since 2026-11-13).
-local function arenaCenter(i,y) local d=Progression.Districts[i];return at(d.PocketS,d.PocketX,y or 0).Position end
+local function arenaCenter(i,y) local d=Progression.Arenas[i];return at(d.PocketS,d.PocketX,y or 0).Position end
 local function arenaDistance(i,pos)
- local d=Progression.Districts[i];local s,x=toRoad(pos);local ds,dx=s-d.PocketS,x-d.PocketX;return math.sqrt(ds*ds+dx*dx)
+ local d=Progression.Arenas[i];local s,x=toRoad(pos);local ds,dx=s-d.PocketS,x-d.PocketX;return math.sqrt(ds*ds+dx*dx)
 end
 local function clampToArena(i,s,x,margin)
- local d=Progression.Districts[i];local ds,dx=s-d.PocketS,x-d.PocketX;local r=math.sqrt(ds*ds+dx*dx);local limit=Progression.PocketRadius-(margin or 8)
+ local d=Progression.Arenas[i];local ds,dx=s-d.PocketS,x-d.PocketX;local r=math.sqrt(ds*ds+dx*dx);local limit=Progression.PocketRadius-(margin or 8)
  if r>limit then ds,dx=ds*limit/r,dx*limit/r end
  return d.PocketS+ds,d.PocketX+dx
 end
@@ -74,7 +103,7 @@ function Road.HoldFor(p,base) return (base or C.Hold)*(os.clock()<(Road.SlowUnti
 function Road.Punish(p)
  Road.SlowUntil[p]=os.clock()+C.HitPenalty.Seconds
  p:SetAttribute("PickupSlowUntil",workspace:GetServerTimeNow()+C.HitPenalty.Seconds)
- RS.Remotes.Notice:FireClient(p,"shovePenalty",{n=C.HitPenalty.Seconds})
+ if typeof(p)=="Instance" then RS.Remotes.Notice:FireClient(p,"shovePenalty",{n=C.HitPenalty.Seconds}) end -- (a bot that shoved is told nothing)
  local root=p.Character and p.Character:FindFirstChild("HumanoidRootPart");if not root then return end
  for _,a in pairs(M.Live) do
   if a.road and not a.boss and a.model.PrimaryPart and (a.model.PrimaryPart.Position-root.Position).Magnitude<=C.Provoke.Radius then
@@ -115,6 +144,7 @@ local function buildRoad()
   local model=Instance.new('Model');model.Name='District'..i;model:SetAttribute('District',i);model.Parent=world
   local function floor(a,b,y)
    local p=block('RoadFloor',Vector3.new(w,1,b-a+.1),at((a+b)/2,0,(y or 0)-.5),Color3.fromHex(d.Floor));p.Parent=model
+   -- (the painted grass stays over the studs of 2026-11-28: without it this floor is its dark base colour)
    if i==1 then local texture=Instance.new("Texture");texture.Texture="rbxassetid://132213762657371";texture.Face=Enum.NormalId.Top;texture.StudsPerTileU=20;texture.StudsPerTileV=20;texture.Transparency=.5;texture.Parent=p end
   end
   -- The first floor reaches back under the island's round edge, so the corners at the road's start have no holes
@@ -123,16 +153,37 @@ local function buildRoad()
   floor(d.From,d.To) -- one flat floor (the pit across the road in the village was taken out on 2026-11-13)
   -- Gameplay walls only: RoadArt dresses them as ruined facades. On the boss pocket's side the wall has an opening.
   local wallColor=Color3.fromHex(type(d.Wall)=='table' and d.Wall[1] or d.Wall)
-  local function wall(name,size,cf) local body=block(name,size,cf,wallColor);body.Parent=model;body.Transparency=1;body.CastShadow=false;return body end
-  local pd=Progression.Districts[i];local half=Progression.DoorWidth/2
+  -- Since 2026-11-28 the road's wall is this wall itself, shown (the look of the map the owner imported: one plain
+  -- wall in the location's colour under the stud checker, a slab along its top - StudStyle lays the texture by the
+  -- part's name); RoadArt no longer stacks blocks in front of it. An arena's ring stays unseen: its stands are its wall.
+  local showWalls=require(S.StudStyle).On;local capColor=Color3.fromHex(d.Cap or d.Floor)
+  local function wall(name,size,cf)
+   local body=block(name,size,cf,wallColor);body.Parent=model;body.Transparency=1;body.CastShadow=false
+   if showWalls and name=='RoadWall' then
+    body.Transparency=0
+    local top=block('RoadWallTop',Vector3.new(size.X,4,size.Z),cf*CFrame.new(0,size.Y/2+2,0),capColor);top.Parent=model
+    top.CanCollide=false;top.CanQuery=false;top.CanTouch=false;top.CastShadow=false
+   end
+   return body
+  end
+  local half=Progression.DoorWidth/2
   for _,side in {-1,1} do
-   if side==pd.PocketSide then
-    for _,span in {{d.From,pd.DoorS-half},{pd.DoorS+half,d.To}} do wall('RoadWall',Vector3.new(4,44,span[2]-span[1]+.2),at((span[1]+span[2])/2,side*(w/2+2),20)) end
-   else wall('RoadWall',Vector3.new(4,44,d.To-d.From+.2),at((d.From+d.To)/2,side*(w/2+2),20)) end
+   -- the wall of this side, with an opening where each arena on it meets the road (three arenas a location since
+   -- 2026-11-17; one at a neighbour's edge may reach a few studs in)
+   local from=d.From
+   for _,pa in ipairs(Progression.Arenas) do
+    if pa.PocketSide==side and pa.DoorS+half>d.From and pa.DoorS-half<d.To then
+     local a,b=math.max(d.From,pa.DoorS-half),math.min(d.To,pa.DoorS+half)
+     if a-from>.5 then wall('RoadWall',Vector3.new(4,44,a-from+.2),at((from+a)/2,side*(w/2+2),20)) end
+     from=math.max(from,b)
+    end
+   end
+   if d.To-from>.5 then wall('RoadWall',Vector3.new(4,44,d.To-from+.2),at((from+d.To)/2,side*(w/2+2),20)) end
   end
   -- The boss arena (RoadProgression, v6 of 2026-11-15): a round floor against the road, reaching into it, ringed by a
   -- wall everywhere but where the circle crosses the road; there the arena is open to the road along its arc.
-  do
+  for _,arena in Progression.Districts[i].Arenas do
+   local pd=Progression.Arenas[arena]
    local ps,px,R=pd.PocketS,pd.PocketX,Progression.PocketRadius
    local floorColor=Color3.fromHex(d.Floor)
    local round=block('PocketFloor',Vector3.new(1,(R+4)*2,(R+4)*2),at(ps,px,-.5)*CFrame.Angles(0,0,math.pi/2),floorColor);round.Shape=Enum.PartType.Cylinder;round.Parent=model
@@ -141,7 +192,7 @@ local function buildRoad()
    for k=0,segments-1 do
     local a0,a1=k/segments*math.pi*2,(k+1)/segments*math.pi*2;local am=(a0+a1)/2
     local ds,dx=math.sin(am)*(R+2),math.cos(am)*(R+2)
-    if not Progression.FacesDoor(i,ds,dx,2) then -- open on the road's side
+    if not Progression.FacesDoor(arena,ds,dx,2) then -- open on the road's side
      local len=2*(R+2)*math.sin((a1-a0)/2)+.6
      local cf=at(ps+ds,px+dx,20);local look=at(ps+ds+math.cos(am),px+dx-math.sin(am),20)
      local q=wall('PocketWall',Vector3.new(4,44,len),CFrame.lookAt(cf.Position,look.Position))
@@ -263,7 +314,7 @@ local function spawnGrave(spot)
  -- that you see on them which monster family drops"): decided as the grave appears, by its kind and its location;
  -- one dropped by a carrier keeps the family it had. That monster's head sits on the headstone.
  if not spot.Family or spot.MonsterType then
-  spot.Family=G.Family({type=kind,monsterType=spot.MonsterType,location=spot.Location or spot.Guard or spot.Arena or Progression.Index(spot.S)})
+  spot.Family=G.Family({type=kind,monsterType=spot.MonsterType,location=spot.Location or Progression.Location(spot.Guard or spot.Arena) or Progression.Index(spot.S)})
  end
  local m=Instance.new("Model");m.Name=spot.Dropped and "DroppedGrave" or "RoadGrave";m:SetAttribute("Family",spot.Family)
  m:SetAttribute("MonsterType",spot.MonsterType);m:SetAttribute("Dropped",spot.Dropped==true);m:SetAttribute("DropBornAt",workspace:GetServerTimeNow());m:SetAttribute("DropExpiresAt",spot.Dropped and workspace:GetServerTimeNow()+(spot.Lifetime or C.DropLifetime) or nil)
@@ -328,7 +379,7 @@ function Road.Take(p,spot)
  if farm then return Raid.Adopt(p,farm) end
  -- guard: dug from a sleeping boss's hoard (it wakes and gives chase); main: the beaten boss's own grave
  -- location: where it was dug, which decides the monsters it can give (LocationMonsters, 2026-11-14)
- Road.Carriers[p]={grave=kind,family=family,monsterType=spot.MonsterType,taken=os.clock(),from=spot.S,model=attach(p,kind,family),guard=spot.Guard,spot=spot.Guard and spot or nil,main=spot.Main,location=spot.Location or spot.Guard or spot.Arena or Progression.Index(spot.S)}
+ Road.Carriers[p]={grave=kind,family=family,monsterType=spot.MonsterType,taken=os.clock(),from=spot.S,model=attach(p,kind,family),guard=spot.Guard,spot=spot.Guard and spot or nil,main=spot.Main,location=spot.Location or Progression.Location(spot.Guard or spot.Arena) or Progression.Index(spot.S)}
  if not d.tutorialDone and d.tutorialStep==2 then d.tutorialStep=3 end
  p:SetAttribute("CarryingGrave",true)
  if spot.Guard then Road.WakeForThief(spot.Guard,p) end
@@ -340,6 +391,20 @@ local function release(p)
  Road.Carriers[p]=nil;if c.model then c.model:Destroy() end;p:SetAttribute("CarryingGrave",false);return c
 end
 Road.Release=release
+-- A guest takes a grave lying by the road (never a boss's hoard, its main grave or a dropped one): what Road.Take
+-- does for a player, without the profile.
+-- `prize`: the main grave of a boss this guest has beaten (the arena open, the guest among its winners).
+function Road.GuestTake(p,spot,prize)
+ local root=p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+ if not root or not spot.Model or not spot.Model.Parent or spot.Guard or spot.Farm or spot.WorldPosition or Road.Carriers[p] then return false end
+ if spot.Main or spot.Arena then if not prize or not spot.Main or Road.BossLocked(spot) or not forWinners(p,spot) then return false end end
+ if (root.Position-Road.SpotPosition(spot,2)).Magnitude>14 then return false end
+ local kind=spot.Kind;local family=spot.Family;spot.Model:Destroy();spot.Model=nil;spot.Kind=nil;spot.Family=nil;spot.NextAt=os.clock()+(spot.Respawn or C.Respawn)
+ Road.Drops[spot]=nil -- (a grave somebody dropped is taken the same way)
+ Road.Carriers[p]={grave=kind,family=family,monsterType=spot.MonsterType,taken=os.clock(),from=spot.S,model=attach(p,kind,family),location=spot.Location or Progression.Index(spot.S)}
+ p:SetAttribute("CarryingGrave",true)
+ return true
+end
 -- Unused since 2026-11-14 (a lost stolen grave stays where it fell, Road.Drop); kept for callers outside this file.
 function Road.ReturnStolen(p)
  local c=Road.Carriers[p];if not c or not c.guard then return false end
@@ -350,7 +415,7 @@ function Road.Carry(p,kind,farm)
 end
 -- Drops are independent of natural spawn timers and can be claimed only once.
 function Road.Drop(p,death)
- local c=Road.Carriers[p];local d=D.Profiles[p]
+ local c=Road.Carriers[p];local d=D.Profiles[p] or P.Guests[p] -- (a bot drops its grave as a player does)
  if not c or not d then return false end
  -- A grave stolen from a boss's hoard stays where it falls (owner, 2026-11-14; it used to fly back to the hoard): it
  -- keeps its boss, so whoever picks it up next is chased in turn.
@@ -380,9 +445,27 @@ function Road.Deliver(p)
  -- no "you got away" or "delivered" toasts (owner, 2026-11-14: visual noise); a soft sound says it arrived
  local item=G.New(c.grave);item.monsterType=c.monsterType;item.location=c.location;item.family=c.family;item.fromRoad=true;if not d.tutorialDone and d.tutorialStep==2 then d.tutorialStep=3 end;G.Store(p,item);require(script.Parent.QuestService).Track(p,"road",1);notice(p,"roadStoredQuiet");return true
 end
+Road.Downed={} -- fighters lying in a boss arena, offered a rising (Road.Down, below)
+-- A runner's full hearts: five, and those trained on the treadmill (RoadRules.Hearts, 2026-11-20).
+local function fullHearts(p) local d=D.Profiles[p] or P.Guests[p];return d and R.Hearts(d) or C.Hearts end -- (a bot has its own trained hearts)
+Road.FullHearts=fullHearts
 function Road.Faint(p,key)
- local lost=Road.Carriers[p];if lost then Road.Drop(p,true) end;Road.Hearts[p]=C.Hearts;p:SetAttribute("RoadHearts",C.Hearts)
- local ch=p.Character;if ch then ch:PivotTo(at(-6,0,5)*CFrame.Angles(0,math.pi,0)) end
+ if typeof(p)~="Instance" then -- a guest: its grave is gone, its owner takes it from here
+  -- (unless its owner says it gets up where it fell - a bot's rising in a boss fight: full hearts, and nothing
+  -- hits it for the moment a risen player has)
+  if Road.OnGuestDown and Road.OnGuestDown(p) then
+   Road.Hearts[p]=fullHearts(p);p:SetAttribute("RoadHearts",Road.Hearts[p])
+   Road.HitAt[p]=workspace:GetServerTimeNow()+require(S.Config.StoreConfig).Revive.Immune
+   return
+  end
+  if Road.Carriers[p] then Road.Release(p) end;Road.Hearts[p]=nil;Road.Guests[p]=nil
+  if Road.OnGuestFaint then Road.OnGuestFaint(p) end
+  return
+ end
+ if Road.Sending[p] then return end -- already on the way to the gate
+ if Road.Downed[p] then Road.Downed[p]=nil;p:SetAttribute("DownedUntil",nil) end
+ local lost=Road.Carriers[p];if lost then Road.Drop(p,true) end;Road.Hearts[p]=fullHearts(p);p:SetAttribute("RoadHearts",Road.Hearts[p])
+ send(p,at(-6,0,5)*CFrame.Angles(0,math.pi,0))
  -- no "the imps got you" notice any more (owner, 2026-11-15); a lost grave or a fall is still said
  local say=lost and "roadLost" or key;if say then notice(p,say) end
 end
@@ -391,6 +474,7 @@ end
 Road.Closed=false
 local closedNotice={}
 local function evacuate(p)
+ if Road.Sending[p] then return end
  local root=p.Character and p.Character:FindFirstChild("HumanoidRootPart");if not root then return end
  local s,x,y=toRoad(root.Position);if s<=C.GateLine-1 or not inRuins(s,x,6) or y<=C.DropBelow then return end
  local c=Road.Carriers[p]
@@ -400,7 +484,7 @@ local function evacuate(p)
   end
  end
  Road.CancelPickup(p)
- p.Character:PivotTo(at(-14,math.clamp(x,-40,40),4)*CFrame.Angles(0,math.pi,0))
+ send(p,at(-14,math.clamp(x,-40,40),4)*CFrame.Angles(0,math.pi,0))
  if os.clock()-(closedNotice[p] or -10)>4 then closedNotice[p]=os.clock();notice(p,"roadClosed") end
 end
 -- The way home after a boss win (owner, 2026-11-13): a portal stands in the pocket for a while, for everyone who hit
@@ -425,7 +509,7 @@ function Road.ClosePortal(i)
 end
 function Road.OpenPortal(i,allowed)
  Road.ClosePortal(i)
- local d=Progression.Districts[i];local side=d.PocketSide
+ local d=Progression.Arenas[i];local side=d.PocketSide
  -- towards the back of the round, off to one side of the main grave's cage (2026-11-14; it stood where the cage is now)
  local deep,aside=Progression.PocketRadius-30,32
  local back=at(d.PocketS+d.DirS*deep-d.DirX*aside,d.PocketX+d.DirX*deep+d.DirS*aside,0).Position
@@ -475,13 +559,21 @@ function Road.SetClosed(on)
  m.Parent=world;Road.Barrier=m
  for _,p in ipairs(Players:GetPlayers()) do evacuate(p) end
 end
-function Road.Bite(p,damage)
+-- exact: just that many hearts (a boss's catch takes one, day or night). Returns true if the hit counted.
+function Road.Bite(p,damage,exact)
+ if Road.Downed[p] then return false end -- down in a boss fight, choosing whether to get up (Road.Down)
+ local t=workspace:GetServerTimeNow()
  -- nobody is hit while lying knocked down, nor while getting up (owner, 2026-11-13)
- if workspace:GetServerTimeNow()<(p:GetAttribute("KnockedOutUntil") or 0)+.8 then return end
- if workspace:GetServerTimeNow()<(p:GetAttribute("FinisherUntil") or 0)+.6 then return end -- mid-finisher (2026-11-15)
+ if t<(p:GetAttribute("KnockedOutUntil") or 0)+.8 then return false end
+ if t<(p:GetAttribute("FinisherUntil") or 0)+.6 then return false end -- mid-finisher (2026-11-15)
+ if Road.Sending[p] then return false end -- out of hearts and on the way to the gate
+ -- several monsters landing in the same moment are one hit (RoadConfig.HitGrace)
+ if not exact and t<(Road.HitAt[p] or 0)+C.HitGrace then return false end -- (a boss's catch always counts)
+ Road.HitAt[p]=t
  require(script.Parent.ActionService).Slow(p)
- local left=(Road.Hearts[p] or C.Hearts)-((damage or 1)*(Road.Night() and C.Night.Damage or 1));Road.Hearts[p]=left;p:SetAttribute("RoadHearts",left)
- if left<=0 then Road.Faint(p) end
+ local left=(Road.Hearts[p] or fullHearts(p))-(exact and (damage or 1) or math.min(C.MaxBlow,(damage or 1)*(Road.Night() and C.Night.Damage or 1)));Road.Hearts[p]=left;p:SetAttribute("RoadHearts",left)
+ if left<=0 and not Road.Down(p) then Road.Faint(p) end
+ return true
 end
 -- Monsters of the road -----------------------------------------------------------------------------------------------------
 -- Locations v4: each location spawns only its own two kinds (RoadMonsterRules.Districts); its boss lives in the
@@ -491,16 +583,83 @@ local function moveImp(a,goal,dt,speed)
  Navigation.Move(a,goal,(speed or a.speed)*(Road.Night() and C.Night.Speed or 1),dt)
 end
 local function flat(v,y) return Vector3.new(v.X,y,v.Z) end
+-- A grave on a runner's back slows whoever is after them by its own share (RoadConfig.CarryFair, 2026-11-28): the
+-- grave's plain share - a pet's lighter load is the runner's own gain.
+local function carryShare(r)
+ local c=C.CarryFair and r and Road.Carriers[r.p]
+ return c and (C.Carry[c.grave] or 1) or 1
+end
+-- How much quicker this monster's location runs since the speed rebalance (RoadConfig.Pace): its lunge is that
+-- much faster, its wind-ups, pauses and cooldowns that much shorter.
+local function pace(a) return C.Pace[a.biome or 1] or 1 end
+local function dashSpeed(a,atk) return atk.Speed*pace(a) end
 -- Hearts a blow costs: the attack's own weight times the location's.
 local function blow(a,attack) return (attack and attack.Damage or 1)*(a.damage or 1) end
+-- Who says whether a blow landed (RoadConfig.Judge, 2026-11-23): a moving runner's own client. Road.Offer asks it -
+-- the blow's centre and radius, and whether the centre is the monster's own body (then the client measures from
+-- the monster as it draws it) - and Road.Answer is its "it landed": landed() if given, else Road.Bite with those
+-- hearts. One player is hit once per hit set, as before. A body's blow is offered at most every Judge.Again s.
+-- sure: the blow has landed already by the server's own count (a runner standing still, hit by a charge) - the
+-- client only says when, and Judge.Sure seconds on it lands whatever the answer (Road.Tick).
+Road.Offers={};Road.OfferSerial=0
+function Road.Offer(p,hearts,center,radius,a,body,hit,landed,sure)
+ if typeof(p)~="Instance" then -- a guest has no screen to ask: the blow lands
+  if landed and not sure then if landed() and hit then hit[p]=true end else if hit then hit[p]=true end;Road.Bite(p,hearts) end
+  return
+ end
+ local now=os.clock()
+ if body and a and not sure then
+  a.offered=a.offered or {}
+  if now-(a.offered[p] or 0)<C.Judge.Again then return end
+  a.offered[p]=now
+ end
+ local list=Road.Offers[p];if not list then list={};Road.Offers[p]=list end
+ Road.OfferSerial+=1
+ list[Road.OfferSerial]={hearts=hearts,at=now,hit=hit,landed=landed,sure=sure}
+ RS.Remotes.RoadBlow:FireClient(p,Road.OfferSerial,a and a.id or "",center,radius,body==true)
+end
+function Road.Answer(p,token)
+ local list=Road.Offers[p];local o=type(token)=="number" and list and list[token]
+ if not o then return end
+ list[token]=nil
+ if o.sure then Road.Bite(p,o.hearts);return end
+ if os.clock()-o.at>C.Judge.Answer or (o.hit and o.hit[p]) then return end
+ if o.landed then
+  if o.landed() and o.hit then o.hit[p]=true end
+ else
+  if o.hit then o.hit[p]=true end
+  Road.Bite(p,o.hearts)
+ end
+end
 -- One blast: every runner within radius of the centre and in sight of the monster loses hearts (once per hit set).
-local function strike(runners,center,radius,from,hearts,hit)
+-- a is the monster; body: the blast's centre is its own body (a charge, a scream).
+local function strike(runners,center,radius,from,hearts,hit,a,body)
  for _,r in ipairs(runners) do
-  if not (hit and hit[r.p]) and (flat(r.pos,center.Y)-center).Magnitude<=radius and Navigation.Visible(from,r.pos) then
-   if hit then hit[r.p]=true end
-   Road.Bite(r.p,hearts)
+  if not (hit and hit[r.p]) then
+   local raw=r.raw or r.pos;local far=(flat(raw,center.Y)-center).Magnitude
+   if r.judge then
+    if far<=radius+r.slack and (Navigation.Visible(from,r.pos) or Navigation.Visible(from,raw)) then Road.Offer(r.p,hearts,center,radius,a,body,hit) end
+   elseif far<=radius and Navigation.Visible(from,raw) then
+    if hit then hit[r.p]=true end
+    -- (a charge lands when their screen shows it reach them: Road.Offer's "sure")
+    if body and a and hit then Road.Offer(r.p,hearts,center,radius,a,true,nil,nil,true) else Road.Bite(r.p,hearts) end
+   end
   end
  end
+end
+-- A bite: the monster's own body is the blow. A runner standing still is bitten outright; a moving one is asked
+-- (Road.Offer), and the snap is heard only if it lands. every: the wait before its next bite, counted from the
+-- bite that landed (nil: the caller keeps the time).
+local function bite(a,r,root,reach,every)
+ local function land()
+  if not M.Live[a.id] or (every and os.clock()<(a.nextBite or 0)) then return false end
+  if every then a.nextBite=os.clock()+every end
+  M.FX("Bite",a.id,a.model.PrimaryPart.Position,0)
+  local landed=Road.Bite(r.p,a.damage)
+  if landed and not a.boss then a.pauseUntil=os.clock()+C.BitePause end -- it stands over its bite (RoadConfig.BitePause)
+  return landed
+ end
+ if r.judge then Road.Offer(r.p,a.damage,root,reach,a,true,nil,land) else land() end
 end
 local function setHealth(a,hp,max)
  a.hp=hp;a.model:SetAttribute("Health",hp)
@@ -515,7 +674,7 @@ local function spawnAgent(cfg,s,x,biome,variant,kind)
  -- deeper biomes, bigger mutants; the feet stay on the floor
  if k~=1 then m:ScaleTo(k);m:PivotTo(m:GetPivot()+Vector3.new(0,(k-1)*MC.RootHeight,0));m:SetAttribute("BiomeScale",k) end
  a.cfg=cfg;a.biome=biome;a.cooldowns={}
- a.speed=Progression.EnemySpeed(biome,R)*(spec.SpeedFactor or 1);a.damage=C.BiomeDamage[biome]
+ a.speed=Progression.EnemySpeed(biome,R)*(spec.SpeedFactor or 1)*(cfg.Boss and 1 or C.MonsterSpeed);a.damage=C.BiomeDamage[biome] -- (plain monsters: RoadConfig.MonsterSpeed)
  local night=Road.Night()
  local hp=math.floor(a.hp*C.BiomeHealth[biome]*(night and C.Night.Health or 1))
  if cfg.Boss then hp=math.floor(hp*C.Boss.HealthMult);a.damage*=C.Boss.DamageMult end -- tougher bosses (2026-11-13)
@@ -527,7 +686,7 @@ local function spawnAgent(cfg,s,x,biome,variant,kind)
  if cfg.Boss then
   a.boss=true;a.arena=cfg.Boss;a.rewardMult=spec.RewardMult;a.lastEngaged=os.clock()
   -- its location's level (RoadConfig.Boss.Level, 2026-11-15): quicker, shorter telegraphs, and its own monsters
-  local L=C.Boss.Level;local i=cfg.Boss
+  local L=C.Boss.Level;local i=biome -- (the location: cfg.Boss is the arena's number, three a location)
   a.speed*=L.Speed[i] or 1;a.rate=L.Rate[i] or 1;a.attacks={}
   for _,atk in ipairs(spec.Attacks or {}) do local q=table.clone(atk);q.Windup=atk.Windup*(L.Windup[i] or 1);table.insert(a.attacks,q) end
   if (L.Summon[i] or 0)>0 then table.insert(a.attacks,1,{Name="Summon",Shape="Summon",Count=L.Summon[i],MaxMinions=L.Minions[i],Range=220,Windup=1.2,Cooldown=L.SummonEvery*a.rate,Fx="Summon"}) end
@@ -545,7 +704,7 @@ end
 local function foreignArena(a,s,x)
  if a.boss or (a.cfg and a.cfg.Minion) then return nil end
  local i=Progression.PocketAt(s,x,6)
- if i and i~=a.biome and Road.BossAlive(i) then return i end
+ if i and Progression.Location(i)~=a.biome and Road.BossAlive(i) then return i end
  return nil
 end
 -- a goal inside a foreign arena is moved back out onto the road
@@ -571,7 +730,7 @@ local function pickTarget(a,runners,root)
   if not a.boss and foreignArena(a,rs,rx) then continue end
   -- A monster notices only runners in its own location (owner, 2026-11-15: "the next location's monsters must not
   -- attack someone in the previous one"); one already after a runner keeps chasing them back across the line.
-  if not a.boss and a.biome and a.noticeTarget~=r.p and (Progression.PocketAt(rs,rx) or Progression.Index(rs))~=a.biome then continue end
+  if not a.boss and a.biome and a.noticeTarget~=r.p and (Progression.Location(Progression.PocketAt(rs,rx)) or Progression.Index(rs))~=a.biome then continue end
   -- In a bush you are out of sight, but only for monsters that have not noticed you yet: one already chasing you
   -- keeps after you into the bush (owner, 2026-11-12). It lets go only when you get out of its reach.
   if r.hidden and a.noticeTarget~=r.p then ok=false
@@ -606,7 +765,8 @@ end
 -- How far inside the arena's edge a boss's centre must stay: big bosses keep their bulk off the walls.
 local function leash(a) return math.max(C.Boss.Leash+2,(a.model:GetAttribute("NavigationRadius") or 2)*a.model:GetScale()+3) end
 local function startAttack(a,atk,best,root,now)
- local target=flat(best.pos,root.Y);local attack={atk=atk,ends=now+atk.Windup}
+ local windup=atk.Windup/pace(a)
+ local target=flat(best.pos,root.Y);local attack={atk=atk,ends=now+windup}
  if atk.Shape=="Target" then attack.pos=target
  elseif atk.Shape=="Volley" then
   attack.points={target}
@@ -622,25 +782,25 @@ local function startAttack(a,atk,best,root,now)
   s,x=onRoad(s,x);attack.goal=flat(at(s,x,0).Position,root.Y);attack.pos=attack.goal
  else attack.pos=root end -- Self, Scream, Summon
  a.attack=attack;M.State(a,"Windup",now)
- a.model:SetAttribute("AttackDuration",atk.Windup);a.model:SetAttribute("AttackName",atk.Name)
+ a.model:SetAttribute("AttackDuration",windup);a.model:SetAttribute("AttackName",atk.Name)
  if (target-root).Magnitude>.1 then a.model.PrimaryPart.CFrame=CFrame.lookAt(root,target) end
  -- Telegraphs: what is coming and where, for exactly the wind-up.
- if attack.points then for _,q in ipairs(attack.points) do M.FX("Telegraph",a.id,q,atk.Radius,atk.Windup) end
- elseif atk.Shape=="Dash" then M.FX("DashLine",a.id,root,attack.goal,atk.Windup,atk.Radius*2*math.max(1,a.model:GetScale()*.6))
- elseif atk.Shape=="Summon" then M.FX("Chant",a.id,root,0,atk.Windup)
- else M.FX("Telegraph",a.id,attack.pos,atk.Radius,atk.Windup) end
+ if attack.points then for _,q in ipairs(attack.points) do M.FX("Telegraph",a.id,q,atk.Radius,windup) end
+ elseif atk.Shape=="Dash" then M.FX("DashLine",a.id,root,attack.goal,windup,atk.Radius*2*math.max(1,a.model:GetScale()*.6))
+ elseif atk.Shape=="Summon" then M.FX("Chant",a.id,root,0,windup)
+ else M.FX("Telegraph",a.id,attack.pos,atk.Radius,windup) end
  if a.boss then M.FX("BossCue",a.id,root,0,atk.Shape) end
 end
 local function finishAttack(a,atk,now)
  -- a boss's level and every stagger it has got up from make it quicker (2026-11-15)
- a.attack=nil;local rate=(Road.Night() and C.Night.AttackRate or 1)*(a.enraged and C.Boss.Enrage.Rate or 1)*(a.rate or 1)*(1+C.Boss.Stagger.Phase*(a.phase or 0))
+ a.attack=nil;local rate=(Road.Night() and C.Night.AttackRate or 1)*(a.enraged and C.Boss.Enrage.Rate or 1)*(a.rate or 1)*(1+C.Boss.Stagger.Phase*(a.phase or 0))*math.sqrt(pace(a)) -- (the waits shorten by half as much as the wind-ups: a late boss already attacks twice as often)
  a.cooldowns[atk.Name]=now+atk.Cooldown/rate
  a.nextSpecial=now+(a.boss and 1.2 or atk.Cooldown)/rate
  M.State(a,"Recovering",now)
 end
 -- A boss calls in monsters of its own location around itself.
 local function summon(a,atk)
- local i=a.arena or a.biome or 1;local s0,x0=toRoad(a.model.PrimaryPart.Position)
+ local i=a.biome or Progression.Location(a.arena) or 1;local s0,x0=toRoad(a.model.PrimaryPart.Position)
  for _=1,atk.Count or 2 do
   local angle=rng:NextNumber(0,math.pi*2);local s,x=s0+math.cos(angle)*16,x0+math.sin(angle)*16
   if a.arena then s,x=clampToArena(a.arena,s,x,8) end
@@ -657,27 +817,27 @@ local function resolveAttack(a,runners,root,now)
  local attack=a.attack;local atk=attack.atk
  if atk.Shape=="Dash" then
   -- The wind-up is over: the lunge itself runs over the next ticks (dash).
-  local seconds=atk.Distance/atk.Speed
+  local seconds=atk.Distance/dashSpeed(a,atk)
   attack.dashing=true;attack.hit={};attack.dashEnds=now+seconds+.1;M.State(a,"Dashing",now)
   a.model:SetAttribute("AttackDuration",seconds);M.FX(atk.Fx or "Leap",a.id,root,attack.goal,seconds)
   return
  elseif atk.Shape=="Summon" then
   M.FX("Summon",a.id,root,atk.Count or 2);summon(a,atk)
  elseif atk.Shape=="Scream" then
-  M.FX("Scream",a.id,root,atk.Radius);strike(runners,root,atk.Radius,root,blow(a,atk))
+  M.FX("Scream",a.id,root,atk.Radius);strike(runners,root,atk.Radius,root,blow(a,atk),nil,a,true)
  elseif attack.points then
   local hit={}
-  for _,q in ipairs(attack.points) do M.FX(atk.Fx or "Slam",a.id,root,q,atk.Radius);strike(runners,q,atk.Radius,root,blow(a,atk),hit) end
+  for _,q in ipairs(attack.points) do M.FX(atk.Fx or "Slam",a.id,root,q,atk.Radius);strike(runners,q,atk.Radius,root,blow(a,atk),hit,a) end
  else
-  M.FX(atk.Fx or "Slam",a.id,root,attack.pos,atk.Radius);strike(runners,attack.pos,atk.Radius,root,blow(a,atk))
+  M.FX(atk.Fx or "Slam",a.id,root,attack.pos,atk.Radius);strike(runners,attack.pos,atk.Radius,root,blow(a,atk),nil,a)
  end
  finishAttack(a,atk,now)
 end
 local function dash(a,runners,dt,now)
  local attack=a.attack;local atk=attack.atk;local part=a.model.PrimaryPart;local before=part.Position
- moveImp(a,attack.goal,dt,atk.Speed)
+ moveImp(a,attack.goal,dt,dashSpeed(a,atk))
  local root=part.Position
- strike(runners,root,atk.Radius*math.max(1,a.model:GetScale()*.6),root,blow(a,atk),attack.hit)
+ strike(runners,root,atk.Radius*math.max(1,a.model:GetScale()*.6),root,blow(a,atk),attack.hit,a,true)
  if now>=attack.dashEnds or (flat(attack.goal,root.Y)-root).Magnitude<1.5 or (root-before).Magnitude<.05 then finishAttack(a,atk,now) end
 end
 -- Sleeping bosses (owner, 2026-11-13: "like Steal the Egg") ------------------------------------------------------------
@@ -707,7 +867,7 @@ function Road.Sleep(a)
  a.model:SetAttribute("StaggeredUntil",nil);a.model:SetAttribute("FinisherUserId",nil);a.model:SetAttribute("FinisherAt",nil);a.model:SetAttribute("FinisherKind",nil)
  setHealth(a,a.maxHp or a.hp);M.State(a,"Sleeping")
  -- in bed, facing the way in
- local d=Progression.Districts[i];local root=a.model.PrimaryPart;local door=at(d.PocketS-d.DirS*10,d.PocketX-d.DirX*10,0).Position
+ local d=Progression.Arenas[i];local root=a.model.PrimaryPart;local door=at(d.PocketS-d.DirS*10,d.PocketX-d.DirX*10,0).Position
  a.model:PivotTo(CFrame.lookAt(a.home,Vector3.new(door.X,a.home.Y,door.Z)))
  local gui=root:FindFirstChild("SleepZzz")
  if not gui then
@@ -752,7 +912,7 @@ end
 -- The shut arena: a wall of red light along the circle's arc where it is open to the road (2026-11-15; it stood across
 -- the corridor before), with a sign both ways at its middle.
 local function shutArena(i)
- local d=Progression.Districts[i];local side=d.PocketSide;local R=Progression.PocketRadius
+ local d=Progression.Arenas[i];local side=d.PocketSide;local R=Progression.PocketRadius
  local m=Instance.new("Model");m.Name="ArenaBarrier";m:SetAttribute("Boss",i)
  local segments=72
  for k=0,segments-1 do
@@ -866,6 +1026,65 @@ local function tickFights()
   end
  end
 end
+-- Down in a boss fight (Config.StoreConfig.Revive; owner, 2026-11-22: "donations for Robux" - a rising at the boss):
+-- a fighter of a shut arena whose hearts run out is not sent to the gate at once. They lie where they fell, held
+-- there, and nothing hurts them; their client offers to get up - with a rising from stock (Road.Revive), or one
+-- bought there and then (StoreService: the wait is stretched while Roblox's purchase window is open, and the receipt
+-- raises them) - or to give up. Giving up, the time running out or the fight ending sends them to the gate (Road.Faint).
+do
+ local function lie(p,dn,seconds)
+  local t=workspace:GetServerTimeNow();dn.untilAt=os.clock()+seconds
+  p:SetAttribute("KnockedOutUntil",t+seconds);p:SetAttribute("RoadStunnedUntil",t+seconds);p:SetAttribute("DownedUntil",t+seconds)
+ end
+ function Road.Down(p)
+  if typeof(p)~="Instance" then return false end -- (a guest is never down: nobody would raise it)
+  if Road.Downed[p] then return true end
+  local arena;for i,f in pairs(Road.Fights) do if f.fighters[p] then arena=i end end
+  local root=rootOf(p)
+  if not arena or not root or not require(script.Parent.StoreService).RevivesSold() then return false end
+  local dn={arena=arena};Road.Downed[p]=dn
+  Road.Hearts[p]=0;p:SetAttribute("RoadHearts",0);Road.CancelPickup(p)
+  root.AssemblyLinearVelocity=Vector3.zero;root.Anchored=true
+  p:SetAttribute("KnockedOutAt",workspace:GetServerTimeNow());p:SetAttribute("CombatAimUntil",0)
+  lie(p,dn,require(S.Config.StoreConfig).Revive.Window)
+  return true
+ end
+ local function up(p)
+  Road.Downed[p]=nil
+  local root=rootOf(p);if root then root.Anchored=false end
+  p:SetAttribute("DownedUntil",nil)
+ end
+ -- Up again with full hearts, for one rising of the stock.
+ function Road.Revive(p)
+  local dn=Road.Downed[p];local d=D.Profiles[p]
+  if not dn or not d or (d.revives or 0)<=0 then return false end
+  d.revives-=1;up(p)
+  local full=fullHearts(p);Road.Hearts[p]=full;p:SetAttribute("RoadHearts",full)
+  local t=workspace:GetServerTimeNow()
+  Road.HitAt[p]=t+require(S.Config.StoreConfig).Revive.Immune -- (Road.Bite counts nothing until HitGrace after this)
+  p:SetAttribute("KnockedOutUntil",t+.8);p:SetAttribute("RoadStunnedUntil",t+.8) -- the last of the lying: getting up
+  require(script.Parent.StoreService).Push(p)
+  return true
+ end
+ Road.ReviveBought=Road.Revive -- (the receipt has just put one in stock)
+ function Road.RevivePrompted(p) local dn=Road.Downed[p];if dn then lie(p,dn,require(S.Config.StoreConfig).Revive.Prompt) end end
+ -- Roblox's purchase window shut: bought - the receipt is on its way; not - a moment more to choose.
+ function Road.RevivePromptClosed(p,bought)
+  local dn=Road.Downed[p];if dn then lie(p,dn,bought and require(S.Config.StoreConfig).Revive.Paid or 4) end
+ end
+ function Road.GiveUp(p)
+  if not Road.Downed[p] then return false end
+  up(p);p:SetAttribute("KnockedOutUntil",0);p:SetAttribute("RoadStunnedUntil",0)
+  Road.Faint(p);return true
+ end
+ function Road.TickDowned(now)
+  for p,dn in pairs(Road.Downed) do
+   local f=Road.Fights[dn.arena]
+   if not p.Parent or not rootOf(p) then Road.Downed[p]=nil
+   elseif not f or not f.fighters[p] or now>=dn.untilAt then Road.GiveUp(p) end
+  end
+ end
+end
 -- A thief of this boss's hoard, still carrying it on the road.
 local function thiefOf(i,runners,prefer)
  local found
@@ -877,7 +1096,7 @@ local function thiefOf(i,runners,prefer)
 end
 -- Where to head for: out through the arena's opening first when the goal is outside it (and back in the same way).
 local function routeTo(a,goal)
- local i=a.arena;local d=Progression.Districts[i];local root=a.model.PrimaryPart.Position
+ local i=a.arena;local d=Progression.Arenas[i];local root=a.model.PrimaryPart.Position
  local bs,bx=toRoad(root);local gs,gx=toRoad(goal)
  local inBoss,inGoal=Progression.PocketAt(bs,bx)==i,Progression.PocketAt(gs,gx)==i
  if inBoss~=inGoal then
@@ -901,12 +1120,26 @@ local function unstick(a,goal,now)
  a.model:PivotTo(CFrame.lookAt(Vector3.new(to.X,a.home.Y,to.Z),Vector3.new(goal.X,a.home.Y,goal.Z)));a.path=nil
  a.stuckFrom=nil
 end
-local function catch(a,p)
- local root=a.model.PrimaryPart.Position
- M.State(a,"Recovering");M.FX("Bite",a.id,root,0)
- -- the grave falls where the thief does (their death drops it: Main's Died handler, Road.Drop)
- notice(p,"bossCaught",{boss=bossName(a.cfg)})
- local h=p.Character and p.Character:FindFirstChildOfClass("Humanoid");if h then h.Health=0 end
+-- The boss reaches the thief: a blow, not a death (RoadConfig.Boss.Chase.Hit) - one heart, the grave is knocked off
+-- their back and lies where the blow landed (owner, 2026-11-18: "the grave must fall - the boss knocks it out, it
+-- stays where the boss hit the player"), and the thief is flung away and lies a moment. A grave of its hoard on the
+-- ground keeps its boss: whoever lifts it next is chased in turn. Returns true if the blow landed (the chase is over:
+-- nobody carries the grave now).
+local function catch(a,p,now)
+ local K=C.Boss.Chase.Hit
+ if now<(Road.CaughtAt[p] or 0)+K.Again then return false end
+ local t=workspace:GetServerTimeNow()
+ if t<(p:GetAttribute("KnockedOutUntil") or 0)+.8 or t<(p:GetAttribute("FinisherUntil") or 0)+.6 then return false end -- (Road.Bite would not count it)
+ local root=a.model.PrimaryPart.Position;local prey=rootOf(p)
+ local dir=prey and flat(prey.Position,root.Y)-root;dir=dir and dir.Magnitude>.1 and dir.Unit or a.model.PrimaryPart.CFrame.LookVector
+ Road.Drop(p,true) -- first, so it lies where the thief stood, not where they land (or, hearts gone, by the gate)
+ Road.Bite(p,1,true)
+ Road.CaughtAt[p]=now;a.catchPause=now+.6/pace(a)
+ M.State(a,"Recovering",now);M.FX("Bite",a.id,root,0)
+ if rootOf(p)==prey and Road.IsOnRoad(p) and not Road.Sending[p] then -- (not sent home with the last heart)
+  require(script.Parent.ActionService).Knockout(p,K.Seconds,dir,K.Distance[a.biome or 1] or K.Distance[#K.Distance])
+ end
+ return true
 end
 local function bossTick(a,cfg,dt,now,runners)
  local root=a.model.PrimaryPart.Position
@@ -920,10 +1153,23 @@ local function bossTick(a,cfg,dt,now,runners)
   if not r then a.mode="return";a.modeAt=now;setChase(a,nil);return end -- home with it, or lost it
   if r.p~=a.chase then setChase(a,r.p);notice(r.p,"bossWoke",{boss=bossName(cfg)}) end
   local reach=C.Boss.Chase.Catch+(a.model:GetAttribute("NavigationRadius") or 2)*a.model:GetScale()
-  if (flat(r.pos,root.Y)-root).Magnitude<=reach then catch(a,r.p);a.mode="return";a.modeAt=now;setChase(a,nil);return end
+  if now<(a.catchPause or 0) then return end -- the blow's follow-through
+  if (flat(r.pos,root.Y)-root).Magnitude<=reach then
+   if r.judge then
+    -- a thief on the run says whether the boss has got them (RoadConfig.Judge); it keeps after them meanwhile
+    local thief=r.p
+    Road.Offer(thief,1,root,reach,a,true,nil,function()
+     if not M.Live[a.id] or a.mode~="chase" or a.chase~=thief or not catch(a,thief,os.clock()) then return false end
+     a.mode="return";a.modeAt=os.clock();setChase(a,nil);return true
+    end)
+   else
+    if catch(a,r.p,now) then a.mode="return";a.modeAt=now;setChase(a,nil) end
+    return
+   end
+  end
   local goal=routeTo(a,r.pos)
   if a.state~="Running" then M.State(a,"Running",now) end
-  moveImp(a,goal,dt,a.chaseSpeed);unstick(a,goal,now)
+  moveImp(a,goal,dt,a.chaseSpeed*carryShare(r));unstick(a,goal,now)
   return
  end
  -- return: back to bed; a boss far off along the road sinks away and is back in its bed. Anyone carrying one of its
@@ -945,6 +1191,7 @@ local function tickAgent(a,cfg,dt,now,runners)
  if now<(a.stunnedUntil or 0) then return end -- the shovel's knockout (bosses are immune: RoadGearService)
  if a.boss and a.mode and a.mode~="fight" then bossTick(a,cfg,dt,now,runners);return end -- asleep, chasing, going home
  if a.state=="Spawning" then if now-a.since>=MC.SpawnSeconds then M.State(a,"Running",now) end;return end
+ if now<(a.pauseUntil or 0) then return end -- over its bite (RoadConfig.BitePause)
  local root=a.model.PrimaryPart.Position
  -- Enrage (2026-11-13): below half its health a boss turns red, roars, moves faster and attacks more often.
  if a.boss and not a.enraged and a.hp<=(a.maxHp or a.hp)*C.Boss.Enrage.At then
@@ -974,7 +1221,7 @@ local function tickAgent(a,cfg,dt,now,runners)
   if a.attack.dashing then dash(a,runners,dt,now) elseif now>=a.attack.ends then resolveAttack(a,runners,root,now) end
   return
  end
- if a.state=="Recovering" and now-a.since<(a.boss and .7 or .4) then return end -- a clear escape window
+ if a.state=="Recovering" and now-a.since<(a.boss and .7 or .4)/pace(a) then return end -- a clear escape window
  local atk=not a.biteAt and chooseAttack(a,MC.Types[a.kind],best,bestDist,now,root)
  if atk then startAttack(a,atk,best,root,now);return end
  if a.cfg and a.cfg.Minion then
@@ -982,13 +1229,13 @@ local function tickAgent(a,cfg,dt,now,runners)
   -- its bites, landing with no warning while the boss stood far off, read as the boss's damage registering "from
   -- the other end of the arena"). Bite ready and prey in reach: it flares red and rears (a.biteAt), still closing
   -- in (the movement below); when the wind-up is over it bites whoever is within its lunge, or misses.
-  local W=C.Boss.MinionBite;local reach=C.BiteRange*a.model:GetScale()
+  local W=C.Boss.MinionBite;local reach=C.BiteRange*a.model:GetScale();local rear=W.Windup/pace(a)
   local seen=best~=nil and Navigation.Visible(root,best.pos)
   if a.biteAt then
    if now>=a.biteAt then
     local late=now-a.biteAt>.3 -- it was knocked out meanwhile: no bite out of nowhere as it comes to
-    a.biteAt=nil;a.nextBite=now+C.BiteEvery/(Road.Night() and C.Night.AttackRate or 1)-W.Windup
-    if not late and seen and bestDist<=reach*W.Reach then M.FX("Bite",a.id,root,0);Road.Bite(best.p,a.damage) end
+    a.biteAt=nil;a.nextBite=now+C.BiteEvery/(Road.Night() and C.Night.AttackRate or 1)-rear
+    if not late and seen and bestDist<=reach*W.Reach then bite(a,best,root,reach*W.Reach) end
     M.State(a,"Biting",now);return -- (not "Recovering": that state stands still a moment, and bites would come less often)
    end
    if not best or bestDist<=reach*.5 then return end -- at its prey's side already
@@ -997,13 +1244,14 @@ local function tickAgent(a,cfg,dt,now,runners)
     if a.state~="Biting" then M.State(a,"Biting",now) end
     return
    end
-   a.biteAt=now+W.Windup;M.State(a,"Windup",now)
-   a.model:SetAttribute("AttackDuration",W.Windup);a.model:SetAttribute("AttackName","Bite")
-   M.FX("BiteCue",a.id,root,W.Windup)
+   a.biteAt=now+rear;M.State(a,"Windup",now)
+   a.model:SetAttribute("AttackDuration",rear);a.model:SetAttribute("AttackName","Bite")
+   M.FX("BiteCue",a.id,root,rear)
   end
- elseif best and bestDist<=C.BiteRange*a.model:GetScale() and Navigation.Visible(root,best.pos) then
+ elseif best and bestDist<=C.BiteRange*a.model:GetScale()*(a.boss and C.BossBite or 1) and Navigation.Visible(root,best.pos) then
   if a.state~="Biting" then M.State(a,"Biting",now) end
-  if now>=(a.nextBite or 0) then a.nextBite=now+C.BiteEvery/(Road.Night() and C.Night.AttackRate or 1);M.FX("Bite",a.id,root,0);Road.Bite(best.p,a.damage) end
+  -- (a moving runner is asked - bite, Road.Offer - and the wait for the next bite starts when one lands)
+  if now>=(a.nextBite or 0) then bite(a,best,root,C.BiteRange*a.model:GetScale()*(a.boss and C.BossBite or 1),C.BiteEvery/(Road.Night() and C.Night.AttackRate or 1)) end
   return
  end
  local s,x
@@ -1017,7 +1265,7 @@ local function tickAgent(a,cfg,dt,now,runners)
   return
  end
  if a.state~="Running" and not a.biteAt then M.State(a,"Running",now) end -- (a rearing monster keeps its pose)
- moveImp(a,goal,dt)
+ moveImp(a,goal,dt,a.speed*carryShare(best))
 end
 -- Tells a runner whose arena they just walked into, while its boss stands.
 local inArena={}
@@ -1075,21 +1323,23 @@ local function inSlime(s,x)
  for _,q in ipairs(C.Slime) do if s>=q.From and s<=q.To and math.abs(x-q.X)<=q.Width/2 then return true end end
  return false
 end
-local function setSpeed(p,d,h,slimed)
+local function setSpeed(p,d,h,slimed,s)
  local c=Road.Carriers[p];local speed=c and R.CarrySpeed(R.WalkSpeed(d),c.grave) or R.WalkSpeed(d)
  if c then local bonus=require(script.Parent.PetService).GetBonuses(p).carryPenaltyReduction
   speed=R.WalkSpeed(d)*math.min(1-require(S.Config.PetConfig).MinCarryPenalty,(C.Carry[c.grave] or 1)+bonus)
  end
  if slimed then speed*=C.SlimeSpeed end
  p:SetAttribute('SlimeSlowed',slimed==true)
- if os.clock()<(require(script.Parent.ActionService).State(p).slow or 0) then speed*=C.HitSlow end
+ -- (a bite's slow: the less, the further the runner has outgrown the location they are in - RoadRules.HitSlow)
+ if os.clock()<(require(script.Parent.ActionService).State(p).slow or 0) then speed*=R.HitSlow(d,s and Progression.Districts[Progression.Index(s)].RecommendedSpeed) end
  if Road.Blocked(p) then speed=0 end
  if math.abs(h.WalkSpeed-speed)>.01 then h.WalkSpeed=speed end
 end
 local function onTreadmill(p,plot,root)
  if not P.Inside(p,plot) then return false end
- local t=C.TreadmillSpot;local v=(plot.Base*CFrame.new(0,t.Y,0)):PointToObjectSpace(root.Position)
- return math.abs(v.X-t.X)<=t.W/2 and math.abs(v.Z-t.Z)<=t.D/2 and v.Y>=3 and v.Y<=6.5 and math.abs(root.AssemblyLinearVelocity.Y)<3
+ -- (in the treadmill's own frame: it may lie turned - TreadmillSpot.Yaw)
+ local t=C.TreadmillSpot;local v=(plot.Base*CFrame.new(t.X,t.Y,t.Z)*CFrame.Angles(0,math.rad(t.Yaw or 0),0)):PointToObjectSpace(root.Position)
+ return math.abs(v.X)<=t.W/2 and math.abs(v.Z)<=t.D/2 and v.Y>=3 and v.Y<=6.5 and math.abs(root.AssemblyLinearVelocity.Y)<3
 end
 function Road.Tick()
  local now=os.clock();local dt=math.min(now-Road.Last,.5);Road.Last=now
@@ -1107,15 +1357,16 @@ function Road.Tick()
    if h.Health<=0 then p:SetAttribute("Training",false);if Road.Carriers[p] then Road.Drop(p,true);notice(p,"roadDropped") end
    else
     local s,x,y=toRoad(root.Position)
-    if Road.Closed and s>C.GateLine-1 and s<C.Length+6 and inRuins(s,x,6) and y>C.DropBelow then evacuate(p);s,x,y=toRoad(root.Position) end
-    local over=s>0 and s<C.Length+6 and inRuins(s,x,6)
+    local within=s<C.Length+6 or Progression.PocketAt(s,x,6)~=nil -- (the last arena's far side counts: see Road.IsOnRoad)
+    if Road.Closed and s>C.GateLine-1 and within and inRuins(s,x,6) and y>C.DropBelow then evacuate(p);s,x,y=toRoad(root.Position) end
+    local over=s>0 and within and inRuins(s,x,6)
     local on=over and y>C.DropBelow
     if over and y<=C.DropBelow and y>C.DropBelow-60 then Road.Faint(p,"roadFell");on=false end
     if p:GetAttribute("OnRoad")~=on then
      p:SetAttribute("OnRoad",on)
      -- (no "the ruins are harder at night" notice any more: owner, 2026-11-14)
-     if not on then Road.Hearts[p]=C.Hearts end
-     p:SetAttribute("RoadHearts",Road.Hearts[p] or C.Hearts)
+     if not on then Road.Hearts[p]=fullHearts(p) end
+     p:SetAttribute("RoadHearts",Road.Hearts[p] or fullHearts(p))
     end
     if Road.Carriers[p] and not Road.Carriers[p].farm and s<=C.GateLine and math.abs(x)<C.Width/2+2 and y>C.DropBelow then Road.Deliver(p) end
     local hidden=on and now>=(Road.RevealedUntil[p] or 0) and Road.InBush(s,x)
@@ -1123,15 +1374,36 @@ function Road.Tick()
     -- in a bush the name over your head goes too (owner, 2026-11-13); the income tag is hidden by InterfaceController
     local shown=hidden and Enum.HumanoidDisplayDistanceType.None or Enum.HumanoidDisplayDistanceType.Viewer
     if h.DisplayDistanceType~=shown then h.DisplayDistanceType=shown end
-    if on then table.insert(runners,{p=p,pos=root.Position,carrying=Road.Carriers[p]~=nil,hidden=hidden}) end
+    if on then
+     -- (the monsters aim at where the runner has got to by now, not where the server last heard of them -
+     -- RoadConfig.Lead; and a moving runner's own client says whether a blow landed - RoadConfig.Judge, Road.Offer)
+     local raw=root.Position;local pos=raw;local K,J=C.Lead,C.Judge;local v=root.AssemblyLinearVelocity;v=Vector3.new(v.X,0,v.Z)
+     local speed=v.Magnitude;local judge,slack=false,0
+     if workspace:GetServerTimeNow()>=(p:GetAttribute("KnockedOutUntil") or 0) then
+      local ok,ping=pcall(p.GetNetworkPing,p);ping=ok and type(ping)=="number" and ping or 0
+      if speed>=K.MinSpeed then
+       local step=v*math.clamp(K.Base+K.Ping*ping,0,K.Max)
+       if step.Magnitude>K.Studs then step=step.Unit*K.Studs end
+       pos+=step
+      end
+      if speed>=J.MinSpeed then judge=true;slack=speed*math.min(J.Window+ping,J.MaxWindow)+J.Margin end
+     end
+     table.insert(runners,{p=p,pos=pos,raw=raw,judge=judge,slack=slack,carrying=Road.Carriers[p]~=nil,hidden=hidden})
+    end
     local plot=P.Assigned[p]
     if plot then
      local training=not Road.Blocked(p) and not Road.Carriers[p] and onTreadmill(p,plot,root)
-     if training then local gain=R.Train(d,dt);if gain>0 then p:SetAttribute('TrainingStepAt',workspace:GetServerTimeNow());p:SetAttribute('TrainingStepGain',gain) end end
+     if training then local gain=R.Train(d,dt);if gain>0 then p:SetAttribute('TrainingStepAt',workspace:GetServerTimeNow());p:SetAttribute('TrainingStepGain',gain) end;require(script.Parent.QuestService).Track(p,'train',dt) end -- (the "train" quest: seconds on the treadmill)
      p:SetAttribute('SpeedPoints',d.speedPoints or 0)
+     -- (the hearts trained with it: off the road a runner is always at full, so a new heart shows at once)
+     local full=R.Hearts(d)
+     if p:GetAttribute("MaxHearts")~=full then
+      p:SetAttribute("MaxHearts",full)
+      if not p:GetAttribute("OnRoad") then Road.Hearts[p]=full;p:SetAttribute("RoadHearts",full) end
+     end
      if p:GetAttribute("Training")~=training then p:SetAttribute("Training",training) end
     end
-    setSpeed(p,d,h,on and inSlime(s,x))
+    setSpeed(p,d,h,on and inSlime(s,x),on and s or nil)
    end
   end
  end
@@ -1144,12 +1416,26 @@ function Road.Tick()
    local lock=spot.Prompt.Parent:FindFirstChild("BossLock");if lock then lock.Enabled=locked end
   end
  end
- tickFights()
+ tickFights();Road.TickDowned(now)
+ for q,list in pairs(Road.Offers) do
+  for token,o in pairs(list) do
+   if o.sure and now-o.at>=C.Judge.Sure then list[token]=nil;if q.Parent then Road.Bite(q,o.hearts) end
+   elseif now-o.at>C.Judge.Answer then list[token]=nil end
+  end
+ end
+ -- the guests on the road (bots): runners like the rest, hit without being asked
+ for g in pairs(Road.Guests) do
+  local root=g.Character and g.Character:FindFirstChild("HumanoidRootPart")
+  if root then
+   local s,x,y=toRoad(root.Position)
+   if s>0 and inRuins(s,x,6) and y>C.DropBelow then table.insert(runners,{p=g,pos=root.Position,raw=root.Position,judge=false,slack=0,carrying=Road.Carriers[g]~=nil,hidden=false}) end
+  else Road.Guests[g]=nil end
+ end
  tickImps(dt,now,runners)
 end
 function Road.Forget(p)
  Road.SlowUntil[p]=nil
- Road.Drop(p);release(p);Road.Hearts[p]=nil;Road.Holds[p]=nil;Road.BlockedUntil[p]=nil;Road.RevealedUntil[p]=nil
+ Road.Drop(p);release(p);Road.Hearts[p]=nil;Road.Downed[p]=nil;Road.Offers[p]=nil;Road.HitAt[p]=nil;Road.CaughtAt[p]=nil;Road.Holds[p]=nil;Road.BlockedUntil[p]=nil;Road.RevealedUntil[p]=nil
 end
 function Road.Init()
  -- The road lies at the island lawn's height (a stud under the plaza), so the two meet without a step.
@@ -1164,6 +1450,8 @@ function Road.Init()
   local winners={};for p in pairs(a.damagers or {}) do winners[p]=true end;if killer then winners[killer]=true end
   local fight=Road.Fights[i];if fight then for p in pairs(fight.fighters) do winners[p]=true end end
   Road.EndFight(i)
+  -- (the "boss" quest, 2026-11-29: everybody who had a hand in it)
+  for w in pairs(winners) do if typeof(w)=="Instance" and w:IsA("Player") then require(script.Parent.QuestService).Track(w,"boss",1) end end
   local cfg=Road.BossCfg[i];if cfg then cfg.DefeatedAt=os.clock();cfg.Winners=winners end
   M.FX("BossDeath",a.id,pos,i,0)
   -- no "X defeated the boss" toast for everyone (owner, 2026-11-14): the boss bar turns into the win window instead
@@ -1187,7 +1475,9 @@ function Road.Init()
    end
   end)
  end
- for i,q in ipairs(C.Spots) do Road.Spots[i]={S=q.S,X=q.X,Pool=q.Pool,Arena=q.Arena,Guard=q.Guard,Respawn=q.Respawn,Main=q.Main,Chief=q.Chief} end
+ for i,q in ipairs(C.Spots) do Road.Spots[i]={S=q.S,X=q.X,Pool=q.Pool,Arena=q.Arena,Guard=q.Guard,Location=q.Location,Respawn=q.Respawn,Main=q.Main,Chief=q.Chief} end
+ -- "did the blow land?" to a runner's client, and its answer (Road.Offer, Road.Answer)
+ do local r=Instance.new("RemoteEvent");r.Name="RoadBlow";r.Parent=RS.Remotes;r.OnServerEvent:Connect(function(p,token,...) if select("#",...)==0 then Road.Answer(p,token) end end) end
  task.spawn(function()
   while task.wait(.1) do
    local ok,err=pcall(Road.Tick)

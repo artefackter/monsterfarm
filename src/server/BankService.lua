@@ -6,7 +6,11 @@ local D=require(script.Parent.DataService);local P=require(script.Parent.PlotSer
 local PC=require(S.Config.PlacementConfig)
 local B={Piles={}}
 local GREEN=Color3.fromRGB(40,188,70);local BILL=Color3.fromRGB(160,245,165);local BAND=Color3.fromRGB(248,252,244)
-local UNIT=3 -- radius of the heap at scale 1
+local UNIT=3 -- radius of the heap's foot at scale 1
+-- A mountain, not a mound (owner, 2026-11-17, with a picture of a heap several players tall): balls one on another,
+-- narrower upwards - {height of the centre, radius}, in UNITs. Its top stands TALL foot-radii above the grass.
+local LAYERS={{0,1},{.62,.82},{1.2,.62},{1.72,.44},{2.14,.27}}
+local TALL=LAYERS[#LAYERS][1]+LAYERS[#LAYERS][2]
 local GROUND=-.5 -- the grass, in farm-local studs
 
 local function part(m,name,size,cf,color)
@@ -18,27 +22,37 @@ end
 function B.Radius(amount,rate)
  if amount<1 then return 1 end
  local seconds=amount/math.max(rate,1)
- return 1.4+4.6*math.clamp(math.log10(1+seconds)/math.log10(1+1800),0,1.3)
+ -- (the foot's radius: 2.5 studs for a moment's income, 9 after ten minutes away, 12 after the three hours offline
+ -- income runs for; it was 1.4 to 7.4, and a dome no taller than that)
+ return 2.5+9.5*math.clamp(math.log10(1+seconds)/math.log10(1+10800),0,1)
 end
 local function build(p,plot)
  local m=Instance.new("Model");m.Name="MoneyPile";m:SetAttribute("Owner",p.UserId);m:SetAttribute("Amount",0)
  local base=plot.Base*CFrame.new(PC.Bank.X,GROUND,PC.Bank.Z)
  local dome=part(m,"Heap",Vector3.one*UNIT*2,base,GREEN);dome.Shape=Enum.PartType.Ball;m.PrimaryPart=dome
+ for i=2,#LAYERS do part(m,"Heap"..i,Vector3.one*UNIT*2*LAYERS[i][2],base*CFrame.new(0,LAYERS[i][1]*UNIT,0),GREEN).Shape=Enum.PartType.Ball end
  local rng=Random.new(p.UserId%100000+7)
+ -- a spot on the mountain's side: a layer (the wider ones more often), then a point of its ball that the layer
+ -- above does not cover
+ local function spot(lift)
+  local pick=rng:NextNumber(0,2.3);local n=1
+  for i,l in ipairs(LAYERS) do pick-=l[2]*l[2];if pick<=0 then n=i;break end;n=i end
+  local l=LAYERS[n];local yaw=rng:NextNumber(0,math.pi*2)
+  local tilt=math.acos(rng:NextNumber(.05,n==#LAYERS and 1 or .72))
+  return base*CFrame.new(0,l[1]*UNIT,0)*CFrame.Angles(0,yaw,0)*CFrame.Angles(tilt,0,0)*CFrame.new(0,l[2]*UNIT+lift,0)
+ end
  -- The heap is covered in bundles of banknotes (some banded, some printed with "$") and a few gold coins.
- for i=1,40 do
-  local yaw=rng:NextNumber(0,math.pi*2);local tilt=math.acos(rng:NextNumber(.12,1)) -- spread evenly over the dome
-  local cf=base*CFrame.Angles(0,yaw,0)*CFrame.Angles(tilt,0,0)*CFrame.new(0,UNIT+.05,0)*CFrame.Angles(0,rng:NextNumber(0,math.pi),0)
-  local bill=part(m,"Bill",Vector3.new(1.5,.2,.78),cf,i%3==0 and BILL or BILL:Lerp(GREEN,.45))
-  if i%3==0 then part(m,"Band",Vector3.new(.34,.22,.8),cf,BAND)
+ for i=1,96 do
+  local cf=spot(.05)*CFrame.Angles(0,rng:NextNumber(0,math.pi),0)
+  local bill=part(m,"Bill",Vector3.new(1.1,.16,.58),cf,i%3==0 and BILL or BILL:Lerp(GREEN,.45))
+  if i%3==0 then part(m,"Band",Vector3.new(.26,.18,.6),cf,BAND)
   elseif i%3==1 then
    local g=Instance.new("SurfaceGui");g.Face=Enum.NormalId.Top;g.SizingMode=Enum.SurfaceGuiSizingMode.PixelsPerStud;g.PixelsPerStud=40;g.LightInfluence=1;g.Parent=bill
    local l=Instance.new("TextLabel");l.BackgroundTransparency=1;l.Size=UDim2.fromScale(1,1);l.Text="$";l.Font=Enum.Font.GothamBlack;l.TextScaled=true;l.TextColor3=Color3.fromRGB(240,255,240);l.Parent=g
   end
  end
- for i=1,7 do
-  local yaw=rng:NextNumber(0,math.pi*2);local tilt=math.acos(rng:NextNumber(.2,.95))
-  local cf=base*CFrame.Angles(0,yaw,0)*CFrame.Angles(tilt,0,0)*CFrame.new(0,UNIT+.12,0)*CFrame.Angles(0,0,math.pi/2)
+ for i=1,14 do
+  local cf=spot(.12)*CFrame.Angles(0,0,math.pi/2)
   local coin=part(m,"Coin",Vector3.new(.22,.9,.9),cf,Color3.fromRGB(255,206,64));coin.Shape=Enum.PartType.Cylinder
  end
  m.Parent=plot.Model
@@ -54,7 +68,7 @@ local function show(p,d,pile)
  if math.abs(scale-pile.scale)>pile.scale*.02 then pile.scale=scale;pile.model:ScaleTo(scale) end
  pile.radius=radius
  if pile.model:GetAttribute("Amount")~=amount then pile.model:SetAttribute("Amount",amount) end
- pile.model:SetAttribute("Radius",radius)
+ pile.model:SetAttribute("Radius",radius);pile.model:SetAttribute("Height",radius*TALL)
  if p:GetAttribute("FarmBank")~=amount then p:SetAttribute("FarmBank",amount) end
 end
 function B.Join(p,d)

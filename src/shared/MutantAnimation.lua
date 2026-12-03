@@ -20,6 +20,7 @@
 local A = {}
 local Players = game:GetService("Players")
 local Clip = require(script.Parent.ClipPlayer)
+local Gaits = require(script.Parent.Gaits)
 local FINISHER = require(script.Parent.Config.RoadConfig).Boss.Finisher
 
 -- leg/arm: swing; lean: run lean; hunch: constant forward bend; sway: side roll; bob: bounce; stride: studs a step;
@@ -47,6 +48,22 @@ local GAIT = {
 	Granny = { leg = 0.7, arm = 0.4, lean = 0.3, hunch = 0.25, sway = 0.05, bob = 0.12, stride = 4.5, knee = 0.25, arms = "claw", idle = "sway" },
 	Grandfather = { leg = 0.7, arm = 0.35, lean = 0.25, hunch = 0.2, sway = 0.04, bob = 0.12, stride = 5, knee = 0.2, arms = "heavy", idle = "breath" },
 	AssimilatedAdventurer = { leg = 0.9, arm = 0.7, lean = 0.25, hunch = 0.1, sway = 0.08, bob = 0.18, stride = 6, knee = 0.3, arms = "flail", idle = "twitch", jitter = true },
+	-- The five families of 2026-11-18: the tall Watcher with hanging arms, the Grinner lurching, the Longfinger bent
+	-- low with its claws out, the Crawler on all fours; the Grin floats (its variant says so).
+	PaleWatcher = { leg = 0.6, arm = 0.15, lean = 0.06, hunch = 0, sway = 0.02, bob = 0.07, stride = 8, knee = 0.15, arms = "hang", idle = "tilt" },
+	PaleGrinner = { leg = 0.7, arm = 0.35, lean = 0.15, hunch = 0.1, sway = 0.07, bob = 0.14, stride = 6, knee = 0.2, arms = "hang", idle = "twitch", jitter = true },
+	Longfinger = { leg = 0.9, arm = 0.5, lean = 0.4, hunch = 0.25, sway = 0.04, bob = 0.12, stride = 7.5, knee = 0.25, arms = "claw", idle = "sway" },
+	BlindCrawler = { quad = true, leg = 0.85, arm = 0.85, lean = 0.06, hunch = 0, sway = 0.05, bob = 0.16, stride = 7, knee = 0.2, arms = "quad", idle = "sniff" },
+	FloatingGrin = { leg = 0.3, arm = 0.3, lean = 0.05, hunch = 0, sway = 0.06, bob = 0.1, stride = 6, knee = 0.1, arms = "hang", idle = "tilt" },
+	-- The seven families of 2026-11-23: the heavy Shackler, the stiff Mannequin, the waddling Doughboy, the Twinfang
+	-- and the Starmite on all their legs, the Hollownaut lurching in its suit; the Riftling floats (its variant says so).
+	Shackler = { leg = 0.7, arm = 0.35, lean = 0.25, hunch = 0.2, sway = 0.05, bob = 0.13, stride = 5, knee = 0.2, arms = "heavy", idle = "breath" },
+	Mannequin = { leg = 0.55, arm = 0.12, lean = 0.02, hunch = 0, sway = 0.01, bob = 0.04, stride = 7, knee = 0.1, arms = "hang", idle = "twitch", jitter = true },
+	Doughboy = { leg = 0.6, arm = 0.4, lean = 0.05, hunch = 0, sway = 0.09, bob = 0.18, stride = 4.5, knee = 0.15, arms = "heavy", idle = "breath" },
+	Twinfang = { quad = true, leg = 0.85, arm = 0.85, lean = 0.06, hunch = 0, sway = 0.05, bob = 0.16, stride = 7, knee = 0.2, arms = "quad", idle = "sniff" },
+	Riftling = { leg = 0.3, arm = 0.3, lean = 0.05, hunch = 0, sway = 0.06, bob = 0.1, stride = 6, knee = 0.1, arms = "hang", idle = "tilt" },
+	Hollownaut = { leg = 0.7, arm = 0.3, lean = 0.1, hunch = 0.05, sway = 0.06, bob = 0.12, stride = 6, knee = 0.2, arms = "hang", idle = "sway" },
+	Starmite = { quad = true, leg = 0.8, arm = 0.8, lean = 0.03, hunch = 0, sway = 0.04, bob = 0.1, stride = 6, knee = 0.15, arms = "quad", idle = "sniff" },
 }
 
 local function smooth(t)
@@ -168,9 +185,13 @@ function A.Step(model, data, dt)
 	if g.jitter then
 		rate *= 1 + 0.25 * math.noise(now * 1.2, data.seed) -- a slight stutter only (2026-11-13: no jerky moves)
 	end
-	data.phase += dt * math.clamp(rate, 0, 22)
+	-- (30 since the speed rebalance of 2026-11-17: at 22 the legs of the later locations' monsters, twice as fast
+	-- now, fell behind the ground and they slid)
+	data.phase += dt * math.clamp(rate, 0, 30)
 	local phase = data.phase
 	local step = math.sin(phase)
+	-- the family's gait shapes the stride of a two-legged one (Gaits, 2026-11-18): legs, lift, bob, roll, lean, crouch, arms
+	local gLegL, gLegR, gLiftL, gLiftR, gBob, gRoll, gLean, gCrouch, gArmL, gArmR = Gaits.Sample((quadruped or floating) and "run" or Gaits.Of(family), phase)
 
 	local state = model:GetAttribute("State")
 	local age = math.max(0, now - (model:GetAttribute("StateStartedAt") or now))
@@ -353,9 +374,9 @@ function A.Step(model, data, dt)
 	end
 
 	-- Whole body (legs too): bob twice per stride, a hop when it spots you, crouch before an attack
-	local bob = (math.abs(step) * g.bob * weight * moving + breathe * 0.03 * idle + hop * 0.7 - crouch + rise) * scale
+	local bob = (gBob * g.bob * weight * moving - gCrouch * 0.45 * moving + breathe * 0.03 * idle + hop * 0.7 - crouch + rise) * scale
 	local body = CFrame.new(0, bob, (0.25 * flinch - 0.45 * strike) * scale)
-		* CFrame.Angles(0, step * 0.1 * moving + yawAdd, step * g.sway * moving + idleRoll + rollAdd + bank * moving)
+		* CFrame.Angles(0, step * 0.1 * moving + yawAdd, (step * g.sway + gRoll) * moving + idleRoll + rollAdd + bank * moving)
 	if quadruped then
 		-- a gallop flexes the spine: the body pitches with the stride
 		body = body * CFrame.Angles(math.sin(phase * 2) * 0.08 * moving, 0, 0)
@@ -406,7 +427,7 @@ function A.Step(model, data, dt)
 			* CFrame.Angles(0, math.sin(now * 0.8 + data.seed) * 0.05 * (1 - ridden), math.sin(now * 1.1 + data.seed) * 0.06 * (1 - jolt) + math.sin(now * 37) * 0.04 * jolt)
 	end
 	-- Upper body only: hunch, lean into the run, the attack's lean, rock back when hit
-	local lean = -g.hunch * (0.6 + 0.4 * moving) - g.lean * moving + leanAdd + 0.35 * flinch + breathe * 0.02 * idle + idleLean * idle - surge * moving - settle
+	local lean = -g.hunch * (0.6 + 0.4 * moving) - (g.lean + gLean) * moving + leanAdd + 0.35 * flinch + breathe * 0.02 * idle + idleLean * idle - surge * moving - settle
 	if staggered then
 		lean = quadruped and 0 or -(0.55 * kneel + 0.6 * ridden - 0.25 * jolt) + breathe * 0.04
 	end
@@ -417,7 +438,7 @@ function A.Step(model, data, dt)
 
 	local function armPose(sign)
 		-- running: each family carries its arms its own way
-		local swing = -step * g.arm * moving * sign
+		local swing = (sign > 0 and gArmL or gArmR) * g.arm * moving
 		local pose
 		if g.arms == "trail" then
 			pose = CFrame.Angles(-1.1 * moving + swing * 0.3 + math.sin(now * 13 + sign) * 0.05 * moving, 0, -sign * (0.15 + 0.2 * moving))
@@ -518,9 +539,9 @@ function A.Step(model, data, dt)
 			-- hind legs drive the gallop
 			pose = CFrame.Angles(math.sin(phase + (sign > 0 and 0.35 or 0)) * g.leg * moving, 0, 0)
 		else
-			local swing = step * sign
+			local swing = sign > 0 and gLegL or gLegR
 			-- the swinging leg lifts a bit so the foot clears the floor
-			local lift = math.max(0, math.cos(phase) * sign) * g.knee * moving * scale
+			local lift = (sign > 0 and gLiftL or gLiftR) * g.knee * moving * scale
 			pose = CFrame.new(0, lift, 0) * CFrame.Angles(swing * g.leg * moving, 0, 0)
 		end
 		if attack == "Leap" then

@@ -6,10 +6,22 @@ function Pet.ForData(d) if not Pet.Cache[d] then Pet.Cache[d]=Rules.Calculate(d)
 function Pet.GetBonuses(p) local d=D.Profiles[p];return d and Pet.ForData(d) or Rules.Calculate({}) end
 function Pet.Find(d,id) for i,p in ipairs(d.pets) do if p.id==id then return p,i end end end
 function Pet.Count(d) local n=0;for _,p in ipairs(d.pets) do if p.equipped and not Rules.IsStarter(p) then n+=1 end end return n end -- the farm cat takes no slot
+-- A place for a pet that is put out and has none (2026-11-29): the first of PetConfig.Place.Spots a pet may stand
+-- on that no other pet has taken. The three old kinds keep roaming until their owner gives them a place.
+function Pet.Seat(d,pet)
+ if pet.pos or C.Roam[pet.species] then return end
+ local Place=require(RS.Shared.PlacementRules);local apart=C.Place.Apart
+ for _,s in ipairs(C.Place.Spots) do
+  local point=Place.Point(s.X,s.Z);local free=not Place.Check(d,"Pet",point)
+  if free then for _,q in ipairs(d.pets) do if q.equipped and q.pos and math.abs(q.pos.x-point.x)<apart and math.abs(q.pos.z-point.z)<apart then free=false;break end end end
+  if free then pet.pos=point;return end
+ end
+ local s=C.Place.Spots[1];pet.pos=Place.Point(s.X,s.Z)
+end
 function Pet.Refresh(p)
  local d=D.Profiles[p];Pet.Cache[d]=nil;local b=Pet.ForData(d);local list={};local timers=Pet.Timers[p] or {};local nextTimers={}
  for _,cat in ipairs(b.autoDiggers) do nextTimers[cat.id]=timers[cat.id] or os.clock()+cat.interval end;Pet.Timers[p]=nextTimers
- for _,pet in ipairs(d.pets) do if pet.equipped then table.insert(list,pet) end end
+ for _,pet in ipairs(d.pets) do if pet.equipped then Pet.Seat(d,pet);table.insert(list,pet) else pet.pos=nil end end
  p:SetAttribute("EquippedPets",game.HttpService:JSONEncode(list));Pet.Dirty[p]=true
 end
 function Pet.Push(p)
@@ -56,6 +68,14 @@ function Pet.Action(p,op,id)
  local ordered={};for _,pet in ipairs(d.pets) do if not Rules.IsStarter(pet) then table.insert(ordered,pet) end end
  table.sort(ordered,function(a,b) if a.tier~=b.tier then return a.tier>b.tier end;if a.species~=b.species then return C.Priority[a.species]<C.Priority[b.species] end;return a.id<b.id end)
  for i,pet in ipairs(ordered) do pet.equipped=i<=C.StartSlots+d.petSlots end;Pet.Refresh(p);Pet.PendingStarter[p]=nil;A.Step(p,7)
+ elseif op=="PetPlace" then
+ -- "id|x,z": the pet stands where its owner pointed (FarmInteraction), by the same rule the client drew
+ local pid,x,z=string.match(id,"^([%w%-]+)|(%-?[%d%.]+),(%-?[%d%.]+)$");local pet=pid and Pet.Find(d,pid)
+ if not pet or not pet.equipped then return false,"error" end
+ local plot=P.Assigned[p];local Place=require(RS.Shared.PlacementRules);local point=Place.Point(tonumber(x),tonumber(z))
+ if not plot or not point or not P.Inside(p,plot) then return false,"placeFar" end
+ local reason=Place.Check(d,"Pet",point);if reason then return false,reason end
+ pet.pos=point;Pet.Refresh(p)
  else
  local pet,index=Pet.Find(d,id);if not pet then return false,"error" end
  if Rules.IsStarter(pet) then return false,"petStarterStays" end -- the farm cat always lives on the farm
@@ -73,6 +93,24 @@ function Pet.Tick()
  local M=require(script.Parent.MutantService);local half=require(RS.Shared.Config.ZoneConfig).FarmHalf+C.DragonReach
  for p,d in pairs(D.Profiles) do local plot=P.Assigned[p];if plot then
   Pet.Starter(p)
+  -- TendrilHound: one ripe grave is opened every so often, into the crypt, as the crypt's menu opens it (Main: dig,
+  -- source "pet" - no reveal card, no toast). Waits while nothing is ripe or the crypt is full.
+  local diggers=Pet.GetBonuses(p).autoDiggers
+  if #diggers>0 then
+   local timers=Pet.Timers[p] or {};Pet.Timers[p]=timers;local now=os.clock()
+   local G=require(script.Parent.GraveService);local Zs=require(script.Parent.ZombieService)
+   for _,digger in ipairs(diggers) do
+    if not timers[digger.id] then timers[digger.id]=now+digger.interval
+    elseif now>=timers[digger.id] and G.Dig and Zs.Slot(d,"Crypt") then
+     local ripe
+     for _,g in ipairs(d.graves) do if not g.carriedBy and G.Remaining(d,g)==0 and not G.IsHeld(p,g.slot) then ripe=g;break end end
+     if ripe then
+      timers[digger.id]=now+digger.interval
+      if G.Dig(p,ripe.slot,"pet",digger.id) then rem.PetDigFx:FireAllClients(p.UserId,digger.id) end
+     end
+    end
+   end
+  end
   local dragons=Pet.GetBonuses(p).dragons
   if #dragons>0 then
    local timers=Pet.Breath[p] or {};Pet.Breath[p]=timers
@@ -93,10 +131,10 @@ function Pet.Tick()
 end
 function Pet.Init()
  rem=RS:WaitForChild("Remotes")
- for _,name in ipairs({"PetHatch","PetEquip","PetUnequip","PetEquipBest","PetRelease","PetBuySlot","PetHatched","PetDigFx","PetAlarm","PetState","PetSync"}) do if not rem:FindFirstChild(name) then local e=Instance.new("RemoteEvent");e.Name=name;e.Parent=rem end end
- for _,op in ipairs({"PetHatch","PetEquip","PetUnequip","PetEquipBest","PetRelease","PetBuySlot","PetSync"}) do rem[op].OnServerEvent:Connect(function(p,id)
+ for _,name in ipairs({"PetHatch","PetEquip","PetUnequip","PetEquipBest","PetRelease","PetBuySlot","PetHatched","PetDigFx","PetAlarm","PetState","PetSync","PetPlace"}) do if not rem:FindFirstChild(name) then local e=Instance.new("RemoteEvent");e.Name=name;e.Parent=rem end end
+ for _,op in ipairs({"PetHatch","PetEquip","PetUnequip","PetEquipBest","PetRelease","PetBuySlot","PetSync","PetPlace"}) do rem[op].OnServerEvent:Connect(function(p,id)
  local now=os.clock();if now-(Pet.Rate[p] or -1)<C.RemoteInterval then return end;Pet.Rate[p]=now
- local needs=op=="PetHatch" or op=="PetEquip" or op=="PetUnequip" or op=="PetRelease"
+ local needs=op=="PetHatch" or op=="PetEquip" or op=="PetUnequip" or op=="PetRelease" or op=="PetPlace"
  if needs and (type(id)~="string" or #id>100) or not needs and id~=nil then return end
  if op=="PetSync" then Pet.Push(p);return end
  local ok,key=Pet.Action(p,op,id);if not ok then rem.Notice:FireClient(p,key) end;Pet.Push(p)

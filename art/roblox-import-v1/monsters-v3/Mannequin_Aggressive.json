@@ -1,0 +1,69 @@
+{
+ "name": "Mannequin_Aggressive",
+ "pose": "rest",
+ "groups": {
+  "Body": {
+   "tris": 208,
+   "textured": false
+  },
+  "Head": {
+   "tris": 780,
+   "textured": false
+  },
+  "ArmR": {
+   "tris": 360,
+   "textured": false
+  },
+  "LegR": {
+   "tris": 280,
+   "textured": false
+  },
+  "ArmL": {
+   "tris": 336,
+   "textured": false
+  },
+  "LegL": {
+   "tris": 280,
+   "textured": false
+  }
+ },
+ "pivots": {
+  "Head": [
+   0,
+   6.2,
+   0
+  ],
+  "ArmR": [
+   -0.92,
+   5.85,
+   -0.02
+  ],
+  "LegR": [
+   -0.34,
+   3.4,
+   -0.05
+  ],
+  "ArmL": [
+   0.92,
+   5.85,
+   -0.02
+  ],
+  "LegL": [
+   0.34,
+   3.4,
+   -0.05
+  ]
+ },
+ "bounds": [
+  [
+   -1.4521691799163818,
+   -0.01000000536441803,
+   -0.4899999797344208
+  ],
+  [
+   1.4135135412216187,
+   7.860000133514404,
+   0.9011073708534241
+  ]
+ ]
+}

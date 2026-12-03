@@ -5,21 +5,71 @@ local gui=p.PlayerGui:WaitForChild('DigUI');local bridge=gui:WaitForChild('ZoneM
 local function t(key,args) return L.text(key,L.lang(),args) end
 local layer=Instance.new('ScreenGui');layer.Name='WorldInterface';layer.ResetOnSpawn=false;layer.ScreenInsets=Enum.ScreenInsets.CoreUISafeInsets;layer.DisplayOrder=5;layer.Parent=p.PlayerGui
 local boards={};local zones={};local overhead={};local activeZone;local candidate;local enteredAt=0;local zonesFolder=Instance.new('Folder',workspace);zonesFolder.Name='LocalZoneRings'
--- Prestige asks first: what goes, what stays, what you get.
+-- Prestige asks first: what goes, what stays, what you get. Laid out as the kit's Rebirth screen (owner, 2026-11-28:
+-- "can we take this into our game?" - "yes, carry them over"): the pink bar with the level it takes you to, the
+-- income multiplier now and after as two plates with an arrow between, a card with what goes and what stays and the
+-- price in a bar, the green and the red button. Every word on it was here already (the kit's "OR" and its Robux
+-- "Skip Rebirth" are not ours).
+-- (a screen of its own over the windows' shade and the hotbar: the boards' layer lies under both)
 local confirm
+local top=Instance.new('ScreenGui');top.Name='PrestigeLayer';top.ResetOnSpawn=false;top.ScreenInsets=Enum.ScreenInsets.CoreUISafeInsets;top.DisplayOrder=25;top.Parent=p.PlayerGui
 local function prestigeConfirm(part)
  if confirm then confirm:Destroy() end
- local PR=require(game.ReplicatedStorage.Shared.PrestigeRules);local n=part:GetAttribute('level') or 0
- local f=U.ModalWindow(Instance.new('Frame'));f.Name='PrestigeConfirm';f.AnchorPoint=Vector2.new(.5,.5);f.Position=UDim2.fromScale(.5,.5);f.Size=UDim2.fromOffset(560,400);f.ZIndex=30;f.Parent=layer;confirm=f
- local scale=Instance.new('UIScale',f);scale.Scale=math.clamp(math.min(layer.AbsoluteSize.X/700,layer.AbsoluteSize.Y/520),.5,1)
- local title=U.Text(f,t('prestigeTitle',{n=n+1}),UDim2.new(1,-60,0,56),UDim2.fromOffset(30,26));title.UITextSizeConstraint.MaxTextSize=40;U.ModalText(title)
- local body=U.Text(f,t('prestigeBody',{a=L.number(PR.MultAt(n),L.lang(),1),b=L.number(PR.MultAt(n+1),L.lang(),1),price=L.compact(part:GetAttribute('price') or 0,L.lang())}),UDim2.new(1,-70,0,200),UDim2.fromOffset(35,90))
- body.TextScaled=true;body.UITextSizeConstraint.MaxTextSize=24;U.ModalText(body)
- local yes=U.ModalButton(U.Button(f,'PrestigeYes',UDim2.fromOffset(230,64),UDim2.new(.5,-240,1,-92),function() rem.InterfaceAction:FireServer('prestige');f:Destroy();confirm=nil end),U.ModalColors.Green)
- U.ModalText(U.Text(yes,t('prestigeYes'),UDim2.new(1,-16,1,-10),UDim2.fromOffset(8,5)),true)
- local no=U.ModalButton(U.Button(f,'PrestigeNo',UDim2.fromOffset(230,64),UDim2.new(.5,10,1,-92),function() f:Destroy();confirm=nil end),U.ModalColors.Red)
- U.ModalText(U.Text(no,t('prestigeNo'),UDim2.new(1,-16,1,-10),UDim2.fromOffset(8,5)),true)
+ local PR=require(game.ReplicatedStorage.Shared.PrestigeRules);local n=part:GetAttribute('level') or 0;local K=U.Kit
+ local W,H=600,424
+ local f=Instance.new('Frame');f.Name='PrestigeConfirm';f.AnchorPoint=Vector2.new(.5,.5);f.Position=UDim2.fromScale(.5,.5);f.Size=UDim2.fromOffset(W,H);f.ZIndex=30;U.ModalWindow(f);f.Parent=top;confirm=f
+ local scale=Instance.new('UIScale',f)
+ -- (fitted when it opens and whenever the screen changes: it was sized once, and never below half)
+ local function fit() scale.Scale=(U.FitModal(top,W,H,{fixed=true,max=1,top=0})) end
+ -- (the HUD and the hotbar step aside while it is open, as for any window: it is taller than the old question)
+ p.PlayerGui:SetAttribute('PrestigeOpen',true)
+ fit();local resized=top:GetPropertyChangedSignal('AbsoluteSize'):Connect(fit)
+ f.Destroying:Connect(function() resized:Disconnect();if confirm==f or confirm==nil then p.PlayerGui:SetAttribute('PrestigeOpen',nil) end end)
+ local function close() confirm=nil;f:Destroy() end
+ local a,b=L.number(PR.MultAt(n),L.lang(),1),L.number(PR.MultAt(n+1),L.lang(),1)
+ -- the bar
+ local bar=Instance.new('Frame');bar.Name='ModalHeader';bar.Size=UDim2.new(1,0,0,58);U.ModalHeader(bar,true);U.HeaderColor(bar,K.P.pink);bar.Parent=f
+ K.Icon(bar,'rebirth',46,{Position=UDim2.fromOffset(10,5),Rotation=-8})
+ local title=U.Text(bar,t('boardPrestigeLevel',{n=n,next=n+1}),UDim2.new(1,-128,1,-8),UDim2.fromOffset(64,4));title.TextXAlignment=Enum.TextXAlignment.Left;title.UITextSizeConstraint.MaxTextSize=30
+ local x=U.Button(bar,'CloseModal',UDim2.fromOffset(42,42),UDim2.new(1,-50,0,8),close);x.TextScaled=true;x.Font=U.Font()
+ Instance.new('UITextSizeConstraint',x).MaxTextSize=30;U.ModalClose(x)
+ -- the multiplier now, and after
+ local function plate(left,value,pair)
+  local q=Instance.new('Frame');q.Name='Multiplier';q.Size=UDim2.fromOffset(206,56);q.Position=UDim2.fromOffset(left,74);K.Panel(q,pair,{studs=.6});q.Parent=f
+  U.ModalArt(q,'cash',nil,UDim2.fromOffset(46,46),UDim2.fromOffset(10,5))
+  local l=U.Text(q,'×'..value,UDim2.new(1,-70,1,-8),UDim2.fromOffset(62,4));l.UITextSizeConstraint.MaxTextSize=34
+  return l
+ end
+ plate(40,a,K.P.green).Name='Now';plate(W-246,b,K.P.blue).Name='After'
+ K.Icon(f,'upgrade',44,{Name='Arrow',AnchorPoint=Vector2.new(.5,0),Position=UDim2.new(.5,0,0,80),Rotation=90})
+ local gain=U.Text(f,t('boardPrestigeGain',{a=a,b=b}),UDim2.new(1,-40,0,30),UDim2.fromOffset(20,138));gain.Name='Gain';gain.UITextSizeConstraint.MaxTextSize=22
+ -- what goes, what stays (the first two lines of the question as it was; its third - the income and the price - is
+ -- the plates above and the bar below)
+ local card=Instance.new('Frame');card.Name='Card';card.Size=UDim2.new(1,-28,0,150);card.Position=UDim2.fromOffset(14,176);K.Panel(card,'card',{studs=.85});card.Parent=f
+ local price=L.compact(part:GetAttribute('price') or 0,L.lang())
+ local lines=string.split(t('prestigeBody',{a=a,b=b,price=price}),'\n')
+ local body=U.Text(card,(lines[1] or '')..'\n'..(lines[2] or ''),UDim2.new(1,-24,0,94),UDim2.fromOffset(12,6));body.Name='Body';body.UITextSizeConstraint.MaxTextSize=20
+ local track=Instance.new('Frame');track.Name='Price';track.BackgroundColor3=Color3.fromRGB(18,44,96);track.BorderSizePixel=0;track.Size=UDim2.new(1,-40,0,30);track.Position=UDim2.fromOffset(20,108);track.Parent=card
+ Instance.new('UICorner',track).CornerRadius=UDim.new(0,6);local edge=Instance.new('UIStroke',track);edge.Color=Color3.new(0,0,0);edge.Thickness=2
+ local fill=Instance.new('Frame');fill.Name='Fill';fill.BackgroundColor3=Color3.new(1,1,1);fill.BorderSizePixel=0;fill.Size=UDim2.fromScale(1,1);fill.Parent=track
+ Instance.new('UICorner',fill).CornerRadius=UDim.new(0,6)
+ local shine=Instance.new('UIGradient',fill);shine.Rotation=90;shine.Color=ColorSequence.new(Color3.fromRGB(150,255,110),Color3.fromRGB(30,175,60))
+ local cost=U.Text(track,price..' $');cost.Name='Cost';cost.ZIndex=5;cost.UITextSizeConstraint.MaxTextSize=20
+ -- yes and no
+ local yes=U.ModalButton(U.Button(f,'PrestigeYes',UDim2.fromOffset(250,62),UDim2.new(.5,-262,1,-78),function() rem.InterfaceAction:FireServer('prestige');close() end),U.ModalColors.Green)
+ U.ModalText(U.Text(yes,t('prestigeYes'),UDim2.new(1,-16,1,-12),UDim2.fromOffset(8,4)),true)
+ local no=U.ModalButton(U.Button(f,'PrestigeNo',UDim2.fromOffset(250,62),UDim2.new(.5,12,1,-78),close),U.ModalColors.Red)
+ U.ModalText(U.Text(no,t('prestigeNo'),UDim2.new(1,-16,1,-12),UDim2.fromOffset(8,4)),true)
  for _,q in f:GetDescendants() do if q:IsA('GuiObject') then q.ZIndex=math.max(q.ZIndex,31) end end
+end
+-- (Studio's test scripts open the question on the player's own Prestige board, affordable or not)
+if Run:IsStudio() then
+ local open=Instance.new('BindableEvent');open.Name='DebugPrestige';open.Parent=layer
+ open.Event:Connect(function()
+  for _,q in workspace:GetDescendants() do
+   if q:IsA('BasePart') and q:GetAttribute('UpgradeKey')=='Prestige' and q:GetAttribute('Owner')==p.UserId then prestigeConfirm(q);return end
+  end
+ end)
 end
 local function board(part)
  if boards[part] or part:GetAttribute('Owner')~=p.UserId then return end
@@ -86,9 +136,12 @@ local function zone(q)
 end
 -- Every frame: run the dashes round, breathe the glow, roll the wave. Far circles are skipped.
 Run.RenderStepped:Connect(function(dt)
- local now=os.clock();local cam=workspace.CurrentCamera.CFrame.Position;local parts,frames={},{}
+ local now=os.clock();local cam=workspace.CurrentCamera.CFrame.Position;local look=workspace.CurrentCamera.CFrame.LookVector;local parts,frames={},{}
  for q,z in zones do
-  if (z.center-cam).Magnitude<160 then
+  -- (2026-11-28, performance: a circle behind the camera is not turned - farther than 25 studs and more than about
+  -- 75 degrees off where the camera looks)
+  local away=(z.center-cam).Magnitude
+  if away<160 and (away<25 or (z.center-cam):Dot(look)>away*.26) then
    local hot=activeZone==q or candidate==q
    z.heat+=((hot and 1 or 0)-z.heat)*math.min(1,dt*6)
    z.spin+=dt*(.35+z.heat*1.4)
@@ -121,13 +174,14 @@ local function track(q)
   end)
  end
 end
-workspace.DescendantAdded:Connect(function(q) task.defer(track,q) end)
+workspace.DescendantAdded:Connect(function(q) if q:IsA('BasePart') then task.defer(track,q) end end) -- (no thread for what is not a part)
 workspace.DescendantRemoving:Connect(function(q)
  local b=boards[q];if b then b.connection:Disconnect();b.gui:Destroy();boards[q]=nil end
  local z=zones[q];if z then z.ring:Destroy();zones[q]=nil;if activeZone==q then if z.key then bridge:Fire(z.key,false) end;activeZone=nil end end
 end)
 for _,q in workspace:GetDescendants() do track(q) end
 p:GetAttributeChangedSignal('Language'):Connect(function() for _,b in boards do b.update() end;for _,x in layer:GetDescendants() do if x:IsA('TextLabel') or x:IsA('TextButton') then x.Font=U.Font() end end end)
+local Crowd=require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Crowd"))
 local function overheadFor(who)
  local head=who.Character and who.Character:FindFirstChild('Head');local old=overhead[who]
  if old and old.head==head then return old end
@@ -149,7 +203,7 @@ Run.Heartbeat:Connect(function(dt)
  if candidate~=nearest then candidate=nearest;enteredAt=os.clock() end
  if nearest and not activeZone and os.clock()-enteredAt>=C.ZoneDelay then activeZone=nearest;bridge:Fire(zones[nearest].key,true) end
  -- A manually closed window stays closed while activeZone remains the same.
- for _,who in Players:GetPlayers() do
+ for _,who in Crowd.All() do -- (players and bots)
   local h=overheadFor(who);if h then
    local slow=math.max(0,(who:GetAttribute('MutantSlowUntil') or 0)-workspace:GetServerTimeNow());local ko=math.max(0,(who:GetAttribute('KnockedOutUntil') or 0)-workspace:GetServerTimeNow())
    -- nobody sees the tag of someone hiding in a bush (RoadService HiddenInBush)
@@ -160,6 +214,7 @@ Run.Heartbeat:Connect(function(dt)
  end
 end)
 Players.PlayerRemoving:Connect(function(who) local h=overhead[who];if h then h.gui:Destroy();overhead[who]=nil end end)
+Crowd.OnRemoving(function(who) local h=overhead[who];if h then h.gui:Destroy();overhead[who]=nil end end)
 local fade=Instance.new('Frame',layer);fade.Name='HomeFade';fade.Size=UDim2.fromScale(1,1);fade.BackgroundColor3=Color3.new();fade.BackgroundTransparency=1;fade.Visible=false;fade.ZIndex=40
 rem:WaitForChild('InterfaceFX').OnClientEvent:Connect(function(kind) if kind~='home' then return end;fade.Visible=true;fade.BackgroundTransparency=1;Tween:Create(fade,TweenInfo.new(.13),{BackgroundTransparency=0}):Play();task.delay(.2,function() local tw=Tween:Create(fade,TweenInfo.new(.2),{BackgroundTransparency=1});tw:Play();tw.Completed:Once(function() fade.Visible=false end) end) end)
 rem:WaitForChild('EconomyFX').OnClientEvent:Connect(function(delta,source,origin)
@@ -189,7 +244,17 @@ local function effect(q)
  U.ModalArt(g,q.Name=='Treadmill' and 'shoe' or 'crypt',nil,UDim2.fromOffset(45,45));effects[q]={gui=g,text=label,uid=uid}
 end
 for _,q in workspace:GetDescendants() do effect(q) end
-workspace.DescendantAdded:Connect(function(q) task.defer(effect,q) end)
+workspace.DescendantAdded:Connect(function(q) if q.Name=='Treadmill' or q.Name=='CryptSpot' then task.defer(effect,q) end end)
 task.spawn(function() while task.wait(.5) do for q,e in effects do
- if not q.Parent then e.gui:Destroy();effects[q]=nil else local who=Players:GetPlayerByUserId(e.uid);e.gui.Enabled=q.Name~='CryptSpot' or e.uid==p.UserId and p:GetAttribute('InHouse')==true;if who then e.text.Text=q.Name=='Treadmill' and t('boardStep',{n=L.compact(who:GetAttribute('TreadmillRate') or 3,L.lang())}) or t('roomCrypt')..' '..tostring(who:GetAttribute('CryptUsed') or 0)..'/'..tostring(who:GetAttribute('CryptCapacity') or 20) end end
+ if not q.Parent then e.gui:Destroy();effects[q]=nil else local who=Crowd.ByUserId(e.uid);e.gui.Enabled=q.Name~='CryptSpot' or e.uid==p.UserId and p:GetAttribute('InHouse')==true;if who then e.text.Text=q.Name=='Treadmill' and t('boardStep',{n=L.compact(who:GetAttribute('TreadmillRate') or 3,L.lang())}) or t('roomCrypt')..' '..tostring(who:GetAttribute('CryptUsed') or 0)..'/'..tostring(who:GetAttribute('CryptCapacity') or 20) end end
 end end end)
+-- The answer to an admin command (PetDebug.server, "/a ..."): a system line in the admin's own chat.
+task.spawn(function()
+ local reply=game.ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("AdminReply",60);if not reply then return end
+ reply.OnClientEvent:Connect(function(text)
+  if game.Players.LocalPlayer:GetAttribute("AdminHidden")==true then return end -- ("/a hide": nothing is shown, PetDebug)
+  local channels=game:GetService("TextChatService"):FindFirstChild("TextChannels");local general=channels and channels:FindFirstChild("RBXGeneral")
+  if general then general:DisplaySystemMessage(tostring(text)) end
+  print("[admin] "..tostring(text))
+ end)
+end)

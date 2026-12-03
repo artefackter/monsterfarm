@@ -3,9 +3,15 @@ local Art=require(script.Parent.ArtKit)
 local Data=require(script.Parent.ArtMetadataV3)
 local WeaponAnchors=require(script.Parent.WeaponArtAnchors)
 local W={}
-function W.Anchor(asset,name)
+local function anchor(asset,name)
  local authored=WeaponAnchors[asset] and WeaponAnchors[asset][name];if authored then return authored end
- local p=Data.anchors[asset] and Data.anchors[asset][name];return p and Vector3.new(table.unpack(p)) or Vector3.zero
+ local p=Data.anchors[asset] and Data.anchors[asset][name];return p and Vector3.new(table.unpack(p)) or nil
+end
+-- (a skin's model has its gun's anchors: WeaponSkins.BaseOf, 2026-11-18)
+function W.Anchor(asset,name)
+ local v=anchor(asset,name)
+ if not v then local base=require(script.Parent.WeaponSkins).BaseOf(asset);v=base and anchor(base,name) end
+ return v or Vector3.zero
 end
 function W.Surface(p)
  p.Material=Enum.Material.SmoothPlastic

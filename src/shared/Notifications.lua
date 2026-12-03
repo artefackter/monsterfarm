@@ -47,12 +47,37 @@ local function init()
   end
  end)
 end
+-- (2026-11-27: a message is the UI kit's toast - no strip behind it, a picture saying what happened and heavy
+-- outlined letters: UIKit)
+local Kit = require(script.Parent.UIKit)
+local ICON = { success = "check", reward = "gift", rare = "star", warning = "fire", error = "cross", guide = "question" }
 local function outline(label)
- local stroke = Instance.new("UIStroke")
- stroke.Color = Color3.fromRGB(12, 8, 18)
- stroke.Thickness = 2.5
- stroke.LineJoinMode = Enum.LineJoinMode.Round
- stroke.Parent = label
+ Kit.Text(label, false)
+ label.KitOutline.Thickness = 3
+end
+-- the picture stands just before the first letter of the centred text
+local function picture(entry, kind)
+ local name = ICON[kind]
+ local image = entry.frame:FindFirstChild("Picture")
+ if not name then if image then image.Visible = false end return end
+ if not image then
+  image = Instance.new("ImageLabel")
+  image.Name = "Picture"
+  image.BackgroundTransparency = 1
+  image.ScaleType = Enum.ScaleType.Fit
+  image.AnchorPoint = Vector2.new(1, 0.5)
+  image.Parent = entry.frame
+  local function place()
+   local side = math.min(entry.frame.AbsoluteSize.Y * 0.8, 52)
+   image.Size = UDim2.fromOffset(side, side)
+   image.Position = UDim2.new(0.5, -entry.label.TextBounds.X / 2 - 8 + (entry.label.AbsolutePosition.X + entry.label.AbsoluteSize.X / 2 - entry.frame.AbsolutePosition.X - entry.frame.AbsoluteSize.X / 2), 0.5, 0)
+  end
+  entry.label:GetPropertyChangedSignal("TextBounds"):Connect(place)
+  entry.frame:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+  task.defer(place)
+ end
+ image.Visible = true
+ Kit.SetIcon(image, name)
 end
 local function create(name)
  init()
@@ -60,7 +85,7 @@ local function create(name)
  frame.Name = name
  frame.AnchorPoint = Vector2.new(0.5, 0)
  frame.BackgroundColor3 = Color3.new(0, 0, 0)
- frame.BackgroundTransparency = 0.7
+ frame.BackgroundTransparency = name=="Location" and 0.7 or 1
  frame.BorderSizePixel = 0
  frame.Visible = false
  frame.Parent = layer
@@ -91,7 +116,9 @@ end
 layout = function()
  if not layer then return end
  local v = layer.AbsoluteSize
- local scale = math.clamp(math.min(v.X / 1000, v.Y / 560), 0.52, 1.1)
+ -- (a touch screen: four fifths of that, as the HUD's icons are - 2026-11-29, the lines stood over half a phone)
+ local touch = game:GetService("UserInputService").TouchEnabled
+ local scale = math.clamp(math.min(v.X / 1000, v.Y / 560) * (touch and 0.8 or 1), touch and 0.44 or 0.52, 1.1)
  local width = math.max(1, math.min(1100, v.X - 16))
  local height = 64 * scale
  local y = 0 -- highest position below Roblox's safe-area inset
@@ -127,6 +154,7 @@ function N.Show(text, kind, duration, key)
  entry.identity = identity
  entry.label.Text = text
  entry.label.TextColor3 = N.Colors[kind] or N.Colors.info
+ picture(entry, kind)
  entry.frame:SetAttribute("NotificationType", kind)
  table.insert(messages, entry)
  if #messages > 2 then remove(messages[1]) end
@@ -184,6 +212,7 @@ function N.Guide(id, text, kind, enabled, priority, actionText, callback)
  if not entry then entry = create(id);guides[id] = entry end
  entry.label.Text = text or ""
  entry.label.TextColor3 = N.Colors[kind or "guide"] or N.Colors.guide
+ picture(entry, kind or "guide")
  entry.priority = priority or 0
  local changed = entry.enabled ~= enabled
  entry.enabled = enabled

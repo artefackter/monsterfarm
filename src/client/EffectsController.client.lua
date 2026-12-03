@@ -23,7 +23,7 @@ local function homeFarm()
    local lawn=plot:FindFirstChild("Lawn");if not lawn then return false end
    local v=lawn.CFrame:PointToObjectSpace(root.Position);local half=lawn.Size.X/2+1
    if math.abs(v.X)<=half and math.abs(v.Z)<=half and math.abs(v.Y)<60 then return true end
-   local c=PlC.Cemetery;return Vector2.new(v.X-c.X,v.Z-c.Z).Magnitude<=c.Radius+1 and math.abs(v.Y)<60
+   return false -- (the cemetery stuck out past the fence till 2026-11-23 and was counted too; it lies inside now)
   end
  end
  return false
@@ -32,16 +32,24 @@ local function mix() local night=gui:GetAttribute("Night");for name,sound in pai
 gui:GetAttributeChangedSignal("Night"):Connect(mix);player:GetAttributeChangedSignal("MusicVolume"):Connect(mix);mix()
 task.spawn(function() while true do local now=homeFarm();if now~=onFarm then onFarm=now;mix() end;task.wait(.5) end end)
 
--- No footstep sounds (owner, 2026-11-15: "remove the walking sounds"): Roblox's own character sounds play a looped
--- "Running" sound in every character's root part; it is kept silent here, for every character. Jumps and landings stay.
+-- The run sound. Roblox's own character sounds play a looped "Running" sound in every character's root part, at 0.65.
+-- It was kept silent from 2026-11-15 (owner: "remove the walking sounds") till 2026-11-28 (owner: "bring the
+-- character's running sound back, just make it quieter"): now it is held at STEP_VOLUME, times the player's own
+-- sound-effects volume, for every character. Jumps and landings are as they come.
+local STEP_VOLUME=.2
+local stepSounds={}
+local function stepVolume() return STEP_VOLUME*(player:GetAttribute("SfxVolume") or 1) end
 local function muteSteps(character)
- local function mute(s)
-  if s:IsA("Sound") and s.Name=="Running" then
-   s.Volume=0;s:GetPropertyChangedSignal("Volume"):Connect(function() if s.Volume~=0 then s.Volume=0 end end)
+ local function hold(s)
+  if s:IsA("Sound") and s.Name=="Running" and not stepSounds[s] then
+   stepSounds[s]=true;s.Volume=stepVolume()
+   s:GetPropertyChangedSignal("Volume"):Connect(function() local v=stepVolume();if math.abs(s.Volume-v)>.001 then s.Volume=v end end)
+   s.Destroying:Connect(function() stepSounds[s]=nil end)
   end
  end
- for _,d in character:GetDescendants() do mute(d) end
- character.DescendantAdded:Connect(mute)
+ for _,d in character:GetDescendants() do hold(d) end
+ character.DescendantAdded:Connect(hold)
 end
+player:GetAttributeChangedSignal("SfxVolume"):Connect(function() for s in stepSounds do s.Volume=stepVolume() end end)
 local function watchSteps(who) if who.Character then muteSteps(who.Character) end;who.CharacterAdded:Connect(muteSteps) end
 for _,who in game.Players:GetPlayers() do watchSteps(who) end;game.Players.PlayerAdded:Connect(watchSteps)

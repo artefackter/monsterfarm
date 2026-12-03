@@ -12,7 +12,10 @@ local F={}
 local LAWN=-.5
 local HALF_OPENING=7
 local wasNight
-local function notice(p,key,args) if p and p.Parent then RS.Remotes.Notice:FireClient(p,key,args) end end
+local function notice(p,key,args)
+ if typeof(p)~="Instance" then return end -- (a bot owns a farm too - BotService - and has no screen)
+ if p and p.Parent then RS.Remotes.Notice:FireClient(p,key,args) end
+end
 local function night() return (require(script.Parent.DayNightService).State()) end
 local function part(parent,name,size,cf,color,material,shape)
  local q=Instance.new("Part");q.Name=name;q.Size=size;q.CFrame=cf;q.Color=color;q.Material=material or Enum.Material.SmoothPlastic

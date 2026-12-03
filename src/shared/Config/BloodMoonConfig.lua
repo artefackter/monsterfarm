@@ -25,7 +25,7 @@ local C={
 -- The middle of the arena, on the island's level (y = 0): opposite the road, past the island wall and the bridge.
 function C.ArenaCenter()
  local road=require(script.Parent.RoadConfig);local zone=require(script.Parent.ZoneConfig)
- local wall=170*zone.IslandScale-zone.Boundary.Inset
+ local wall=zone.Island.Radius-zone.Boundary.Inset
  return -road.Dir.Unit*(wall+C.Arena.Bridge+C.Arena.Radius)
 end
 return C

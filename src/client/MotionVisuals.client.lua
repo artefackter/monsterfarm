@@ -13,18 +13,20 @@ end
 -- Training numbers burst out of the treadmill (owner's reference): a sneaker and a pink "+N", three per half-second
 -- step, each flung out fast in its own direction. The three always add up to what the step really gave.
 local SHOE=require(S.Icons).hudSpeed
-local function flyGain(origin,amount,flight)
+local HEART=require(S.Icons).hudHeart
+local function flyGain(origin,amount,flight,heart)
  flight=flight or .7
  local q=part('TrainingGain',Vector3.one*.1,Color3.new());q.Transparency=1;q.Position=origin
  local b=Instance.new('BillboardGui');b.Size=UDim2.fromOffset(170,46);b.MaxDistance=90;b.LightInfluence=0;b.AlwaysOnTop=true;b.Parent=q
  local holder=Instance.new('Frame');holder.BackgroundTransparency=1;holder.Size=UDim2.fromScale(1,1);holder.Parent=b
  local pop=Instance.new('UIScale');pop.Scale=.3;pop.Parent=holder
- local icon=Instance.new('ImageLabel');icon.BackgroundTransparency=1;icon.Size=UDim2.fromOffset(42,42);icon.Position=UDim2.fromOffset(0,2);icon.Image=SHOE or '';icon.Parent=holder
+ local icon=Instance.new('ImageLabel');icon.BackgroundTransparency=1;icon.Size=UDim2.fromOffset(42,42);icon.Position=UDim2.fromOffset(0,2);icon.Image=(heart and HEART or SHOE) or '';icon.Parent=holder
  local t=Instance.new('TextLabel');t.BackgroundTransparency=1;t.Size=UDim2.new(1,-46,1,0);t.Position=UDim2.fromOffset(46,0);t.TextXAlignment=Enum.TextXAlignment.Left
- t.Text='+'..L.compact(amount,L.lang());t.Font=Enum.Font.GothamBlack;t.TextSize=36;t.TextColor3=Color3.fromRGB(255,62,108);t.Parent=holder
+ t.Text='+'..L.compact(amount,L.lang());t.Font=Enum.Font.GothamBlack;t.TextSize=heart and 44 or 36;t.TextColor3=heart and Color3.fromRGB(255,74,74) or Color3.fromRGB(255,62,108);t.Parent=holder
  local st=Instance.new('UIStroke');st.Color=Color3.fromRGB(46,10,34);st.Thickness=3;st.LineJoinMode=Enum.LineJoinMode.Round;st.Parent=t
  local angle=math.random()*math.pi*2
  local out=Vector3.new(math.cos(angle),0,math.sin(angle))*(3.5+math.random()*4)+Vector3.new(0,2+math.random()*3.5,0)
+ if heart then out=Vector3.new(0,4.5,0) end -- (a new heart rises straight up over the head)
  Tween:Create(q,TweenInfo.new(flight,Enum.EasingStyle.Quart,Enum.EasingDirection.Out),{Position=origin+out}):Play()
  Tween:Create(pop,TweenInfo.new(.16,Enum.EasingStyle.Back,Enum.EasingDirection.Out),{Scale=1}):Play()
  task.delay(flight*.6,function()
@@ -61,12 +63,13 @@ local function add(q)
  end)
 end
 workspace.DescendantAdded:Connect(add);for _,q in workspace:GetDescendants() do add(q) end
+local Crowd=require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Crowd"))
 Run.RenderStepped:Connect(function(dt)
  dt=math.min(dt,.1);local now=workspace:GetServerTimeNow();local cam=workspace.CurrentCamera
  pulse=math.max(0,pulse-dt*4)
  local metrics=p.PlayerGui:FindFirstChild('DigUI');metrics=metrics and metrics:FindFirstChild('Metrics');local counter=metrics and metrics:FindFirstChild('Speed')
  if counter then local scale=counter:FindFirstChild('StepPulse') or Instance.new('UIScale',counter);scale.Name='StepPulse';scale.Scale=1+math.sin(pulse*math.pi)*.14 end
- for _,who in Players:GetPlayers() do
+ for _,who in Crowd.All() do -- (players and bots)
   local ch=who.Character;local root=ch and ch:FindFirstChild('HumanoidRootPart');local hum=ch and ch:FindFirstChildOfClass('Humanoid');local d=people[who]
   if d and d.ch~=ch then for _,q in d.stars do q:Destroy() end;people[who]=nil;d=nil end
   if root and hum and (root.Position-cam.CFrame.Position).Magnitude<110 then
@@ -88,11 +91,17 @@ Run.RenderStepped:Connect(function(dt)
  for model,d in belts do
   if not model.Parent then for _,q in d.parts do q:Destroy() end;for _,pair in d.arrows do for _,q in pair do q:Destroy() end end;for _,q in d.sounds do q:Destroy() end;belts[model]=nil
   else
-   local who=Players:GetPlayerByUserId(model:GetAttribute('Owner') or 0);local active=who and who:GetAttribute('Training')==true;local level=model:GetAttribute('Level') or 1
+   local who=Crowd.ByUserId(model:GetAttribute('Owner') or 0);local active=who and who:GetAttribute('Training')==true;local level=model:GetAttribute('Level') or 1
    if active then d.phase=(d.phase+dt*(3+level*1.3))%24 end
    local near=(d.belt.Position-cam.CFrame.Position).Magnitude<110
+   -- (2026-11-28, performance: the stripes and arrows were placed every frame on every treadmill; now only while the
+   -- belt runs within range, and once when that changes)
+   local moving=near and (d.shownPhase~=d.phase or d.shownFrame~=d.belt.CFrame)
+   if moving or d.shownNear~=near then
+   d.shownPhase,d.shownNear,d.shownFrame=d.phase,near,d.belt.CFrame
    for i,q in d.parts do local z=d.dir*(((i-1)*1.5+d.phase)%12-6);q.CFrame=d.belt.CFrame*CFrame.new(0,.115,z);q.Transparency=near and .5 or 1 end
    for i,pair in d.arrows do local z=d.dir*(((i-1)*3+d.phase)%12-6);for j,q in pair do local sign=j==1 and -1 or 1;q.CFrame=d.belt.CFrame*CFrame.new(sign*.43,.14,z)*CFrame.Angles(0,-d.dir*sign*.7,0);q.Transparency=near and math.clamp((math.abs(z)-4.8)/1.2,0,1) or 1 end end
+   end
    for name,sound in d.sounds do
     local playing=active and near
     if playing and not sound.Playing then sound:Play() elseif not playing and sound.Playing then sound:Stop() end
@@ -112,3 +121,13 @@ Run.RenderStepped:Connect(function(dt)
  end
 end)
 Players.PlayerRemoving:Connect(function(who) local d=people[who];if d then for _,q in d.stars do q:Destroy() end end;people[who]=nil end)
+Crowd.OnRemoving(function(who) local d=people[who];if d then for _,q in d.stars do q:Destroy() end end;people[who]=nil end)
+-- A heart trained on the treadmill (2026-11-20; RoadRules.Hearts): it rises over your head with a "+1".
+do
+ local known=p:GetAttribute('MaxHearts')
+ p:GetAttributeChangedSignal('MaxHearts'):Connect(function()
+  local now=p:GetAttribute('MaxHearts');local root=p.Character and p.Character:FindFirstChild('HumanoidRootPart')
+  if known and now and now>known and root and p:GetAttribute('Training') then flyGain(root.Position+Vector3.new(0,3,0),now-known,1.6,true) end
+  known=now
+ end)
+end

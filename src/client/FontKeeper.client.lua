@@ -2,7 +2,8 @@
 -- popular Roblox simulators and, unlike Fredoka One or Luckiest Guy, real Cyrillic (those fall back to a thin
 -- system font for Russian). Applied as text appears, so no script has to know about it.
 local Players = game:GetService("Players")
-local FACE = Font.new("rbxasset://fonts/families/Nunito.json", Enum.FontWeight.Heavy)
+-- (2026-11-27: the UI kit's face, Montserrat Heavy, with the rest of its look - UIKit; it has Cyrillic too)
+local FACE = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("UIKit")).HEAVY
 
 -- Roblox's own chat measures text with the old Font enum, so its windows and bubbles are left alone.
 local SKIP = { Chat = true, BubbleChat = true, ExperienceChat = true, TextChatService = true }

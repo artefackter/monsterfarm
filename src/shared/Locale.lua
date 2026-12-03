@@ -3,8 +3,8 @@ L.Rows={
 SirenHead={"Siren Head","Сиреноголовый"},BuckshotDealer={"Dealer","Дилер"},
 
 M249={"Pulik (M249)","Пулик"},Double={"Double barrel","Двушка"},Pump={"Pump shotgun","Помп"},MP5={"MP5","МП Пятка"},
-weaponSkins={"Weapon skins","Скины оружия"},skinDefault={"Original","Оригинал"},skinSelect={"Apply skin","Надеть скин"},skinSelected={"Selected","Выбран"},skinOwnedHint={"AK finishes are available when you own the weapon. They change appearance only.","Скины Калаша доступны после покупки оружия. Они меняют только внешний вид."},backWeapons={"← Weapons","← Оружие"},
-Asiimov={"Asiimov","Asiimov"},GoldenDragon={"Golden Dragon","Golden Dragon"},Cyberpunk={"Cyberpunk","Cyberpunk"},
+weaponSkins={"Weapon skins","Скины оружия"},skinDefault={"Original","Оригинал"},skinSelect={"Apply skin","Надеть скин"},skinSelected={"Selected","Выбран"},skinOwnedHint={"Skins drop from the case. They change appearance only.","Скины выпадают из кейса. Они меняют только внешний вид."},backWeapons={"← Weapons","← Оружие"},
+
 RingMawFarmer={"RingMaw Farmer","Кольцевик Фермер"},RingMawPunk={"RingMaw Punk","Кольцевик Нефор"},RingMawAssassin={"RingMaw Assassin","Кольцевик Убийца"},CaveDwellerFarmer={"CaveDweller Farmer","Пещерник Фермер"},CaveDwellerPunk={"CaveDweller Punk","Пещерник Нефор"},CaveDwellerAssassin={"CaveDweller Assassin","Пещерник Убийца"},
 
 placeWorker={"Pen: this zombie will earn Zombucks.","Загон: зомби будет приносить зомбуксы."},
@@ -163,7 +163,7 @@ quest_dawn={"Stay up until dawn","Дождись рассвета"},
 quest_upgrade={"Upgrade your farm","Улучши ферму"},
 quest_kill={"Blast Imps: {n}","Отстрели бесов: {n}"},
 quest_rare={"Dig up an Uncommon zombie or better","Выкопай необычного зомби или круче"},
-quest_hatch={"Hatch a pet from a pumpkin","Вылупи питомца из тыквы"},
+quest_hatch={"Open a pet case","Открой кейс питомцев"},
 questDone={"Quest done: {name}!","Задание выполнено: {name}!"},
 questBonus={"All three quests","Все три задания"},
 questReset={"New quests in {h} h {m} min","Новые задания через {h} ч {m} мин"},
@@ -199,7 +199,7 @@ weaponHint={"Blasters only hit Imps. Help any farm!","Бластеры бьют 
  caught={"Caught by the guards!","Сторожа тебя поймали!"},
 pumpkins={"Pet shop","Питомник"},
 pets={"Pets","Питомцы"},
-petShop={"Pet pumpkins","Тыквы питомцев"},
+petShop={"Pet cases","Кейсы питомцев"},
 petEquip={"Equip","Надеть"},
 petUnequip={"Unequip","Снять"},
 petBest={"Equip best","Надеть лучших"},
@@ -220,11 +220,11 @@ petMaxSlots={"Maximum pet slots reached.","Уже открыты все слот
 petCryptFull={"Crypt full!","Склеп полон!"},
 petStarter={"Farmer Cat is here! Open Pets → Equip.","Кот-фермер помогает тебе! Питомцы → Надеть."},
 petDug={"Cat dug up {rarity} {type}!","Кот выкопал: {rarity} {type}!"},
-petRare={"{name} hatched {rarity} {species}!","{name} вылупил: {rarity} {species}!"},
+petRare={"{name} unboxed {rarity} {species}!","{name} выбил: {rarity} {species}!"},
 petAlarm={"A thief is on your farm!","На участке чужой игрок!"},
-petHatch={"Hatch · {n} Zombucks","Вылупить · {n} зомбуксов"},
+petHatch={"Open · {n} Zombucks","Открыть · {n} зомбуксов"},
 petOdds={"C/U/R/E/L: {n}%","О/Н/Р/Э/Л: {n}%"},
-petEmpty={"Hatch a pumpkin or finish the tutorial for your first cat.","Вылупи тыкву или заверши обучение, чтобы получить кота."},
+petEmpty={"Open a pet case or finish the tutorial for your first cat.","Открой кейс питомцев или заверши обучение, чтобы получить кота."},
 petNightIn={"Night in {n}s","До ночи: {n} с"},
 petAbility_FarmerCat={"Digs a grave every {n}s","Выкапывает могилу раз в {n} с"},
 petAbility_DiggerMole={"Grave speed +{n}%","Созревание +{n}%"},
@@ -239,10 +239,11 @@ CoinHen={"Coin Hen","Курица-несушка"},
 LuckyOwl={"Lucky Owl","Сова-везунчик"},
 GuardDog={"Guard Dog","Пёс-сторож"},
 BanditBat={"Bandit Bat","Мышь-бандит"},
-Pumpkin={"Pumpkin","Тыква"},
-BigPumpkin={"Big Pumpkin","Большая тыква"},
-GoldenPumpkin={"Golden Pumpkin","Золотая тыква"},
-LunarPumpkin={"Lunar Pumpkin","Лунная тыква"},
+-- (the pumpkins are pet cases since 2026-11-17 - owner: "let us change the pumpkins to pet cases"; the ids stay)
+Pumpkin={"Pet Case","Кейс питомцев"},
+BigPumpkin={"Big Case","Большой кейс"},
+GoldenPumpkin={"Golden Case","Золотой кейс"},
+LunarPumpkin={"Lunar Case","Лунный кейс"},
 
  incomeStat={"Income/s","Доход/с"},
  grave_Wooden={"Wooden","Деревянная"},
@@ -411,13 +412,19 @@ L.Rows["mergeHint"]={"Three monsters of the same kind, rarity and stars gain a s
 L.Rows["mergeNeedThree"]={"Choose three matching monsters.","Выбери трёх одинаковых монстров."}
 L.Rows["mergeNone"]={"No matches yet. Dig up more monsters!","Пока нечего сливать. Выкапывай ещё монстров!"}
 L.Rows["quest_dig"]={"Dig up {n} monsters","Выкопай монстров: {n}"}
+-- (five kinds of quest more, 2026-11-29 - the owner read these lines and said "yes, add")
+L.Rows["quest_ruins"]={"Kill monsters in the ruins: {n}","Убей монстров в заброшках: {n}"}
+L.Rows["quest_boss"]={"Defeat a boss","Победи босса"}
+L.Rows["quest_merge"]={"Merge monsters: {n}","Объедини монстров: {n}"}
+L.Rows["quest_train"]={"Train on the treadmill for {n} minutes","Тренируйся на дорожке {n} минут"}
+L.Rows["quest_tier"]={"Dig up a {rarity} monster or better","Выкопай монстра редкости «{rarity}» или выше"}
 L.Rows["quest_rare"]={"Dig up an Uncommon monster or better","Выкопай необычного монстра или круче"}
 L.Rows["statuePlaque"]={"Best monster: {zombie}. Owner: {name}","Лучший монстр: {zombie}. Хозяин: {name}"}
 L.Rows["mutantNewbie"]={"New player protection: your monster is safe!","Защита новичка: твой монстр в безопасности!"}
 L.Rows["mutantStolen"]={"A cultist took {n} Zombucks! Your monster needs rest.","Культист стащил {n} зомбуксов! Монстру нужен отдых."}
 L.Rows["empty"]={"No monsters yet. Dig your first grave!","Монстров пока нет. Выкопай первую могилу!"}
 L.Rows["tutorialField"]={"② Take a monster from the crypt and place it in your yard","② Возьми монстра в склепе и поставь на участке"}
-L.Rows["tutorialGunsmith"]={"⑤ Visit the gunsmith and take the Double barrel","⑤ Зайди к оружейнику и возьми Двушку"} -- owner-approved, 2026-11-15
+L.Rows["tutorialGunsmith"]={"⑤ Visit the gunsmith and take the Uzi","⑤ Зайди к оружейнику и возьми Узи"} -- owner-approved, 2026-11-15
 L.Rows["tutorialWeaponUpgrade"]={"⑥ Upgrade your gun at the workbench","⑥ Улучши оружие на верстаке"} -- owner-approved, 2026-11-15
 L.Rows["tutorialTreadmill"]={"⑦ Upgrade the treadmill","⑦ Улучши беговую дорожку"}
 L.Rows["tutorialGate"]={"⑧ Upgrade the gate","⑧ Улучши ворота"}
@@ -434,6 +441,25 @@ L.Rows["roadCity"]={"3. ABANDONED CITY","3. ЗАБРОШЕННЫЙ ГОРОД"}
 L.Rows["roadVillage"]={"4. ABANDONED VILLAGE","4. ЗАБРОШЕННАЯ ДЕРЕВНЯ"}
 L.Rows["roadParasitown"]={"5. PARASITOWN","5. ПАРАЗИТАУН"}
 L.Rows["roadCave"]={"6. ABANDONED CAVE","6. ЗАБРОШЕННАЯ ПЕЩЕРА"}
+-- the six locations of 2026-11-18 (names agreed with the owner)
+L.Rows["roadPrison"]={"7. SCP PRISON","7. SCP-ТЮРЬМА"}
+L.Rows["roadMall"]={"8. SHOPPING MALL","8. ТОРГОВЫЙ ЦЕНТР"}
+L.Rows["roadPizzeria"]={"9. PIZZERIA","9. ПИЦЦЕРИЯ"}
+L.Rows["roadZoo"]={"10. ZOO","10. ЗООПАРК"}
+L.Rows["roadRift"]={"11. DISTORTED REALITY","11. ИСКАЖЁННАЯ РЕАЛЬНОСТЬ"}
+L.Rows["roadSpace"]={"12. DARK SPACE","12. ТЁМНЫЙ КОСМОС"}
+L.Rows.locationPrison={"SCP Prison","SCP-тюрьма"}
+L.Rows.locationMall={"Shopping Mall","Торговый центр"}
+L.Rows.locationPizzeria={"Pizzeria","Пиццерия"}
+L.Rows.locationZoo={"Zoo","Зоопарк"}
+L.Rows.locationRift={"Distorted Reality","Искажённая реальность"}
+L.Rows.locationSpace={"Dark Space","Тёмный космос"}
+L.Rows["roadSpeed7"]={"Recommended speed: 5M","Скорость от 5М"}
+L.Rows["roadSpeed8"]={"Recommended speed: 10M","Скорость от 10М"}
+L.Rows["roadSpeed9"]={"Recommended speed: 20M","Скорость от 20М"}
+L.Rows["roadSpeed10"]={"Recommended speed: 40M","Скорость от 40М"}
+L.Rows["roadSpeed11"]={"Recommended speed: 80M","Скорость от 80М"}
+L.Rows["roadSpeed12"]={"Recommended speed: 160M","Скорость от 160М"}
 L.Rows["chiefGrave"]={"CHIEF PHYSICIAN GRAVE","МОГИЛА ГЛАВВРАЧА"}
 L.Rows["chiefGraveDropped"]={"The Chief dropped a special grave! Carry it home.","Из Главврача выпала особая могила! Доставь её домой."}
 L.Rows["found"]={"Collection: {n}/52","Коллекция: {n}/52"}
@@ -516,7 +542,7 @@ do
  local NF=require(script.Parent.Config.MonsterFamilies)
  for _,family in NF.Order do for tier=1,#NF.Looks do
   local look=NF.LookNames[NF.Look(family,tier)];local name=NF.Names[family]
-  L.Rows[NF.Id(family,tier)]={look[1].." "..name[1],look[2].." "..name[2]}
+  L.Rows[NF.Id(family,tier)]=NF.FamilyFirst[family] and {name[1].." "..look[1],name[2].." "..look[2]} or {look[1].." "..name[1],look[2].." "..name[2]}
  end end
 end
 L.Rows.bossRingMaw={"RingMaw","Кольцевик"}
@@ -563,6 +589,8 @@ L.Rows.bushHidden={"🌿 In a bush: unseen","🌿 В кустах: тебя не
 L.Rows.shovelStats={"⚔{d}  💫{s}s  ➜{m}","⚔{d}  💫{s}с  ➜{m}"}
 L.Rows.signRoadHome={"BACK TO THE FARMS","ОБРАТНО К ФЕРМАМ"}
 L.Rows.houseOwner={"{name}'S BASE","БАЗА {name}"}
+-- (the farmhouse models show the name alone, on the plaque by the door and on the roof sign: no words)
+L.Rows.houseName={"{name}","{name}"}
 L.Rows.boardHouseGain={"Farm monsters: {used}/{a} → {b}","Монстров на ферме: {used}/{a} → {b}"}
 L.Rows.boardHouseMax={"Farm monsters: {used}/{a}","Монстров на ферме: {used}/{a}"}
 L.Rows.boardTreadmillGain={"A step: +{a} → +{b}","Шаг: +{a} → +{b}"}
@@ -597,6 +625,27 @@ L.Rows.FacepalmCat={"Facepalm Cat","Котик Фейспалм"}
 L.Rows.petAbility_DragonHead={"Patrols the farm, burns raiders: {n} damage","Патрулирует ферму, жжёт налётчиков: {n} урона"}
 L.Rows.petAbility_BedBanker={"Farm income ×{n}","Доход фермы ×{n}"}
 L.Rows.petAbility_FacepalmCat={"Just a cat. Just a facepalm.","Просто котик. Просто фейспалм."}
+-- The pets of 2026-11-29: the Russian names are the owner's own (art/new-pets-optimized-v1/manifest.json), the
+-- English ones their file names. Four lines are the old pets' own words (dig, graves, luck, carry); five are new
+-- (stun, train, hearts, damage, mutagen) - the owner read them and the English names the same day: "yes, keep them".
+L.Rows.HonkTwins={"Honk Twins","Двугусь"}
+L.Rows.TendrilHound={"Tendril Hound","Такса в чёрном"}
+L.Rows.RulerGiraffe={"Ruler Giraffe","Жираф-линейка"}
+L.Rows.FishCabin={"Fish Cabin","Рыба-аквариум"}
+L.Rows.BurgerKnight={"Burger Knight","Бургер-рыцарь"}
+L.Rows.ZipShark={"Zip Shark","Акула на молнии"}
+L.Rows.SpiderGran={"Spider Gran","Бабуля-паучиха"}
+L.Rows.WingedMolar={"Winged Molar","Крылатый зуб"}
+L.Rows.RibbonMimic={"Ribbon Mimic","Подарок-мимик"}
+L.Rows.petAbility_HonkTwins={"Stuns raiders for {n}s","Оглушает налётчиков на {n} с"}
+L.Rows.petAbility_TendrilHound={"Digs a grave every {n}s","Выкапывает могилу раз в {n} с"}
+L.Rows.petAbility_RulerGiraffe={"Treadmill training +{n}%","Тренировка на дорожке +{n}%"}
+L.Rows.petAbility_FishCabin={"Carry penalty −{n} pp","Штраф переноски −{n} п.п."}
+L.Rows.petAbility_BurgerKnight={"Hearts +{n}","Сердца +{n}"}
+L.Rows.petAbility_ZipShark={"Weapon damage +{n}%","Урон оружия +{n}%"}
+L.Rows.petAbility_SpiderGran={"Grave speed +{n}%","Созревание +{n}%"}
+L.Rows.petAbility_WingedMolar={"Mutation chance ×{n}","Шанс мутации ×{n}"}
+L.Rows.petAbility_RibbonMimic={"Mutagen from monsters +{n}%","Мутаген с монстров +{n}%"}
 L.Rows.petOnFarm={"Lives on the farm","Живёт на ферме"}
 L.Rows.petStarterStays={"The Facepalm Cat always lives on your farm.","Котик Фейспалм всегда живёт на твоей ферме."}
 L.Rows.petsRefunded={"The old pets have left: you got {n} $ back for them.","Старые питомцы ушли: за них вернули {n} $."}
@@ -662,4 +711,46 @@ L.Rows.caseOpen={"Open · {price}","Открыть · {price}"}
 L.Rows.cryptSell={"Sell: {n} · {sum}","Продать: {n} · {sum}"}
 L.Rows.cryptSellSure={"Sell for sure?","Точно продать?"}
 L.Rows.SmallMonsters={"Small farm monsters","Маленькие монстры на ферме"}
+-- 2026-11-17 (agreed beforehand): the weapon skin case
+L.Rows.SkinCase={"Skin Case","Кейс скинов"}
+L.Rows.skinCaseContains={"Contains one of these skins:","Внутри один из скинов:"}
+-- 2026-11-18 (names agreed with the owner): five guns, the pair of a gun, three more skin cases, 33 skins (a skin is
+-- called the same in both languages, as the first three are)
+L.Rows.Uzi={"Uzi","Узи"}
+L.Rows.Magnum={"Magnum","Магнум"}
+L.Rows.Groza={"Groza","Гроза"}
+L.Rows.SCAR={"SCAR","Скар"}
+L.Rows.Minigun={"Minigun","Миниган"}
+L.Rows.weaponDual={"{name} ×2","{name} ×2"}
+L.Rows.SkinCase2={"Skin Case 2","Кейс скинов 2"}
+L.Rows.SkinCase3={"Skin Case 3","Кейс скинов 3"}
+L.Rows.SkinCase4={"Skin Case 4","Кейс скинов 4"}
+for id,name in {Pulse="Pulse",PolarCode="Polar Code",TwinSuns="Twin Suns",Astrolabe="Astrolabe",Perigee="Perigee",Afterglow="Afterglow",DeathMoth="Death Moth",Scarab="Scarab",Flytrap="Flytrap",PolePosition="Pole Position",BubbleRex="Bubble Rex",Amur="Amur",PorcelainHeron="Porcelain Heron",NightRun="Night Run",Argonaut="Argonaut",MoonRover="Moon Rover",Firecrest="Firecrest",Lanternfish="Lanternfish",Sidewinder="Sidewinder",Corvus="Corvus",Bathyscaphe="Bathyscaphe",Mirage="Mirage",Foxfire="Foxfire",RoseWindow="Rose Window",WildRose="Wild Rose",Furnace="Furnace",Koi="Koi",Mixtape="Mixtape",Mycelium="Mycelium",Joker="Joker",FossilBed="Fossil Bed",Aurora="Aurora",CherryTilt="Cherry Tilt"} do L.Rows[id]={name,name} end
+L.Rows.skinDuplicate={"Already owned: {n} back","Уже есть: возврат {n}"}
+-- the Robux store (Config.StoreConfig; every word agreed with the owner on 2026-11-23)
+L.Rows.store={"Shop","Магазин"}
+L.Rows.passDoubleCoins={"x2 Zombucks","x2 Зомбуксы"}
+L.Rows.passDoubleCoinsInfo={"Your farm earns twice as much. Forever.","Ферма приносит вдвое больше. Навсегда."}
+L.Rows.passDoubleTraining={"x2 Training","x2 Тренировка"}
+L.Rows.passDoubleTrainingInfo={"The treadmill gives twice the speed and hearts. Forever.","Дорожка даёт вдвое больше скорости и сердец. Навсегда."}
+L.Rows.storeCoinsS={"Bag of Zombucks","Мешок зомбуксов"}
+L.Rows.storeCoinsM={"Chest of Zombucks","Сундук зомбуксов"}
+L.Rows.storeCoinsL={"Vault of Zombucks","Хранилище зомбуксов"}
+L.Rows.storeRevive={"Revive","Возрождение"}
+L.Rows.storeReviveInfo={"Get up with full hearts in a boss fight instead of going back to the gate.","Встань с полными сердцами в бою с боссом вместо возврата к воротам."}
+L.Rows.storeStock={"In stock: {n}","В запасе: {n}"}
+L.Rows.storeOwned={"Owned","Куплено"}
+L.Rows.storeThanks={"Thank you for the purchase!","Спасибо за покупку!"}
+-- faster graves and the time-limited packs (agreed with the owner on 2026-11-23)
+L.Rows.passDoubleGrowth={"x2 Grave Growth","x2 рост могил"}
+L.Rows.passDoubleGrowthInfo={"Graves grow twice as fast. Forever.","Могилы растут вдвое быстрее. Навсегда."}
+L.Rows.storeGrowAll={"Grow All Now","Вырастить всё сейчас"}
+L.Rows.storeGrowAllInfo={"All planted graves ripen at once.","Все посаженные могилы созревают сразу."}
+L.Rows.storeStarterPack={"Starter Pack","Стартовый набор"}
+L.Rows.storeWeekendPack={"Weekend Pack","Набор выходных"}
+L.Rows.storeLeft={"{time} left","Осталось {time}"}
+L.Rows.downedTitle={"You are down!","Ты повержен!"}
+L.Rows.downedBuy={"Get up · R$ {n}","Встать · R$ {n}"}
+L.Rows.downedUse={"Get up (in stock: {n})","Встать (в запасе: {n})"}
+L.Rows.downedGiveUp={"Give up","Сдаться"}
 return L

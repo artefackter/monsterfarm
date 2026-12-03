@@ -1,115 +1,157 @@
 local U={};local Pal=require(script.Parent.Palette);local L=require(script.Parent.Locale)
+-- The look of everything in the interface is the free UI kit's (kits/, UI by UIverse - UIKit, 2026-11-27, owner:
+-- "replace our UI with what is there, all of it: the windows and the icons"): stud faces with a black outline,
+-- 3D buttons, dark tiled windows under a coloured stud title bar, heavy white letters in a black outline. Until
+-- then: a flat dark-violet panel with cream cards (2026-11-24), and before that a painted market stall. The names
+-- of the functions are from those days (Market..., ModalColors.Blue for a card): every window is built through them,
+-- so all of them change at once.
+local K=require(script.Parent.UIKit)
+U.Kit=K
 function U.Font() return L.lang():sub(1,2)=='ru' and Enum.Font.GothamBlack or Enum.Font.FredokaOne end
+U.ModalColors={Blue=Color3.fromRGB(255,244,222),Purple=Color3.fromRGB(105,33,101),Green=Color3.fromRGB(132,221,0),Red=Color3.fromRGB(217,51,72),Gold=Color3.fromRGB(255,190,23),Ink=Color3.fromRGB(81,28,65),Cream=Color3.fromRGB(255,238,200),Wood=Color3.fromRGB(176,91,28),
+ Panel=Color3.fromRGB(47,34,86),PanelEdge=Color3.fromRGB(131,104,220),Header=Color3.fromRGB(116,70,208),Card=Color3.fromRGB(255,244,222),CardEdge=Color3.fromRGB(226,200,154)}
+-- The kit's two colours for a colour this game's code names: `surface` - for something that holds things (a card:
+-- the cream of the old look is the kit's dark card), otherwise for something pressed or pointed at (a button, a
+-- chip: the old neutral cream is the kit's steel).
+function U.Pair(color,surface)
+ local M=U.ModalColors
+ if type(color)=='table' or type(color)=='string' then return K.Pair(color) end
+ if color==nil then return surface and K.P.card or K.P.green end
+ if color==M.Blue or color==M.Card or color==M.Cream or color==Pal.Panel or color==Pal.PanelDark then return surface and K.P.card or K.P.steel end
+ if color==M.Green or color==Pal.Mint or color==Pal.Uncommon then return K.P.green end
+ if color==M.Red or color==Pal.Red then return K.P.red end
+ if color==M.Gold or color==Pal.Accent or color==Pal.Legendary then return K.P.gold end
+ if color==Pal.Orange then return K.P.orange end
+ if color==M.Purple or color==Pal.Violet or color==Pal.Epic or color==M.Header then return K.P.purple end
+ if color==Pal.Pink or color==Pal.Mythic then return K.P.pink end
+ if color==Pal.Sky2 or color==Pal.Rare then return K.P.blue end
+ if color==Pal.Common then return K.P.grey end
+ if color==Pal.Stroke or color==M.Ink or color==M.Panel then return K.P.navy end
+ return K.Pair(color)
+end
+K.Map=function(color,surface) return U.Pair(color,surface) end
+local function pressable(f) return f:IsA('TextButton') or f:IsA('ImageButton') end
 function U.Panel(f,color,radius)
- f.BackgroundColor3=color or Pal.Panel;f.BackgroundTransparency=0;f.BorderSizePixel=0
- local corner=f:FindFirstChildOfClass('UICorner') or Instance.new('UICorner',f);corner.CornerRadius=UDim.new(0,radius or 14)
- local stroke=f:FindFirstChildOfClass('UIStroke') or Instance.new('UIStroke',f);stroke.Color=Pal.Stroke;stroke.Thickness=3;stroke.ApplyStrokeMode=Enum.ApplyStrokeMode.Border
- local gradient=f:FindFirstChildOfClass('UIGradient') or Instance.new('UIGradient',f);gradient.Color=ColorSequence.new(Color3.new(1,1,1),Color3.fromRGB(220,218,234));gradient.Rotation=90
-
+ if pressable(f) then K.Button(f,U.Pair(color,false),{radius=radius and radius>=40 or nil})
+ else K.Panel(f,U.Pair(color,true),{radius=radius and radius>=40 or nil}) end
  return f
 end
-function U.Shadow(f)
- local shadow=f:FindFirstChild('BottomShadow');if not shadow then shadow=Instance.new('Frame');shadow.Name='BottomShadow';shadow.Size=UDim2.new(1,-16,0,5);shadow.Position=UDim2.new(0,8,1,1);shadow.BackgroundColor3=Pal.Stroke;shadow.BackgroundTransparency=.35;shadow.BorderSizePixel=0;shadow.Parent=f;Instance.new('UICorner',shadow).CornerRadius=UDim.new(1,0) end
-end
+function U.Shadow(f) end -- (a button's depth is its own dark lip now: UIKit.Button)
 function U.Text(parent,value,size,pos)
- local t=Instance.new('TextLabel');t.BackgroundTransparency=1;t.Size=size or UDim2.fromScale(1,1);t.Position=pos or UDim2.new();t.Text=value or '';t.Font=U.Font();t.TextScaled=true;t.TextWrapped=true;t.AutoLocalize=false;t.TextColor3=Pal.Ink;t.Parent=parent
- local limit=Instance.new('UITextSizeConstraint',t);limit.MinTextSize=10;limit.MaxTextSize=28;return t
+ local t=Instance.new('TextLabel');t.BackgroundTransparency=1;t.Size=size or UDim2.fromScale(1,1);t.Position=pos or UDim2.new();t.Text=value or '';t.Font=U.Font();t.TextScaled=true;t.TextWrapped=true;t.AutoLocalize=false;t.Parent=parent
+ local limit=Instance.new('UITextSizeConstraint',t);limit.MinTextSize=10;limit.MaxTextSize=28;K.Text(t);return t
 end
 function U.Pop(scale,base) scale.Scale=base*.9;game.TweenService:Create(scale,TweenInfo.new(.15,Enum.EasingStyle.Back),{Scale=base}):Play() end
 function U.Button(parent,name,size,pos,callback,color)
- local b=U.Panel(Instance.new('TextButton'),color);b.Name=name;b.Text='';b.Size=size;b.Position=pos or UDim2.new();b.AutoButtonColor=true;b.Parent=parent
- U.Shadow(b);local scale=Instance.new('UIScale',b);b.Activated:Connect(function() U.Pop(scale,1);require(script.Parent.Sfx).play('Click');callback() end);return b
+ local b=Instance.new('TextButton');b.Name=name;b.Text='';b.Size=size;b.Position=pos or UDim2.new();b.Parent=parent
+ K.Button(b,U.Pair(color,false))
+ local scale=Instance.new('UIScale',b);b.Activated:Connect(function() U.Pop(scale,1);require(script.Parent.Sfx).play('Click');callback() end);return b
 end
--- Illustrated market theme, scoped to modals. HUD positioning is independent.
-U.ModalColors={Blue=Color3.fromRGB(255,236,197),Purple=Color3.fromRGB(105,33,101),Green=Color3.fromRGB(132,221,0),Red=Color3.fromRGB(217,51,72),Gold=Color3.fromRGB(255,190,23),Ink=Color3.fromRGB(81,28,65),Cream=Color3.fromRGB(255,238,200),Wood=Color3.fromRGB(176,91,28)}
+-- Letters on the kit's faces are white in a black outline wherever they stand (`light` chose between cream and
+-- ink while there were cream cards).
 function U.ModalText(text,light)
- text.TextColor3=light and U.ModalColors.Cream or U.ModalColors.Ink;text.TextStrokeTransparency=1
- local stroke=text:FindFirstChild('ModalTextOutline') or Instance.new('UIStroke');stroke.Name='ModalTextOutline';stroke.ApplyStrokeMode=Enum.ApplyStrokeMode.Contextual;stroke.Color=U.ModalColors.Ink;stroke.Thickness=light and 1.6 or .5;stroke.Transparency=light and 0 or 1;stroke.LineJoinMode=Enum.LineJoinMode.Round;stroke.Parent=text
- return text
+ local old=text:FindFirstChild('ModalTextOutline');if old then old:Destroy() end
+ return K.Text(text)
 end
-local function skin(f,key,slice,scale)
- local image=f:FindFirstChild('MarketSkin') or Instance.new('ImageLabel');image.Name='MarketSkin';image.BackgroundTransparency=1;image.Active=false;image.Size=UDim2.fromScale(1,1);image.ZIndex=1;image.Image=require(script.Parent.Icons)[key] or '';image.ScaleType=Enum.ScaleType.Slice;image.SliceCenter=slice;image.SliceScale=scale;image.Parent=f;return image
+function U.OnDark(parent) return true end
+-- (code written for the painted look still asks for these children by name: they are there, and show nothing)
+local function skin(f)
+ local image=f:FindFirstChild('MarketSkin') or Instance.new('ImageLabel');image.Name='MarketSkin';image.BackgroundTransparency=1;image.ImageTransparency=1;image.Active=false;image.Visible=false;image.Size=UDim2.fromScale(1,1);image.ZIndex=1;image.Image='';image.Parent=f;return image
 end
+-- A card (pattern ~= false: the kit's dark card, whatever cream the caller names) or a coloured piece - a chip, a
+-- banner, a button (pattern == false: its own colour).
 function U.ModalSurface(f,color,radius,pattern)
- U.Panel(f,color or U.ModalColors.Blue,radius or 14)
  f:SetAttribute('ModalSurface',true)
- if pattern~=false then
-  f.BackgroundTransparency=0;f.BackgroundColor3=U.ModalColors.Cream;f.UIStroke.Transparency=1;f.UIGradient.Enabled=false
-  skin(f,'market_card',Rect.new(147,147,877,877),.135)
- else
-  f.UIStroke.Color=U.ModalColors.Wood;f.UIStroke.Thickness=2.5
-  f.UIGradient.Color=ColorSequence.new(Color3.new(1,1,1),Color3.fromRGB(175,145,160));f.UIGradient.Rotation=90
-  local previous=f:FindFirstChild('InnerRim');if previous then previous:Destroy() end
-  local rim=Instance.new('Frame');rim.Name='InnerRim';rim.BackgroundTransparency=1;rim.Active=false;rim.Position=UDim2.fromOffset(3,3);rim.Size=UDim2.new(1,-6,1,-6);rim.Parent=f
-  Instance.new('UICorner',rim).CornerRadius=UDim.new(0,math.max(0,(radius or 14)-3))
-  local st=Instance.new('UIStroke',rim);st.Color=U.ModalColors.Cream;st.Transparency=.15;st.Thickness=1.5
- end
+ if pressable(f) then K.Button(f,U.Pair(color,false))
+ elseif pattern~=false then f:SetAttribute('KitSurface',true);K.Panel(f,U.Pair(color,true));skin(f)
+ else K.Panel(f,U.Pair(color,false),{stroke=2.5}) end
  return f
 end
 function U.ModalWindow(f)
- U.ModalSurface(f);f:SetAttribute('MarketWindow',true)
- skin(f,'market_frame',Rect.new(118,118,906,906),.27)
- return f
+ f:SetAttribute('ModalSurface',true);f:SetAttribute('MarketWindow',true)
+ if not f:FindFirstChildOfClass('UIGradient') then Instance.new('UIGradient',f) end
+ return K.Window(f)
 end
+-- The title bar: the kit's stud bar, in the window's colour (U.HeaderColor paints it anew).
 function U.ModalHeader(f,compact)
- f.BackgroundTransparency=1;f.BorderSizePixel=0;f:SetAttribute('ModalSurface',true);f:SetAttribute('MarketHeader',true)
- local art=Instance.new('ImageLabel');art.Name='MarketCanopy';art.BackgroundTransparency=1;art.Active=false;art.Image=require(script.Parent.Icons).market_canopy or '';art.Size=UDim2.new(1,48,0,compact and 118 or 174);art.Position=UDim2.fromOffset(-24,compact and -48 or -72);art.ZIndex=1;art.Parent=f
+ f.BorderSizePixel=0;f:SetAttribute('ModalSurface',true);f:SetAttribute('MarketHeader',true)
+ K.Header(f,K.P.purple)
+ local art=f:FindFirstChild('MarketCanopy') or Instance.new('ImageLabel');art.Name='MarketCanopy';art.BackgroundTransparency=1;art.ImageTransparency=1;art.Active=false;art.Visible=false;art.Parent=f
  return f
 end
+function U.HeaderColor(f,colors) return K.Header(f,U.Pair(colors,false)) end
 function U.ModalButton(b,color)
- U.ModalSurface(b,color or U.ModalColors.Green,10,false);U.ModalText(b,color~=U.ModalColors.Cream and color~=U.ModalColors.Blue)
- local shadow=b:FindFirstChild('BottomShadow');if shadow then shadow.BackgroundColor3=(color or U.ModalColors.Green):Lerp(U.ModalColors.Ink,.55) end
- b.UIGradient.Color=ColorSequence.new(Color3.new(1,1,1),Color3.fromRGB(142,157,108))
- local limit=b:FindFirstChildOfClass('UITextSizeConstraint');if limit then limit.MaxTextSize=40 end
+ K.Button(b,U.Pair(color or U.ModalColors.Green,false))
+ local limit=b:FindFirstChildOfClass('UITextSizeConstraint');if limit then limit.MaxTextSize=math.max(limit.MaxTextSize,40) end
  return b
 end
--- Transparent layout rows keep the painted card frame on the actual cards only.
+-- A see-through row: it lays buttons out on the window's own dark.
 function U.ModalRow(f)
- f.BackgroundTransparency=1
- local skin=f:FindFirstChild('MarketSkin');if skin then skin:Destroy() end
+ f:SetAttribute('KitFace',nil);f.BackgroundTransparency=1;f:SetAttribute('ModalClear',true)
  local stroke=f:FindFirstChildOfClass('UIStroke');if stroke then stroke.Transparency=1 end
+ for _,name in {'KitStuds','KitRing'} do local o=f:FindFirstChild(name);if o then o:Destroy() end end
  return f
 end
+-- The red X.
 function U.ModalClose(button)
- button.Text=''
- for layer=1,2 do
-  for _,angle in ipairs({45,-45}) do
-   local line=Instance.new('Frame');line.Name='Cross';line.AnchorPoint=Vector2.new(.5,.5);line.Position=UDim2.fromScale(.5,.5);line.Size=layer==1 and UDim2.fromScale(.72,.27) or UDim2.fromScale(.6,.14);line.Rotation=angle;line.BackgroundColor3=layer==1 and Color3.fromRGB(155,51,55) or U.ModalColors.Cream;line.BorderSizePixel=0;line.Active=false;line.ZIndex=3+layer;line.Parent=button
-   Instance.new('UICorner',line).CornerRadius=UDim.new(1,0)
-  end
- end
+ for _,c in button:GetChildren() do if c.Name=='Cross' then c:Destroy() end end
+ K.Button(button,K.P.close)
+ button.Text='X'
+ local limit=button:FindFirstChildOfClass('UITextSizeConstraint');if limit then limit.MaxTextSize=30 end
  return button
 end
 function U.ModalSelected(f)
- f.UIStroke.Transparency=0;f.UIStroke.Color=U.ModalColors.Gold;f.UIStroke.Thickness=3
+ local st=f:FindFirstChildOfClass('UIStroke');if st then st.Transparency=0;st.Color=Color3.fromRGB(255,214,60);st.Thickness=4 end
 end
 -- A native arrow stays visible in every locale/font, including Cyrillic.
 function U.ModalArrow(parent,size,pos)
  local arrow=Instance.new('Frame');arrow.Name='MergeArrow';arrow.BackgroundTransparency=1;arrow.Size=size;arrow.Position=pos;arrow.Parent=parent
  for layer=1,2 do
-  local color=layer==1 and U.ModalColors.Wood or U.ModalColors.Gold
+  local color=layer==1 and Color3.new(0,0,0) or Color3.fromRGB(255,214,60)
   for _,piece in ipairs({{.43,.5,.64,.18,0},{.65,.37,.48,.18,45},{.65,.63,.48,.18,-45}}) do
-   local line=Instance.new('Frame');line.BackgroundColor3=color;line.BorderSizePixel=0;line.AnchorPoint=Vector2.new(.5,.5);line.Position=UDim2.fromScale(piece[1],piece[2]);line.Size=UDim2.new(piece[3],layer==1 and 3 or 0,piece[4],layer==1 and 3 or 0);line.Rotation=piece[5];line.ZIndex=layer+1;line.Parent=arrow
+   local line=Instance.new('Frame');line.BackgroundColor3=color;line.BorderSizePixel=0;line.AnchorPoint=Vector2.new(.5,.5);line.Position=UDim2.fromScale(piece[1],piece[2]);line.Size=UDim2.new(piece[3],layer==1 and 5 or 0,piece[4],layer==1 and 5 or 0);line.Rotation=piece[5];line.ZIndex=layer+1;line.Parent=arrow
    Instance.new('UICorner',line).CornerRadius=UDim.new(0,2)
   end
  end
  return arrow
 end
+-- What a shop's goods stand in front of: the kit's soft rays (it was a painted shelf, then a shadow).
 function U.ModalShelf(parent)
- local shelf=Instance.new('Frame');shelf.Name='Shelf';shelf.Size=UDim2.new(1,-12,0,9);shelf.Position=UDim2.new(0,6,1,-8);shelf.BackgroundColor3=Color3.fromRGB(240,157,49);shelf.BorderSizePixel=0;shelf.Parent=parent
- Instance.new('UICorner',shelf).CornerRadius=UDim.new(0,2)
- local st=Instance.new('UIStroke',shelf);st.Color=Color3.fromRGB(171,81,22);st.Thickness=1
- local g=Instance.new('UIGradient',shelf);g.Rotation=90;g.Color=ColorSequence.new(Color3.fromRGB(255,241,180),Color3.fromRGB(177,85,23))
+ local rays=K.Rays(parent);rays.Name='Shelf';return rays
+end
+-- The kit's picture for one of this game's icon names (the head-up display, the menus): where the kit has none the
+-- game's own picture stays (Icons). Monsters, graves, guns, pets and skins are the game's own things and keep
+-- their own pictures.
+-- The owner asked seven of the game's own pictures back (2026-11-28): zombucks, mutagen, the plot, quests, pets, the
+-- crypt and the heart are not in this list any more.
+U.KitIcons={coin='coin',hudSpeed='sneaker',hudDamage='sword',backpack='backpack',inventory='backpack',shop='basket',store='basket',
+ lock='lock',top='trophy',dex='book',zombieCard='book',invite='plus',settings='gear',daily='calendar',rewards='calendar',
+ star='star',merge='upgrade',house='home',home='home',reload='rebirth',auto_on='target',auto_off='target',info='question',freeGift='gift',
+ weapons='target',traps='sword',weaponSkins='star',upgrades='upgrade'}
+function U.SetIcon(image,name)
+ local kit=U.KitIcons[name] or ((K.Sheet[name] or K.Images[name]) and name)
+ if kit and K.SetIcon(image,kit) then return true end
+ image.ImageRectOffset=Vector2.zero;image.ImageRectSize=Vector2.zero
+ image.Image=require(script.Parent.Icons)[name] or ''
+ return image.Image~=''
 end
 function U.ModalArt(parent,kind,id,size,pos,finish)
  if kind=="monster" and id and not require(script.Parent.MonsterCollection).Icon(id,require(script.Parent.Icons)) then -- the rotation: 3D
   local v=require(script.Parent.MonsterPortrait).Create(parent,{id=id,type=id,tier=1},size or UDim2.fromScale(1,1),pos);v.Name="Art_monster";return v
  end
- if kind=="weapon" and (finish and finish~="Default" or not require(script.Parent.Icons)["modal_weapon_"..tostring(id)]) then return U.Icon(parent,kind,id,size,pos,finish) end
+ -- a gun in a skin: its painted picture when there is one (Icons modal_skin_<Skin>, 2026-11-18), else in 3D
+ if kind=="weapon" and finish and finish~="Default" then
+  local painted=require(script.Parent.Icons)["modal_skin_"..tostring(finish)]
+  if not painted then return U.Icon(parent,kind,id,size,pos,finish) end
+  local image=Instance.new('ImageLabel');image.Name='Art_'..kind;image.BackgroundTransparency=1;image.Image=painted;image.ScaleType=Enum.ScaleType.Fit;image.Size=size or UDim2.fromScale(1,1);image.Position=pos or UDim2.new();image.Active=false;image.Parent=parent
+  return image
+ end
+ if kind=="weapon" and not require(script.Parent.Icons)["modal_weapon_"..tostring(id)] then return U.Icon(parent,kind,id,size,pos,finish) end
  local icons=require(script.Parent.Icons)
  local key=kind=='cash' and 'hudZombucks' or kind=='shoe' and 'hudSpeed' or kind=='coffin' and 'hudCoffin' or kind=='crypt' and 'crypt' or kind=='grave' and (id=='Golden' and 'modal_grave_Golden' or 'modal_grave_Stone') or 'modal_'..kind..(id and '_'..id or '')
- if not icons[key] then return U.Icon(parent,kind,id,size,pos) end
- local image=Instance.new('ImageLabel');image.Name='Art_'..kind;image.BackgroundTransparency=1;image.Image=icons[key];image.ScaleType=Enum.ScaleType.Fit;image.Size=size or UDim2.fromScale(1,1);image.Position=pos or UDim2.new();image.Active=false;image.Parent=parent
+ if not icons[key] and not U.KitIcons[key] then return U.Icon(parent,kind,id,size,pos) end
+ local image=Instance.new('ImageLabel');image.Name='Art_'..kind;image.BackgroundTransparency=1;image.ScaleType=Enum.ScaleType.Fit;image.Size=size or UDim2.fromScale(1,1);image.Position=pos or UDim2.new();image.Active=false;image.Parent=parent
+ U.SetIcon(image,key) -- (zombucks, the shoe, mutagen: the kit's pictures)
  -- One stone and one coffin picture serve every grave: the material shows as a tint (the golden grave has its own).
  if (kind=='grave' and id~='Golden' or kind=='coffin') and U.GraveTint[id] then image.ImageColor3=U.GraveTint[id] end
  return image
@@ -149,5 +191,47 @@ function U.Icon(parent,kind,id,size,pos,finish)
  if kind=='weapon' then cam.CFrame=CFrame.lookAt(cf.Position+Vector3.new(radius,.35*radius,.25*radius),cf.Position) end
  if kind=='shovel' then cam.CFrame=CFrame.lookAt(cf.Position+Vector3.new(0,0,radius*1.25),cf.Position) end
  v.CurrentCamera=cam;return v
+end
+-- The screen a window is fitted to, and whether it is a touch screen: the ScreenGui's own size - or, in Studio, the
+-- stand-ins set on PlayerGui (attributes FakeScreen, a Vector2, and FakeTouch), to look at a phone's layout
+-- without a phone.
+function U.Screen(gui)
+ local touch=game:GetService('UserInputService').TouchEnabled
+ local holder=gui.Parent
+ if holder and game:GetService('RunService'):IsStudio() then
+  local fake=holder:GetAttribute('FakeScreen')
+  if typeof(fake)=='Vector2' then return fake,holder:GetAttribute('FakeTouch')==true end
+ end
+ local v=gui.AbsoluteSize;if v.X<1 or v.Y<1 then v=workspace.CurrentCamera.ViewportSize end
+ return v,touch
+end
+-- How a window sits on the screen (owner, 2026-11-23: "the windows are not adaptive, they smear; all of them must
+-- adapt and look good"). A window is laid out at its design size and scaled as one piece; wantW x wantH is the size
+-- it asks for. It is scaled down until it fits, but not below `floor`, where its text stops being readable (it
+-- used to go on down to .38 on a phone): from there it keeps that scale and becomes shorter instead - its contents
+-- scroll - down to `min` design height, and only then scales further. A window that cannot scroll (opts.fixed)
+-- only scales. (Until 2026-11-24 room was kept above and beside a window for its painted canopy; the flat look has
+-- nothing that overhangs: a window keeps a margin of the screen instead - a twelfth of its height, a sixteenth of
+-- its width - so that a card grown to its largest does not lie edge to edge.) The width is never changed. Returns
+-- the scale and the height to give the window.
+-- 2026-11-29 (owner, with eight pictures of the game on a phone: "the modals are very large, out of proportion on a
+-- mobile device, so what is in them is unreally huge. It is very important to adapt the interface"): on a touch
+-- screen a window was never drawn under .74 of its design size - on a phone 394 high that left room for two rows
+-- of a dex and four of the seven daily gifts, each tile a quarter of the screen. A touch screen's floor is .55 now,
+-- whatever a window asks for, and a touch screen keeps a margin of 12 pixels, not a twelfth of its height: on that
+-- phone a window 660 high is drawn whole, as on a monitor, and the tallest (716) nearly so - it scrolls by a
+-- finger's width. (.5 drew every window whole and its smallest letters under two millimetres.)
+function U.FitModal(gui,wantW,wantH,opts)
+ opts=opts or {}
+ local screen,touch=U.Screen(gui)
+ local floor=opts.floor or .66;if touch then floor=math.min(floor,.55) end;local top=opts.top or 0;local least=math.min(opts.min or 380,wantH)
+ local kW=(screen.X-math.max(32,screen.X/16))/wantW;local room=screen.Y-(touch and 12 or math.max(24,screen.Y/12))
+ local k=math.min(opts.max or 1.4,kW,room/(wantH+top));local h=wantH
+ if not opts.fixed and k<floor then
+  k=math.min(floor,kW);h=room/k-top
+  if h<least then h=least;k=math.min(k,room/(least+top)) end
+  h=math.min(wantH,math.floor(h))
+ end
+ return math.max(.1,k),h
 end
 return U

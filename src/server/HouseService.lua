@@ -4,7 +4,10 @@ local C=require(S.Config.HouseConfig);local R=require(S.HouseRules);local Art=re
 local D=require(script.Parent.DataService);local P=require(script.Parent.PlotService);local Raid=require(script.Parent.RaidService)
 local WA=require(S.WorldArt)
 local H={Rooms={},Timers={},Treadmills={}}
-local function notice(p,key,args) RS.Remotes.Notice:FireClient(p,key,args) end
+local function notice(p,key,args)
+ if typeof(p)~="Instance" then return end -- (a bot owns a farm too - BotService - and has no screen)
+ RS.Remotes.Notice:FireClient(p,key,args)
+end
 local function look(level) return C.Levels[level].Look end
 -- Outside ------------------------------------------------------------------------------------------
 -- v2 (owner, 2026-11-12, after a reference picture of a two-storey "base"): a monster base instead of the cottage.
@@ -19,7 +22,152 @@ local COL={wall=Color3.fromHex("2F2A3D"),wallDark=Color3.fromHex("231F2E"),pilla
  plinth=Color3.fromHex("6B5F86"),awningA=Color3.fromHex("8C4BFF"),awningB=Color3.fromHex("FFF0D4"),gold=Color3.fromHex("FFD34D"),
  bush=Color3.fromHex("5FCB4A"),lamp=Color3.fromHex("FFE58D"),show=Color3.fromHex("3B3352"),wood=Color3.fromHex("A8754A"),metal=Color3.fromHex("8E88A6")}
 local SMOOTH=Enum.Material.SmoothPlastic
+-- v3 (owner, 2026-11-29: "I have added new assets for the players' house to the folder. Update the house"): the
+-- house is a model - one of seven, a level each (HouseConfig.Art), the same steps the house of parts takes below.
+-- How a model was made ready (Edit mode, once; it lies in ServerStorage.HouseModels and is cloned from there):
+-- uploaded from art/research-house-levels-optimized-v1/models and inserted; its pivot put on the ground under the
+-- middle of the 32 x 27 footprint with the door to -Z; everything anchored and passed through, but: the walls of
+-- the main block as they are (precise collision - they have a real doorway - and seen from inside too), the
+-- foundation, the floors, the terrace, the planters and the glass laboratory as boxes, the steps as a hull; the
+-- four glass parts made glass; the door swung open into the room; every part over the ground floor marked
+-- HouseRoof, to fade for whoever is inside (HouseRoofFade).
+-- Here, from the parts by their names: three showcases a gallery (GalleryGlass, UpperGlass - a third of the pane
+-- each, standing on the gallery's floor) and the laboratory's podium (SpecimenPlinth) are the plinths of the best
+-- monsters; the plaque by the door and the roof sign carry the owner's name; the porch light, the beacon and the
+-- galleries' lamps light up at night.
+local function artBuilding(plot,index,src)
+ local A=C.Art
+ local hb=plot.Base*CFrame.new(C.RoomX,A.Ground,C.RoomZ)*CFrame.Angles(0,math.rad(C.RoomYaw or 0),0)
+ local m=src:Clone();m.Name="House";m:SetAttribute("Look",index);m:PivotTo(hb)
+ local slots={}
+ local function part(name) return m:FindFirstChild(name,true) end
+ local function at(q) return hb:PointToObjectSpace(q.Position) end
+ -- A part's bounds in the house's own frame (a mesh may lie turned in its part: all eight corners are looked at).
+ local function bounds(q)
+  local cf,s=hb:ToObjectSpace(q.CFrame),q.Size/2;local lo,hi=Vector3.one*math.huge,Vector3.one*-math.huge
+  for _,x in {-1,1} do for _,y in {-1,1} do for _,z in {-1,1} do local v=cf:PointToWorldSpace(Vector3.new(s.X*x,s.Y*y,s.Z*z));lo=lo:Min(v);hi=hi:Max(v) end end end
+  return lo,hi
+ end
+ -- Wider (owner, 2026-11-29: "can you make the house itself wider, and put the two boards - prestige and the
+ -- house's upgrade - left and right of the entrance?"): the whole model is drawn Art.Wide times as wide, about the
+ -- middle of its footprint - every part moved out along the house's width and grown along whichever of its own
+ -- axes lies that way; depth and height stay. The few round things (Art.Rigid) are moved and keep their shape.
+ local wide=A.Wide or 1
+ if wide~=1 then
+  for _,q in m:GetDescendants() do
+   if q:IsA("BasePart") then
+    local cf=hb:ToObjectSpace(q.CFrame)
+    if not (A.Rigid and A.Rigid[q.Name]) then
+     local function grown(axis) local d=cf:VectorToWorldSpace(axis);return math.sqrt((d.X*wide)^2+d.Y^2+d.Z^2) end
+     q.Size=Vector3.new(q.Size.X*grown(Vector3.xAxis),q.Size.Y*grown(Vector3.yAxis),q.Size.Z*grown(Vector3.zAxis))
+    end
+    q.CFrame=hb*(cf.Rotation+Vector3.new(cf.X*wide,cf.Y,cf.Z))
+   end
+  end
+ end
+ -- (the name plaque goes up the wall: the board that stands by the door on its side would hide it)
+ local plaque=part("OwnerPlaque");if plaque and A.PlaqueLift then plaque.CFrame+=Vector3.new(0,A.PlaqueLift,0) end
+ local function bays(glassName,floorName,insideName)
+  local glass,floor,inside=part(glassName),part(floorName),part(insideName)
+  if not (glass and floor and inside) then return end
+  local g,f,i=at(glass),at(floor),at(inside);local pane=glass.Size.X/3
+  for k=-1,1 do table.insert(slots,{cf=hb*CFrame.new(g.X+k*pane,f.Y+floor.Size.Y/2,i.Z),height=glass.Size.Y-.9,upper=true}) end
+ end
+ bays("GalleryGlass","GalleryFloor","GalleryInterior");bays("UpperGlass","UpperFloor","UpperInterior")
+ local plinth=part("SpecimenPlinth")
+ if plinth then local v=at(plinth);table.insert(slots,{cf=hb*CFrame.new(v.X,v.Y+plinth.Size.Y/2,v.Z),height=6.5}) end
+ local function plate(name,inset,pixels)
+  local q=part(name);if not q then return end
+  local v=at(q)
+  local label,carrier=P.SignText(m,hb*CFrame.new(v.X,v.Y,v.Z-q.Size.Z/2-.08),Vector3.new(q.Size.X-inset,q.Size.Y-inset*.5,.1),nil,Color3.fromHex("F6ECD6"))
+  label.Name="HouseNamePlate";label:SetAttribute("PlateKey","houseName");label:SetAttribute("OwnerPlate",true);label.Parent.PixelsPerStud=pixels
+  carrier.Name="HouseNamePlate";if q:GetAttribute("HouseRoof") then carrier:SetAttribute("HouseRoof",true) end
+ end
+ plate("RoofSign",2.4,26);plate("OwnerPlaque",.9,48)
+ -- No lights (owner, 2026-11-29: "take the light out of the house and from round it too. There are very many
+ -- light elements"): the porch lamp, the beacon and the galleries' lamps are drawn and shine on nothing; the room
+ -- and the floors upstairs have no lamps of their own either (buildRoom). It was a light each, six to eight a house.
+ -- The floors upstairs and the stairs to them (owner, 2026-11-29: "there is only one floor in the house and nothing
+ -- else" - the house of parts has had them since 2026-11-13, "you can't get up to the second floor", and the models
+ -- took its place without them). As there: along a side wall of the floor below an unseen ramp with wooden steps
+ -- drawn over it; over it a hole in the floor above, railed off except where one steps off. The models' own floor
+ -- slabs upstairs are whole meshes, so they are hidden and laid anew from boxes round the hole (they lie inside the
+ -- walls: nothing of it shows outside). Each gallery's showcases keep the front of their floor, shut off by an
+ -- unseen wall at their back; the room behind them is the floor one walks on.
+ --   second floor (the gallery - levels 3 and up): up the wall on the +X side, to a landing at the back wall;
+ --   third floor (the upper gallery - levels 6 and 7): up the upper storey's wall on the -X side. Its floor lies
+ --   on the roof slab of the storey below, which the stairs pass through: that slab is marked HouseCover and is
+ --   not drawn for whoever is inside (HouseRoofFade); from outside the house looks as it did.
+ local FLOOR=Color3.fromRGB(214,152,104);local WOOD=Enum.Material.WoodPlanks
+ local function box(name,lo,hi,color,material,solid,roof)
+  local q=P.Part(m,name,hi-lo,hb*CFrame.new((lo+hi)/2),color);q.Material=material or SMOOTH
+  q.CanCollide=solid==true;q.CanQuery=solid==true;q.CanTouch=false
+  if roof then q:SetAttribute("HouseRoof",true) end
+  return q
+ end
+ local function flight(from,to,x0,x1,zStart,zEnd,roof) -- rises towards +Z
+  local rise,run=to-from,zEnd-zStart
+  local ramp=Instance.new("WedgePart");ramp.Name="StairRamp";ramp.Size=Vector3.new(x1-x0,rise,run)
+  ramp.CFrame=hb*CFrame.new((x0+x1)/2,from+rise/2,(zStart+zEnd)/2);ramp.Anchored=true;ramp.Transparency=1
+  ramp.CanCollide,ramp.CanQuery,ramp.CanTouch,ramp.CastShadow=true,true,false,false;ramp.Parent=m
+  local steps=math.max(6,math.floor(rise/.8+.5))
+  for k=1,steps do
+   local h=rise*k/steps
+   box("Stair",Vector3.new(x0,from,zStart+run*(k-1)/steps),Vector3.new(x1,from+h,zStart+run*k/steps),k%2==0 and COL.floor or COL.wood,WOOD,false,roof)
+  end
+ end
+ local function slab(lo,hi,hx0,hx1,hz0,hz1) -- a floor between two corners with a hole in it
+  local function piece(x0,x1,z0,z1) if x1-x0>.05 and z1-z0>.05 then box("FloorSlab",Vector3.new(x0,lo.Y,z0),Vector3.new(x1,hi.Y,z1),FLOOR,WOOD,true,true) end end
+  piece(lo.X,hx0,lo.Z,hi.Z);piece(hx1,hi.X,lo.Z,hi.Z);piece(hx0,hx1,lo.Z,hz0);piece(hx0,hx1,hz1,hi.Z)
+ end
+ local function rail(x0,x1,z0,z1,y) -- a fence three studs high on the floor at y
+  box("StairRail",Vector3.new(x0,y,z0),Vector3.new(x1,y+3,z1),COL.metal,Enum.Material.Metal,true,true)
+  box("StairRailTop",Vector3.new(x0-.1,y+3,z0-.1),Vector3.new(x1+.1,y+3.3,z1+.1),COL.wood,Enum.Material.Wood,false,true)
+ end
+ local function barrier(lo,hi) local q=box("Barrier",lo,hi,Color3.new(),nil,true,false);q.Transparency=1;q.CanQuery=false;q.CastShadow=false end
+ local ground,gFloor,gInside=part("MainFloor"),part("GalleryFloor"),part("GalleryInterior")
+ if ground and gFloor and gInside then
+  local y0=select(2,bounds(ground)).Y;local flo,fhi=bounds(gFloor);local ilo,ihi=bounds(gInside);local y1=fhi.Y
+  -- (where exactly: the main walls collide by a shape worked out from their mesh, and that shape cuts every corner
+  -- of the room off, some seven studs along each wall, at every height - measured with rays, 2026-11-29. A flight
+  -- that ended at the back wall ran into the cut. So it runs along the middle of the side wall, from just behind
+  -- the showcases to short of the back corner, and one steps off its top onto the floor beside it.)
+  local x1=ihi.X;local x0=x1-3.4;local zStart=ihi.Z+.6;local zEnd=zStart+11.2
+  flight(y0,y1,x0,x1,zStart,zEnd,false)
+  gFloor.Transparency=1
+  slab(flo,fhi,x0,fhi.X,zStart,zEnd)
+  -- (the rail stops short of the top, as the old house's did: there one steps off the stairs, and on to them)
+  rail(x0-.3,x0,zStart-.3,zEnd-3.4,y1);rail(x0,x1,zStart-.3,zStart,y1)
+  barrier(Vector3.new(ilo.X,y1,ihi.Z),Vector3.new(ihi.X,ihi.Y,ihi.Z+.4))
+  local uFloor,uInside,uWalls=part("UpperFloor"),part("UpperInterior"),part("UpperWalls")
+  if uFloor and uInside and uWalls then
+   local ulo,uhi=bounds(uFloor);local wlo,whi=bounds(uWalls);local jlo,jhi=bounds(uInside);local y2=uhi.Y
+   local sx0=wlo.X+.4;local sx1=sx0+3.4;local sEnd=whi.Z-3.1;local sStart=math.max(jhi.Z+1.2,sEnd-10)
+   flight(y1,y2,sx0,sx1,sStart,sEnd,true)
+   uFloor.Transparency=1
+   slab(ulo,uhi,ulo.X,sx1,sStart,sEnd)
+   local cover=part("MainRoof");if cover then cover:SetAttribute("HouseCover",true) end
+   rail(sx1,sx1+.3,sStart-.3,sEnd-3.4,y2);rail(sx0,sx1,sStart-.3,sStart,y2)
+   -- the top room: shut on every side (its walls are drawn; these hold whoever walks there), its showcases' back too
+   local top=jhi.Y
+   barrier(Vector3.new(wlo.X,y2,jhi.Z),Vector3.new(whi.X,top,jhi.Z+.4));barrier(Vector3.new(wlo.X,y2,whi.Z-.4),Vector3.new(whi.X,top,whi.Z))
+   barrier(Vector3.new(wlo.X,y2,jhi.Z),Vector3.new(wlo.X+.4,top,whi.Z));barrier(Vector3.new(whi.X-.4,y2,jhi.Z),Vector3.new(whi.X,top,whi.Z))
+  end
+ end
+ -- Where each part that fades for whoever is inside begins, by height: the fade is "what is over you" (HouseRoofFade),
+ -- and a turned mesh's own size does not tell its bottom.
+ for _,q in m:GetDescendants() do
+  if q:IsA("BasePart") and q:GetAttribute("HouseRoof") then local lo=bounds(q);q:SetAttribute("HouseBottom",hb:PointToWorldSpace(lo).Y) end
+ end
+ m:SetAttribute("Showcase",#slots)
+ return m,slots
+end
+local function artModel(index)
+ local store=C.Art and game:GetService("ServerStorage"):FindFirstChild(C.Art.Store)
+ return store and store:FindFirstChild(string.format(C.Art.Name,index)) or nil
+end
 function H.Building(plot,index)
+ local src=artModel(index);if src then return artBuilding(plot,index,src) end
  local Lk=C.Looks[index];local W,Dp,Hh=Lk.W,Lk.D,Lk.Wall;local floors=Lk.Floors or 1;local FH=Lk.FloorHeight or 10
  local hb=plot.Base*CFrame.new(C.RoomX,C.FloorY or .7,C.RoomZ)*CFrame.Angles(0,math.rad(C.RoomYaw or 0),0)
  local m=Instance.new("Model");m.Name="House";m:SetAttribute("Look",index)
@@ -231,7 +379,8 @@ local function showcase(plot,d)
   local ok=pcall(Art.BuildZombie,fig,slot.cf,{id=z.id,type=z.type,tier=z.tier,mutation=z.mutation,stars=z.stars})
   if ok and #fig:GetChildren()>0 then
    for _,q in fig:GetDescendants() do
-    if q:IsA("BasePart") then q.Anchored=true;q.CanCollide=false;q.CanQuery=false;q.CanTouch=false;if slot.upper then q:SetAttribute("HouseRoof",true) end
+    -- (a figure upstairs fades whole, with the floor it stands on: HouseBottom is that floor, not each limb's own)
+    if q:IsA("BasePart") then q.Anchored=true;q.CanCollide=false;q.CanQuery=false;q.CanTouch=false;if slot.upper then q:SetAttribute("HouseRoof",true);q:SetAttribute("HouseBottom",slot.cf.Position.Y) end
     elseif q:IsA("Script") or q:IsA("LocalScript") then q:Destroy() end
    end
    local _,size=fig:GetBoundingBox();local scale=math.clamp(slot.height/math.max(size.Y,.1),.2,3);fig:ScaleTo(fig:GetScale()*scale)
@@ -280,6 +429,10 @@ H.MergeZones={}
 local function buildRoom(p,plot,index)
  local m=Instance.new("Model");m.Name="HouseRoom"
  local L=C.Looks[index];local hb=plot.Base*CFrame.new(C.RoomX,C.FloorY or .7,C.RoomZ)*CFrame.Angles(0,math.rad(C.RoomYaw or 0),0)
+ -- (in a model house the room is the main block: off the footprint's middle, its floor where the model has it -
+ -- everything below is laid out from the room's own middle at the old floor's height, 1 over hb)
+ local art=artModel(index)~=nil;local side=L.W/2-3.5
+ if art then hb=hb*CFrame.new(C.RoomOffX or 0,C.Art.Ground+C.Art.Floor-(C.FloorY or .7)-1,0);side=6*(C.Art.Wide or 1) end
  -- The merge table stands at the back wall, its menu circle in front of it.
  local mergeTable=WA.Model("V3_MergeTable",m,hb*CFrame.new(0,1,L.D/2-4.6)*CFrame.Angles(0,math.pi,0))
  mergeTable.Name="MergeTable"
@@ -289,10 +442,7 @@ local function buildRoom(p,plot,index)
  H.MergeZones[p]=zone
  local rug=P.Part(m,"Rug",Vector3.new(.1,10,10),hb*CFrame.new(0,1.02,L.D/2-11)*CFrame.Angles(0,0,math.pi/2),Color3.fromHex("FF8DB6"),Enum.PartType.Cylinder)
  rug.CanCollide,rug.CanQuery,rug.CanTouch=false,false,false
- for _,x in {-L.W/2+3.5,L.W/2-3.5} do
-  local light=Instance.new("PointLight");light.Color=Color3.fromRGB(255,226,173);light.Brightness=.9;light.Range=22
-  light.Parent=anchor(m,"Light",hb*CFrame.new(x,L.Wall-1,0),Vector3.new(1,1,1));WA.NightLight(light)
- end
+ -- (the room's two lamps went on 2026-11-29 with the rest of the house's lights - owner: "very many light elements")
  m.Parent=plot.Model;return m
 end
 function H.NearMerge(p)
@@ -304,7 +454,7 @@ function H.RefreshTreadmill(p,d)
  local level=require(S.RoadRules).Level(d);local old=H.Treadmills[p]
  if old and old.Parent and old:GetAttribute('Level')==level then return end
  if old then old:Destroy() end
- local tm=require(S.Config.RoadConfig).TreadmillSpot;local cf=plot.Base*CFrame.new(tm.X,tm.Y,tm.Z)
+ local tm=require(S.Config.RoadConfig).TreadmillSpot;local cf=plot.Base*CFrame.new(tm.X,tm.Y,tm.Z)*CFrame.Angles(0,math.rad(tm.Yaw or 0),0)
  local m=WA.Model('V3_Treadmill'..math.min(level,5),plot.Model,cf);m.Name='OutdoorTreadmill';m:SetAttribute('Level',level);m:SetAttribute('Owner',p.UserId)
  if level>5 then -- the top levels: the best model with glowing rails, gold then pink
   for _,side in {-1,1} do local glow=P.Part(m,'RailGlow',Vector3.new(.35,.35,12.4),cf*CFrame.new(side*3.8,3.5,0),level>=7 and Color3.fromHex('FF5FB4') or Color3.fromHex('FFD34D'));glow.Material=Enum.Material.Neon;glow.CanCollide,glow.CanQuery,glow.CanTouch=false,false,false end

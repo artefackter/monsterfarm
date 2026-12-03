@@ -1,6 +1,9 @@
 -- Inside your own house everything above you fades, so the camera above you shows the room instead of the roof.
 -- Since the floors got stairs (2026-11-13) it is "above you", not "above the ground floor": upstairs, that floor's
 -- slab and walls stay solid and only the floors higher up fade.
+-- 2026-11-29 (the house is a model with stairs again): a part's height is what HouseService wrote on it
+-- (HouseBottom - a turned mesh's own size does not tell it, and a showcase figure fades whole with its floor); a slab
+-- the stairs pass through (HouseCover - the roof under the top floor) is not drawn at all for whoever is inside.
 local Players = game:GetService("Players")
 local Run = game:GetService("RunService")
 local p = Players.LocalPlayer
@@ -33,9 +36,10 @@ Run.RenderStepped:Connect(function(dt)
 			local house = plot:FindFirstChild("House")
 			for _, q in house and house:GetDescendants() or {} do
 				if q:IsA("BasePart") and (q:GetAttribute("HouseRoof") or q.Name == "Chimney" or q.Name == "ChimneyCap") then
-					local bottom = q.Position.Y - q.Size.Y / 2
-					local above = bottom > feet + 2.5
-					q.LocalTransparencyModifier = above and fade * 0.85 or 0
+					local bottom = q:GetAttribute("HouseBottom") or (q.Position.Y - q.Size.Y / 2)
+					local cover = q:GetAttribute("HouseCover") == true
+					local above = cover or bottom > feet + 2.5
+					q.LocalTransparencyModifier = cover and fade or (above and fade * 0.85 or 0)
 					if above and fade > 0 then
 						seen[q] = true
 					end

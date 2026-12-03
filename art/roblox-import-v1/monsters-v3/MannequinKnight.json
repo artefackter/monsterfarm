@@ -1,0 +1,69 @@
+{
+ "name": "MannequinKnight",
+ "pose": "rest",
+ "groups": {
+  "Body": {
+   "tris": 208,
+   "textured": false
+  },
+  "Head": {
+   "tris": 724,
+   "textured": false
+  },
+  "ArmR": {
+   "tris": 468,
+   "textured": false
+  },
+  "LegR": {
+   "tris": 280,
+   "textured": false
+  },
+  "ArmL": {
+   "tris": 468,
+   "textured": false
+  },
+  "LegL": {
+   "tris": 280,
+   "textured": false
+  }
+ },
+ "pivots": {
+  "Head": [
+   0,
+   6.2,
+   0
+  ],
+  "ArmR": [
+   -0.92,
+   5.85,
+   -0.02
+  ],
+  "LegR": [
+   -0.34,
+   3.4,
+   -0.05
+  ],
+  "ArmL": [
+   0.92,
+   5.85,
+   -0.02
+  ],
+  "LegL": [
+   0.34,
+   3.4,
+   -0.05
+  ]
+ },
+ "bounds": [
+  [
+   -1.6399999856948853,
+   -0.01000000536441803,
+   -0.8090910911560059
+  ],
+  [
+   2.2300000190734863,
+   8.493414878845215,
+   1.0262261629104614
+  ]
+ ]
+}

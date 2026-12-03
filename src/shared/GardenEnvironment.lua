@@ -1,15 +1,24 @@
 -- Visual-only garden surfaces; gameplay colliders and placement bounds stay in PlotService.
 local Garden = {}
-Garden.GrassImage = "rbxassetid://132213762657371"
+-- The ground is lego (owner, 2026-11-27, with a picture of a bright green studded baseplate: "I want the ground as in
+-- the reference; the open kits have it already; it must be lego ground"): a plain green part under the stud tile of
+-- the UI kit (kits/, UI by UIverse - UIKit.STUDS), four studs to a tile, a stud a stud. Until then it was a painted
+-- grass texture (rbxassetid://132213762657371).
+Garden.StudImage = "rbxassetid://6927295847"
+-- (106, 222, 92 since the evening of 2026-11-28: the ground of the map the owner imported as the look he wants -
+-- StudStyle; it was 70, 205, 58)
+Garden.Green = Color3.fromRGB(106, 222, 92)
 function Garden.ApplyGrass(part)
- part.Color = Color3.new(1,1,1)
+ part.Color = Garden.Green
+ -- (since 2026-11-28 the studs are the material's, on everything: StudStyle. The tile is laid only without it.)
+ if require(script.Parent.StudStyle).On then return part end
  local texture = Instance.new("Texture")
  texture.Name = "GardenLawnTexture"
- texture.Texture = Garden.GrassImage
+ texture.Texture = Garden.StudImage
  -- Cylinders use their local X axis; PlotService turns +X upward.
  texture.Face = Enum.NormalId.Right
- texture.StudsPerTileU, texture.StudsPerTileV = 16, 16
- -- the lawn texture in its own bright green (owner, 2026-11-13: the olive tint made the farm look dark)
+ texture.StudsPerTileU, texture.StudsPerTileV = 4, 4
+ texture.Transparency = .35
  texture.Parent = part
  return part
 end

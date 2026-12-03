@@ -41,21 +41,49 @@ function Gear.CanHitPlayer(p,other)
  local r=Raid.Carriers[other] or Raid.Pending[other]
  return r and P.Assigned[r.owner] and P.Inside(p,P.Assigned[r.owner]) and P.Inside(other,P.Assigned[r.owner]) or false
 end
-function Gear.Bat(p)
- local d=D.Profiles[p];if not d or d.activeSlot~=1 or not Actions.CanAct(p) or os.clock()<(Actions.State(p).switch or 0) then return false,'actionBlocked' end
+-- claims: the user ids of those the swinger's own screen had inside the reach at the press (ShovelConfig.Lag);
+-- nil from a bot, whose picture is the server's own.
+function Gear.Bat(p,claims)
+ -- (p may be a bot - BotService: its profile is among PlotService.Guests. A bot is hit as a player is, on the road:
+ -- knocked down, its grave on the ground for whoever picks it up; and it hits a player the same way.)
+ local d=D.Profiles[p] or P.Guests[p];if not d or d.activeSlot~=1 or not Actions.CanAct(p) or os.clock()<(Actions.State(p).switch or 0) then return false,'actionBlocked' end
  local now=os.clock();if now<(Gear.NextBat[p] or 0) then return false end
  local cfg=table.clone(Shovels[d.equippedShovel or ''] or Shovels[Shovels.Order[1]]);if Road.Carriers[p] then cfg.Damage*=Shovels.CarryDamage;cfg.Knockout*=Shovels.CarryKnockout;cfg.Distance*=Shovels.CarryDistance end;Gear.NextBat[p]=now+cfg.Cooldown;Road.CancelPickup(p);Road.Reveal(p)
  p:SetAttribute('RoadBatUntil',workspace:GetServerTimeNow()+Shovels.Swing);p:SetAttribute('RoadBatReadyAt',workspace:GetServerTimeNow()+cfg.Cooldown)
  local character=p.Character;local swingAt=workspace:GetServerTimeNow()
  p:SetAttribute('ShovelSwingAt',swingAt)
+ -- Those the swinger's screen had inside the reach at the press are weighed now, as the press comes in, and not
+ -- after the windup: is each no further off, by the server's picture, than the pace they run at explains
+ -- (ShovelConfig.Lag)? Whoever is, is held for the blow, which falls after the windup as it always did.
+ local K=Shovels.Lag;local held={};local r0=root(p)
+ if type(claims)=="table" and r0 then
+  local function pace(who,part)
+   local v=part.AssemblyLinearVelocity;local h=who.Character and who.Character:FindFirstChildOfClass("Humanoid")
+   return math.min(Vector3.new(v.X,0,v.Z).Magnitude,(h and h.WalkSpeed or 0)*K.Over)
+  end
+  local own=pace(p,r0)*K.Own
+  local function weigh(other)
+   local rr=root(other)
+   if rr and (rr.Position-r0.Position).Magnitude<=cfg.Range+K.Base+math.min(K.Max,pace(other,rr)*K.Seconds+own) then held[other]=true end
+  end
+  for i=1,math.min(#claims,K.Claims) do
+   local id=claims[i]
+   if type(id)=="number" and id==id and id%1==0 and math.abs(id)<2^53 then
+    local other=Players:GetPlayerByUserId(id)
+    if other then if other~=p then weigh(other) end
+    else for guest in pairs(Road.Guests) do if guest.UserId==id then weigh(guest);break end end end -- (a bot)
+   end
+  end
+ end
  task.delay(Shovels.Windup,function()
   local r=root(p);if not r or p.Character~=character or p:GetAttribute('ShovelSwingAt')~=swingAt or not Actions.CanAct(p) or d.activeSlot~=1 then return end
   local targets={}
   local blockers={}
   for part in W.Colliders do if part.Parent and part.CanCollide and part.CanQuery then table.insert(blockers,part) end end
   local ray=RaycastParams.new();ray.FilterType=Enum.RaycastFilterType.Include;ray.FilterDescendantsInstances=blockers
-  local function consider(who,pos,mutant)
-   if not ActionRules.InRadius(r.Position,pos,cfg.Range) then return end
+  -- (reach: endless for one held at the press - their distance was weighed then)
+  local function consider(who,pos,mutant,reach)
+   if not ActionRules.InRadius(r.Position,pos,reach or cfg.Range) then return end
    local hit=workspace:Raycast(r.Position,pos-r.Position,ray)
    if not hit then
     table.insert(targets,{who=who,mutant=mutant})
@@ -63,7 +91,15 @@ function Gear.Bat(p)
   end
   for _,other in Players:GetPlayers() do
    if Gear.CanHitPlayer(p,other) and Actions.CanAct(other) and os.clock()>=(Actions.State(other).immune or 0) then
-    local rr=root(other);if rr then consider(other,rr.Position,false) end
+    local rr=root(other);if rr then consider(other,rr.Position,false,held[other] and math.huge) end
+   end
+  end
+  -- the bots out on the road (a bot does not hit another bot)
+  if typeof(p)=="Instance" then
+   for other in pairs(Road.Guests) do
+    if Gear.CanHitPlayer(p,other) and Actions.CanAct(other) and os.clock()>=(Actions.State(other).immune or 0) then
+     local rr=root(other);if rr then consider(other,rr.Position,false,held[other] and math.huge) end
+    end
    end
   end
   local M=require(script.Parent.MutantService)
@@ -77,7 +113,7 @@ function Gear.Bat(p)
     M.Damage(target,cfg.Damage,p) -- bosses shrug off the knockout: no stun-locking an arena fight
    elseif entry.mutant then
     -- a monster is knocked out where it stands (only players are sent flying)
-    target.attack=nil;target.stunnedUntil=os.clock()+cfg.Knockout;target.model:SetAttribute('StunnedUntil',workspace:GetServerTimeNow()+cfg.Knockout);M.State(target,'Stunned');M.Damage(target,cfg.Damage,p)
+    target.attack=nil;target.stunnedUntil=os.clock()+cfg.Knockout;target.model:SetAttribute('StunnedUntil',workspace:GetServerTimeNow()+cfg.Knockout);M.State(target,'Stunned');M.Damage(target,math.floor(cfg.Damage*(1+require(script.Parent.PetService).GetBonuses(p).damagePct)+.5),p) -- (the zip shark: PetConfig)
     if target.road then target.provokedBy=p;target.provokedUntil=os.clock()+cfg.Knockout+C.Provoke.Seconds end -- it comes for whoever hit it
    else
     local rr=root(target)
@@ -86,6 +122,7 @@ function Gear.Bat(p)
      local farm=not Road.IsOnRoad(target);if farm then Raid.Return(target) else Road.Drop(target) end
      if not farm then Road.Punish(p) end -- shoving people on the road: slow lifting, and the monsters turn on you
      Road.CancelPickup(target);target:SetAttribute('RoadPickupInterruptedAt',workspace:GetServerTimeNow());Actions.Knockout(target,cfg.Knockout,direction,cfg.Distance)
+     if typeof(target)~="Instance" and Gear.OnGuestHit then Gear.OnGuestHit(target,p) end -- (a bot remembers who hit it)
     end
    end
   end
@@ -175,13 +212,14 @@ function Gear.Init()
  local action=Instance.new("RemoteEvent");action.Name="RoadAction";action.Parent=rem
  action.OnServerEvent:Connect(function(p,op,target,...)
   if select('#',...)~=0 or type(op)~="string" or (op~="bat" and op~="placeTrap" and op~="buyTrap" and op~="dropGrave" and op~="bossFight" and op~="finisher") then return end
-  if target~=nil and (op~="placeTrap" or typeof(target)~="Vector3") then return end
+  -- (a trap comes with the place for it, a swing with the list of those seen inside the reach - Gear.Bat)
+  if target~=nil and not (op=="placeTrap" and typeof(target)=="Vector3" or op=="bat" and type(target)=="table") then return end
   local now=os.clock();if now-(Gear.Requests[p] or -math.huge)<.2 then return end;Gear.Requests[p]=now
   if op=="placeTrap" then local d=D.Profiles[p];if not d or d.activeSlot~=4 then return end end
   local ok,reason
   if op=="bossFight" then ok=Road.Challenge(p);return end
   if op=="finisher" then ok=Road.Finish(p);return end -- the target over a staggered boss (2026-11-15)
-  if op=="dropGrave" then ok,reason=Gear.DropGrave(p) elseif op=="bat" then ok,reason=Gear.Bat(p) elseif op=="placeTrap" then ok,reason=Gear.Place(p,target) else ok,reason=Gear.Buy(p) end
+  if op=="dropGrave" then ok,reason=Gear.DropGrave(p) elseif op=="bat" then ok,reason=Gear.Bat(p,target) elseif op=="placeTrap" then ok,reason=Gear.Place(p,target) else ok,reason=Gear.Buy(p) end
   if not ok and type(reason)=="string" then notice(p,reason) end
  end)
  Players.PlayerRemoving:Connect(Gear.Forget)

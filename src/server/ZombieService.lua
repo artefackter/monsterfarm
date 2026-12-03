@@ -11,7 +11,7 @@ function Z.Slot(d,zone)
  for i=1,last do if not used[i] then return i end end
 end
 function Z.Find(d,id) for i,z in ipairs(d.zombies) do if z.id==id then return z,i end end end
-function Z.Bonus(d) local types={} for key in pairs(d.zombiedex) do types[string.split(key,":")[1]]=true end;local count=0;for _ in pairs(types) do count+=1 end;return 1+count*R.DexBonus end
+function Z.Bonus(d) local types={} for key in pairs(d.zombiedex) do types[string.split(key,":")[1]]=true end;local count=0;for _ in pairs(types) do count+=1 end;return (1+count*R.DexBonus)*require(S.StoreRules).Mult(d,"DoubleCoins") end -- (the x2 Zombucks pass: StoreConfig)
 function Z.Rate(z) return require(S.MergeRules).Rate(z) end
 function Z.Income(d,ignoreSuppression) local v=0;for _,z in ipairs(d.zombies) do if z.zone=="Field" and not z.carriedBy and not z.pendingTransfer and (ignoreSuppression or not Z.IsIncomeBlocked or not Z.IsIncomeBlocked(d,z)) then v+=Z.Rate(z) end end;return v*Z.Bonus(d)*(1+require(script.Parent.PetService).ForData(d).incomePct)*require(script.Parent.PetService).ForData(d).incomeMult*require(S.PrestigeRules).Mult(d) end
 -- family: the grave's (GraveService.Family, 2026-11-16) - the monster is that family's look of the rarity rolled; a
@@ -52,6 +52,12 @@ function Z.Model(z,cf,parent)
  else
   local body=Art.BuildZombie(m,pivot*CFrame.new(0,-Art.PivotHeight,0),z)
   local size=require(S.MergeRules).Size(z);m:ScaleTo(size);m:SetAttribute("VisualSize",size)
+  -- growth (ZombieConfig.Grow, 2026-11-23): its clock starts the first time it stands on a farm; the model is its
+  -- full size here, and every client draws it as big as its age says
+  if z.zone~="Hand" then
+   if type(z.born)~="number" then z.born=os.time() end
+   m:SetAttribute("GrowBorn",z.born);m:SetAttribute("GrowSeconds",C.Grow.Seconds[z.tier] or C.Grow.Seconds[1])
+  end
   if stars>1 then
    starBadge(body,stars,size)
    if stars>=C.Stars.Max then local e=Instance.new("ParticleEmitter");e.Rate=5;e.Lifetime=NumberRange.new(.7,1.3);e.Speed=NumberRange.new(.5,1.5);e.SpreadAngle=Vector2.new(180,180);e.Size=NumberSequence.new({NumberSequenceKeypoint.new(0,.55),NumberSequenceKeypoint.new(1,0)});e.LightEmission=.6;e.Color=ColorSequence.new(Pal.Accent);e.Parent=body end

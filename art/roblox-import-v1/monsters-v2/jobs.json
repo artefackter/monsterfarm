@@ -1,0 +1,233 @@
+[
+ {
+  "src": "C:\\Roblox\\MonsterFarm\\art\\blind-crawler-optimized-v1\\models\\BlindCrawler_Farmer_Idle.glb",
+  "dst": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\BlindCrawlerFarmer.glb",
+  "meta": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\BlindCrawlerFarmer.json",
+  "name": "BlindCrawlerFarmer"
+ },
+ {
+  "src": "C:\\Roblox\\MonsterFarm\\art\\blind-crawler-optimized-v1\\models\\BlindCrawler_Miner_Idle.glb",
+  "dst": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\BlindCrawlerMiner.glb",
+  "meta": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\BlindCrawlerMiner.json",
+  "name": "BlindCrawlerMiner"
+ },
+ {
+  "src": "C:\\Roblox\\MonsterFarm\\art\\blind-crawler-optimized-v1\\models\\BlindCrawler_Punk_Idle.glb",
+  "dst": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\BlindCrawlerPunk.glb",
+  "meta": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\BlindCrawlerPunk.json",
+  "name": "BlindCrawlerPunk"
+ },
+ {
+  "src": "C:\\Roblox\\MonsterFarm\\art\\blind-crawler-optimized-v1\\models\\BlindCrawler_Knight_Idle.glb",
+  "dst": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\BlindCrawlerKnight.glb",
+  "meta": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\BlindCrawlerKnight.json",
+  "name": "BlindCrawlerKnight"
+ },
+ {
+  "src": "C:\\Roblox\\MonsterFarm\\art\\blind-crawler-optimized-v1\\models\\BlindCrawler_Assassin_Idle.glb",
+  "dst": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\BlindCrawlerAssassin.glb",
+  "meta": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\BlindCrawlerAssassin.json",
+  "name": "BlindCrawlerAssassin"
+ },
+ {
+  "src": "C:\\Roblox\\MonsterFarm\\art\\blind-crawler-optimized-v1\\models\\BlindCrawler_King_Idle.glb",
+  "dst": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\BlindCrawlerKing.glb",
+  "meta": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\BlindCrawlerKing.json",
+  "name": "BlindCrawlerKing"
+ },
+ {
+  "src": "C:\\Roblox\\MonsterFarm\\art\\blind-crawler-optimized-v1\\models\\BlindCrawler_Aggressive.glb",
+  "dst": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\BlindCrawler_Aggressive.glb",
+  "meta": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\BlindCrawler_Aggressive.json",
+  "name": "BlindCrawler_Aggressive"
+ },
+ {
+  "src": "C:\\Roblox\\MonsterFarm\\art\\longfinger-optimized-v1\\models\\Longfinger_Farmer_Idle.glb",
+  "dst": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\LongfingerFarmer.glb",
+  "meta": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\LongfingerFarmer.json",
+  "name": "LongfingerFarmer"
+ },
+ {
+  "src": "C:\\Roblox\\MonsterFarm\\art\\longfinger-optimized-v1\\models\\Longfinger_Miner_Idle.glb",
+  "dst": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\LongfingerMiner.glb",
+  "meta": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\LongfingerMiner.json",
+  "name": "LongfingerMiner"
+ },
+ {
+  "src": "C:\\Roblox\\MonsterFarm\\art\\longfinger-optimized-v1\\models\\Longfinger_Punk_Idle.glb",
+  "dst": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\LongfingerPunk.glb",
+  "meta": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\LongfingerPunk.json",
+  "name": "LongfingerPunk"
+ },
+ {
+  "src": "C:\\Roblox\\MonsterFarm\\art\\longfinger-optimized-v1\\models\\Longfinger_Knight_Idle.glb",
+  "dst": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\LongfingerKnight.glb",
+  "meta": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\LongfingerKnight.json",
+  "name": "LongfingerKnight"
+ },
+ {
+  "src": "C:\\Roblox\\MonsterFarm\\art\\longfinger-optimized-v1\\models\\Longfinger_Assassin_Idle.glb",
+  "dst": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\LongfingerAssassin.glb",
+  "meta": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\LongfingerAssassin.json",
+  "name": "LongfingerAssassin"
+ },
+ {
+  "src": "C:\\Roblox\\MonsterFarm\\art\\longfinger-optimized-v1\\models\\Longfinger_King_Idle.glb",
+  "dst": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\LongfingerKing.glb",
+  "meta": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\LongfingerKing.json",
+  "name": "LongfingerKing"
+ },
+ {
+  "src": "C:\\Roblox\\MonsterFarm\\art\\longfinger-optimized-v1\\models\\Longfinger_Base_Aggressive.glb",
+  "dst": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\Longfinger_Aggressive.glb",
+  "meta": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\Longfinger_Aggressive.json",
+  "name": "Longfinger_Aggressive"
+ },
+ {
+  "src": "C:\\Roblox\\MonsterFarm\\art\\pale-watcher-optimized-v1\\models\\PaleWatcher_Farmer_Idle.glb",
+  "dst": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\PaleWatcherFarmer.glb",
+  "meta": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\PaleWatcherFarmer.json",
+  "name": "PaleWatcherFarmer"
+ },
+ {
+  "src": "C:\\Roblox\\MonsterFarm\\art\\pale-watcher-optimized-v1\\models\\PaleWatcher_Miner_Idle.glb",
+  "dst": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\PaleWatcherMiner.glb",
+  "meta": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\PaleWatcherMiner.json",
+  "name": "PaleWatcherMiner"
+ },
+ {
+  "src": "C:\\Roblox\\MonsterFarm\\art\\pale-watcher-optimized-v1\\models\\PaleWatcher_Punk_Idle.glb",
+  "dst": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\PaleWatcherPunk.glb",
+  "meta": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\PaleWatcherPunk.json",
+  "name": "PaleWatcherPunk"
+ },
+ {
+  "src": "C:\\Roblox\\MonsterFarm\\art\\pale-watcher-optimized-v1\\models\\PaleWatcher_Knight_Idle.glb",
+  "dst": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\PaleWatcherKnight.glb",
+  "meta": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\PaleWatcherKnight.json",
+  "name": "PaleWatcherKnight"
+ },
+ {
+  "src": "C:\\Roblox\\MonsterFarm\\art\\pale-watcher-optimized-v1\\models\\PaleWatcher_Assassin_Idle.glb",
+  "dst": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\PaleWatcherAssassin.glb",
+  "meta": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\PaleWatcherAssassin.json",
+  "name": "PaleWatcherAssassin"
+ },
+ {
+  "src": "C:\\Roblox\\MonsterFarm\\art\\pale-watcher-optimized-v1\\models\\PaleWatcher_King_Idle.glb",
+  "dst": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\PaleWatcherKing.glb",
+  "meta": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\PaleWatcherKing.json",
+  "name": "PaleWatcherKing"
+ },
+ {
+  "src": "C:\\Roblox\\MonsterFarm\\art\\pale-watcher-optimized-v1\\models\\PaleWatcher_Base_Aggressive.glb",
+  "dst": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\PaleWatcher_Aggressive.glb",
+  "meta": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\PaleWatcher_Aggressive.json",
+  "name": "PaleWatcher_Aggressive"
+ },
+ {
+  "src": "C:\\Roblox\\MonsterFarm\\art\\pale-grinner-optimized-v1\\models\\PaleGrinnerFarmer.glb",
+  "dst": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\PaleGrinnerFarmer.glb",
+  "meta": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\PaleGrinnerFarmer.json",
+  "name": "PaleGrinnerFarmer"
+ },
+ {
+  "src": "C:\\Roblox\\MonsterFarm\\art\\pale-grinner-optimized-v1\\models\\PaleGrinnerMiner.glb",
+  "dst": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\PaleGrinnerMiner.glb",
+  "meta": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\PaleGrinnerMiner.json",
+  "name": "PaleGrinnerMiner"
+ },
+ {
+  "src": "C:\\Roblox\\MonsterFarm\\art\\pale-grinner-optimized-v1\\models\\PaleGrinnerPunk.glb",
+  "dst": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\PaleGrinnerPunk.glb",
+  "meta": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\PaleGrinnerPunk.json",
+  "name": "PaleGrinnerPunk"
+ },
+ {
+  "src": "C:\\Roblox\\MonsterFarm\\art\\pale-grinner-optimized-v1\\models\\PaleGrinnerKnight.glb",
+  "dst": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\PaleGrinnerKnight.glb",
+  "meta": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\PaleGrinnerKnight.json",
+  "name": "PaleGrinnerKnight"
+ },
+ {
+  "src": "C:\\Roblox\\MonsterFarm\\art\\pale-grinner-optimized-v1\\models\\PaleGrinnerAssassin.glb",
+  "dst": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\PaleGrinnerAssassin.glb",
+  "meta": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\PaleGrinnerAssassin.json",
+  "name": "PaleGrinnerAssassin"
+ },
+ {
+  "src": "C:\\Roblox\\MonsterFarm\\art\\pale-grinner-optimized-v1\\models\\PaleGrinnerKing.glb",
+  "dst": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\PaleGrinnerKing.glb",
+  "meta": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\PaleGrinnerKing.json",
+  "name": "PaleGrinnerKing"
+ },
+ {
+  "src": "C:\\Roblox\\MonsterFarm\\art\\pale-grinner-optimized-v1\\models\\PaleGrinnerAggressive.glb",
+  "dst": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\PaleGrinner_Aggressive.glb",
+  "meta": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\PaleGrinner_Aggressive.json",
+  "name": "PaleGrinner_Aggressive"
+ },
+ {
+  "src": "C:\\Roblox\\MonsterFarm\\art\\floating-grin-optimized-v1\\models\\FloatingGrinFarmer.glb",
+  "dst": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\FloatingGrinFarmer.glb",
+  "meta": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\FloatingGrinFarmer.json",
+  "name": "FloatingGrinFarmer",
+  "remap": {
+   "Head": "Body"
+  }
+ },
+ {
+  "src": "C:\\Roblox\\MonsterFarm\\art\\floating-grin-optimized-v1\\models\\FloatingGrinMiner.glb",
+  "dst": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\FloatingGrinMiner.glb",
+  "meta": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\FloatingGrinMiner.json",
+  "name": "FloatingGrinMiner",
+  "remap": {
+   "Head": "Body"
+  }
+ },
+ {
+  "src": "C:\\Roblox\\MonsterFarm\\art\\floating-grin-optimized-v1\\models\\FloatingGrinPunk.glb",
+  "dst": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\FloatingGrinPunk.glb",
+  "meta": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\FloatingGrinPunk.json",
+  "name": "FloatingGrinPunk",
+  "remap": {
+   "Head": "Body"
+  }
+ },
+ {
+  "src": "C:\\Roblox\\MonsterFarm\\art\\floating-grin-optimized-v1\\models\\FloatingGrinKnight.glb",
+  "dst": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\FloatingGrinKnight.glb",
+  "meta": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\FloatingGrinKnight.json",
+  "name": "FloatingGrinKnight",
+  "remap": {
+   "Head": "Body"
+  }
+ },
+ {
+  "src": "C:\\Roblox\\MonsterFarm\\art\\floating-grin-optimized-v1\\models\\FloatingGrinAssassin.glb",
+  "dst": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\FloatingGrinAssassin.glb",
+  "meta": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\FloatingGrinAssassin.json",
+  "name": "FloatingGrinAssassin",
+  "remap": {
+   "Head": "Body"
+  }
+ },
+ {
+  "src": "C:\\Roblox\\MonsterFarm\\art\\floating-grin-optimized-v1\\models\\FloatingGrinKing.glb",
+  "dst": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\FloatingGrinKing.glb",
+  "meta": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\FloatingGrinKing.json",
+  "name": "FloatingGrinKing",
+  "remap": {
+   "Head": "Body"
+  }
+ },
+ {
+  "src": "C:\\Roblox\\MonsterFarm\\art\\floating-grin-optimized-v1\\models\\FloatingGrinAggressive.glb",
+  "dst": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\FloatingGrin_Aggressive.glb",
+  "meta": "C:\\Roblox\\MonsterFarm\\art\\roblox-import-v1\\monsters-v2\\FloatingGrin_Aggressive.json",
+  "name": "FloatingGrin_Aggressive",
+  "remap": {
+   "Head": "Body"
+  }
+ }
+]

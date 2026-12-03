@@ -1,0 +1,379 @@
+{
+ "BlindCrawlerAssassin": {
+  "before": 8294,
+  "after": 7807,
+  "ratio": 0.12,
+  "gentler": [
+   "Body 0.16",
+   "Body 0.22",
+   "Body 0.30",
+   "Body 0.40",
+   "Body 0.54",
+   "Body 0.73",
+   "Head 0.16",
+   "Head 0.22",
+   "Head 0.30",
+   "Head 0.40",
+   "Head 0.54",
+   "Head 0.73",
+   "Head 0.85"
+  ]
+ },
+ "BlindCrawlerFarmer": {
+  "before": 8382,
+  "after": 7419,
+  "ratio": 0.12,
+  "gentler": [
+   "Body 0.16",
+   "Body 0.22",
+   "Body 0.30",
+   "Body 0.40",
+   "Body 0.54",
+   "Body 0.73",
+   "Head 0.16",
+   "Head 0.22"
+  ]
+ },
+ "BlindCrawlerKing": {
+  "before": 8392,
+  "after": 7657,
+  "ratio": 0.12,
+  "gentler": [
+   "Body 0.16",
+   "Body 0.22",
+   "Body 0.30",
+   "Body 0.40",
+   "Body 0.54",
+   "Body 0.73",
+   "Head 0.16",
+   "Head 0.22",
+   "Head 0.30",
+   "Head 0.40",
+   "Head 0.54"
+  ]
+ },
+ "BlindCrawlerKnight": {
+  "before": 8909,
+  "after": 8124,
+  "ratio": 0.12,
+  "gentler": [
+   "Body 0.16",
+   "Body 0.22",
+   "Body 0.30",
+   "Body 0.40",
+   "Body 0.54",
+   "Body 0.73",
+   "Head 0.16",
+   "Head 0.22",
+   "Head 0.30",
+   "Head 0.40",
+   "Head 0.54"
+  ]
+ },
+ "BlindCrawlerMiner": {
+  "before": 8110,
+  "after": 7451,
+  "ratio": 0.12,
+  "gentler": [
+   "Body 0.16",
+   "Body 0.22",
+   "Body 0.30",
+   "Body 0.40",
+   "Body 0.54",
+   "Body 0.73",
+   "Head 0.16",
+   "Head 0.22",
+   "Head 0.30",
+   "Head 0.40"
+  ]
+ },
+ "BlindCrawlerPunk": {
+  "before": 10579,
+  "after": 7281,
+  "ratio": 0.12,
+  "gentler": [
+   "Body 0.16",
+   "Body 0.22",
+   "Head 0.16",
+   "Head 0.22",
+   "Head 0.30"
+  ]
+ },
+ "BlindCrawler_Aggressive": {
+  "before": 6534,
+  "after": 6534,
+  "ratio": 1.0,
+  "gentler": []
+ },
+ "FloatingGrinAssassin": {
+  "before": 6910,
+  "after": 3498,
+  "ratio": 0.507,
+  "gentler": []
+ },
+ "FloatingGrinFarmer": {
+  "before": 7236,
+  "after": 3733,
+  "ratio": 0.484,
+  "gentler": [
+   "ArmL 0.65",
+   "ArmR 0.65"
+  ]
+ },
+ "FloatingGrinKing": {
+  "before": 7864,
+  "after": 3715,
+  "ratio": 0.445,
+  "gentler": [
+   "ArmL 0.60",
+   "ArmR 0.60"
+  ]
+ },
+ "FloatingGrinKnight": {
+  "before": 6462,
+  "after": 3497,
+  "ratio": 0.542,
+  "gentler": []
+ },
+ "FloatingGrinMiner": {
+  "before": 6700,
+  "after": 3497,
+  "ratio": 0.522,
+  "gentler": []
+ },
+ "FloatingGrinPunk": {
+  "before": 7964,
+  "after": 3730,
+  "ratio": 0.439,
+  "gentler": [
+   "ArmL 0.59",
+   "ArmR 0.59"
+  ]
+ },
+ "FloatingGrin_Aggressive": {
+  "before": 5724,
+  "after": 3498,
+  "ratio": 0.611,
+  "gentler": []
+ },
+ "LongfingerAssassin": {
+  "before": 9424,
+  "after": 3494,
+  "ratio": 0.371,
+  "gentler": []
+ },
+ "LongfingerFarmer": {
+  "before": 9144,
+  "after": 3497,
+  "ratio": 0.383,
+  "gentler": []
+ },
+ "LongfingerKing": {
+  "before": 10192,
+  "after": 3495,
+  "ratio": 0.343,
+  "gentler": []
+ },
+ "LongfingerKnight": {
+  "before": 8508,
+  "after": 3494,
+  "ratio": 0.411,
+  "gentler": []
+ },
+ "LongfingerMiner": {
+  "before": 8850,
+  "after": 3493,
+  "ratio": 0.395,
+  "gentler": []
+ },
+ "LongfingerPunk": {
+  "before": 9049,
+  "after": 3497,
+  "ratio": 0.387,
+  "gentler": []
+ },
+ "Longfinger_Aggressive": {
+  "before": 7546,
+  "after": 3494,
+  "ratio": 0.464,
+  "gentler": []
+ },
+ "PaleGrinnerAssassin": {
+  "before": 13270,
+  "after": 3853,
+  "ratio": 0.264,
+  "gentler": [
+   "Body 0.36",
+   "LegL 0.36",
+   "LegL 0.48",
+   "LegL 0.65",
+   "LegR 0.36",
+   "LegR 0.48",
+   "LegR 0.65"
+  ]
+ },
+ "PaleGrinnerFarmer": {
+  "before": 13478,
+  "after": 4005,
+  "ratio": 0.26,
+  "gentler": [
+   "Body 0.35",
+   "Body 0.47",
+   "LegL 0.35",
+   "LegL 0.47",
+   "LegL 0.64",
+   "LegR 0.35",
+   "LegR 0.47",
+   "LegR 0.64"
+  ]
+ },
+ "PaleGrinnerKing": {
+  "before": 14094,
+  "after": 4555,
+  "ratio": 0.248,
+  "gentler": [
+   "Body 0.34",
+   "Body 0.45",
+   "Body 0.61",
+   "LegL 0.34",
+   "LegL 0.45",
+   "LegL 0.61",
+   "LegL 0.82",
+   "LegR 0.34",
+   "LegR 0.45",
+   "LegR 0.61",
+   "LegR 0.82"
+  ]
+ },
+ "PaleGrinnerKnight": {
+  "before": 13252,
+  "after": 4017,
+  "ratio": 0.264,
+  "gentler": [
+   "Body 0.36",
+   "Body 0.48",
+   "LegL 0.36",
+   "LegL 0.48",
+   "LegL 0.65",
+   "LegR 0.36",
+   "LegR 0.48",
+   "LegR 0.65"
+  ]
+ },
+ "PaleGrinnerMiner": {
+  "before": 13286,
+  "after": 4083,
+  "ratio": 0.263,
+  "gentler": [
+   "Body 0.36",
+   "Body 0.48",
+   "LegL 0.36",
+   "LegL 0.48",
+   "LegL 0.65",
+   "LegR 0.36",
+   "LegR 0.48",
+   "LegR 0.65"
+  ]
+ },
+ "PaleGrinnerPunk": {
+  "before": 14382,
+  "after": 3723,
+  "ratio": 0.243,
+  "gentler": [
+   "LegL 0.33",
+   "LegL 0.44",
+   "LegL 0.60",
+   "LegL 0.81",
+   "LegR 0.33",
+   "LegR 0.44",
+   "LegR 0.60",
+   "LegR 0.81"
+  ]
+ },
+ "PaleGrinner_Aggressive": {
+  "before": 12642,
+  "after": 4014,
+  "ratio": 0.277,
+  "gentler": [
+   "Body 0.37",
+   "Body 0.50",
+   "Body 0.68",
+   "LegL 0.37",
+   "LegL 0.50",
+   "LegL 0.68",
+   "LegR 0.37",
+   "LegR 0.50",
+   "LegR 0.68"
+  ]
+ },
+ "PaleWatcherAssassin": {
+  "before": 11404,
+  "after": 3976,
+  "ratio": 0.307,
+  "gentler": [
+   "ArmR 0.41",
+   "ArmR 0.56",
+   "Body 0.41",
+   "LegL 0.41",
+   "LegL 0.56",
+   "LegR 0.41"
+  ]
+ },
+ "PaleWatcherFarmer": {
+  "before": 11236,
+  "after": 3493,
+  "ratio": 0.311,
+  "gentler": []
+ },
+ "PaleWatcherKing": {
+  "before": 11962,
+  "after": 4182,
+  "ratio": 0.293,
+  "gentler": [
+   "ArmR 0.40",
+   "Body 0.40",
+   "Body 0.53",
+   "LegL 0.40",
+   "LegL 0.53",
+   "LegL 0.72",
+   "LegR 0.40"
+  ]
+ },
+ "PaleWatcherKnight": {
+  "before": 10854,
+  "after": 3746,
+  "ratio": 0.322,
+  "gentler": [
+   "ArmR 0.44",
+   "ArmR 0.59",
+   "LegL 0.44",
+   "LegR 0.44",
+   "LegR 0.59"
+  ]
+ },
+ "PaleWatcherMiner": {
+  "before": 11052,
+  "after": 3552,
+  "ratio": 0.317,
+  "gentler": [
+   "ArmR 0.43"
+  ]
+ },
+ "PaleWatcherPunk": {
+  "before": 11963,
+  "after": 3695,
+  "ratio": 0.293,
+  "gentler": [
+   "ArmR 0.39",
+   "ArmR 0.53",
+   "LegL 0.39",
+   "LegR 0.39"
+  ]
+ },
+ "PaleWatcher_Aggressive": {
+  "before": 10105,
+  "after": 3493,
+  "ratio": 0.346,
+  "gentler": []
+ }
+}

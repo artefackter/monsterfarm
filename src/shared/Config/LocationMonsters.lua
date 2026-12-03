@@ -16,7 +16,17 @@ local L = {
 		{ "Granny", "Grandfather", "SpiderMom", "Slendrina" }, -- Abandoned village (boss: Slendrina)
 		{ "AssimilatedAdventurer", "Dredge", "AdaptedViscera", "Parasite" }, -- Parasitown (boss: Patient Zero, a parasite)
 		{ "CaveDweller", "PrimitiveSummoner", "BuckshotDealer" }, -- Abandoned cave (boss: the Cave Dweller)
+		-- the six locations of 2026-11-18 (owner: "only the new families" there). Until 2026-11-23 the five families of
+		-- that day were shared between the six, so each was met in two or three; with the seven families of that day
+		-- every location has two of its own.
+		{ "PaleWatcher", "Shackler" }, -- SCP prison
+		{ "Longfinger", "Mannequin" }, -- Shopping mall
+		{ "PaleGrinner", "Doughboy" }, -- Pizzeria
+		{ "BlindCrawler", "Twinfang" }, -- Zoo
+		{ "FloatingGrin", "Riftling" }, -- Distorted reality
+		{ "Hollownaut", "Starmite" }, -- Dark space
 	},
+	Chief = 6, -- the Chief comes from the cave's last boss, as it did when the cave was the last location
 }
 
 local function member(set, id)
@@ -53,7 +63,7 @@ function L.Catalog(location)
 	for _, e in Collection.Catalog do
 		-- the Chief comes only from the last boss's main grave: it is listed with the factory
 		local chief = e.Id == Collection.BossType
-		if set and (chief and location == #L.Sets or not chief and member(set, e.Id)) then
+		if set and (chief and location == L.Chief or not chief and member(set, e.Id)) then
 			table.insert(list, e)
 		end
 	end

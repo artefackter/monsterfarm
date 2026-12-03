@@ -157,7 +157,9 @@ function Art.Bounds(assetName)
  assert(lo.Y<hi.Y,"Missing monster bounds: "..tostring(assetName));boundsCache[assetName]={lo,hi};return lo,hi
 end
 function Art.MonsterScale(assetName)
- local lo,hi=Art.Bounds(assetName);return require(script.Parent.Config.MonsterSize).MinimumHeight/(hi.Y-lo.Y),lo,hi
+ local lo,hi=Art.Bounds(assetName);local size=require(script.Parent.Config.MonsterSize);local height=size.MinimumHeight
+ for prefix,h in size.Heights do if assetName:sub(1,#prefix)==prefix then height=h end end
+ return height/(hi.Y-lo.Y),lo,hi
 end
 -- Graves without a model of their own (owner, 2026-11-14: Emo, Military and Ghost, between Golden and Lunar): a V3
 -- grave recoloured, with a few plain parts that say what it is — a pink star on a black stone, an army helmet and dog
@@ -247,6 +249,71 @@ local function trim(assetName, part)
 	return trimmed[key]
 end
 
+-- Trees are built of cubes (owner, 2026-11-28, with pictures of other games: "... how the decorations should look"):
+-- a square trunk and two blocks of leaves stand in for the modelled trunk and crown of every asset that is just a
+-- Trunk and a Canopy. Art.CubeTrees = false brings the models back. (The tint a caller gives the crown was made for
+-- the model's own painted greens: the blocks take one of three greens, the same for a tree wherever it is built.)
+Art.CubeTrees = true
+local LEAVES = { Color3.fromRGB(70, 190, 70), Color3.fromRGB(58, 168, 62), Color3.fromRGB(92, 206, 88) } -- (46BE46 is the imported map's leaf green)
+local function cubeTree(assetName, parent, cf, opts, trunk, crown)
+	local scale, out = opts.scale or 1, {}
+	local function block(name, size, at, color, cast)
+		local p = Instance.new("Part")
+		p.Name = (opts.prefix or "") .. name
+		p:SetAttribute("ArtAsset", assetName)
+		p.Anchored, p.Massless = true, true
+		p.CanCollide, p.CanTouch, p.CanQuery = opts.collide == true, false, opts.collide == true
+		p.CastShadow = cast
+		p.Material = Enum.Material.SmoothPlastic
+		p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+		p.Size = size * scale
+		p.CFrame = cf * CFrame.new(at * scale)
+		p.Color = color
+		p.Parent = parent
+		return p
+	end
+	local foot = crown.offset.Y - crown.size.Y * 0.35 -- where the leaves begin
+	local w = math.max(1.6, math.min(trunk.size.X, trunk.size.Z) * 0.3)
+	local cw, ch = math.min(crown.size.X, crown.size.Z) * 0.78, crown.size.Y
+	local pos = cf.Position
+	local green = LEAVES[math.floor(math.abs(pos.X) * 7 + math.abs(pos.Z) * 13) % #LEAVES + 1]
+	out.Trunk = block("Trunk", Vector3.new(w, foot, w), Vector3.new(0, foot / 2, 0), Color3.fromHex("8A5A36"), trunk.cast)
+	out.Canopy = block("Canopy", Vector3.new(cw, ch * 0.5, cw), Vector3.new(0, foot + ch * 0.25, 0), green, crown.cast)
+	out.CanopyTop = block("CanopyTop", Vector3.new(cw * 0.62, ch * 0.42, cw * 0.62), Vector3.new(cw * 0.1, foot + ch * 0.71, -cw * 0.08), green:Lerp(Color3.new(1, 1, 1), 0.1), crown.cast)
+	return out
+end
+
+-- Better than cubes of my own: the trees of the map the owner imported as the look he wants ("why repeat it? can
+-- we not simply use it?" - 2026-11-28). Its Tree and DeadTree models lie in ReplicatedStorage.StudKit (copied there
+-- from the import in Studio); one is cloned, sized to the height the old model had, stood on the same spot and its
+-- parts handed over like any asset's. Without the kit in the place the cubes above stand in (or the old model, for
+-- a dead tree).
+local function kitTree(kind, assetName, parent, cf, opts, height)
+	local kit = game:GetService("ReplicatedStorage"):FindFirstChild("StudKit")
+	local template = kit and kit:FindFirstChild(kind)
+	if not template then return nil end
+	local m = template:Clone()
+	local _, size = m:GetBoundingBox()
+	m:ScaleTo(height / math.max(size.Y, 0.1))
+	local box, sized = m:GetBoundingBox()
+	local foot = box.Position - Vector3.new(0, sized.Y / 2, 0)
+	m:PivotTo(cf * (CFrame.new(foot):Inverse() * m:GetPivot())) -- its foot on cf, turned as cf is
+	local out, n = {}, 0
+	for _, p in m:GetDescendants() do
+		if p:IsA("BasePart") then
+			n += 1
+			p:SetAttribute("ArtAsset", assetName)
+			p.Anchored, p.Massless = true, true
+			p.CanCollide, p.CanTouch, p.CanQuery = opts.collide == true, false, opts.collide == true
+			p.Name = (opts.prefix or "") .. (p.Name == "Part" and kind or p.Name)
+			out[kind .. n] = p
+		end
+	end
+	for _, p in out do p.Parent = parent end
+	m:Destroy()
+	return out
+end
+
 function Art.Spawn(assetName, parent, cf, opts)
 	opts = opts or {}
 	local look = DERIVED[assetName]
@@ -255,6 +322,21 @@ function Art.Spawn(assetName, parent, cf, opts)
 	end
 	local parts = Manifest[assetName]
 	assert(parts, "Unknown art asset: " .. tostring(assetName))
+	if Art.CubeTrees and not opts.skip then
+		local scale = opts.scale or 1
+		if #parts == 2 then
+			local trunk, crown
+			for _, meta in ipairs(parts) do
+				if meta.part == "Trunk" then trunk = meta elseif meta.part == "Canopy" then crown = meta end
+			end
+			if trunk and crown then
+				return kitTree("Tree", assetName, parent, cf, opts, (crown.offset.Y + crown.size.Y / 2) * scale) or cubeTree(assetName, parent, cf, opts, trunk, crown)
+			end
+		elseif #parts == 1 and (assetName:find("TwistedTree") or assetName:find("DeadTree")) then
+			local made = kitTree("DeadTree", assetName, parent, cf, opts, (parts[1].offset.Y + parts[1].size.Y / 2) * scale)
+			if made then return made end
+		end
+	end
 	local lib, scale, out = library(), opts.scale or 1, {}
 	for _, meta in ipairs(parts) do
 		if not (opts.skip and opts.skip[meta.part]) and not trim(assetName, meta.part) then

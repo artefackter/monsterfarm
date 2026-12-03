@@ -1,0 +1,69 @@
+{
+ "name": "MannequinFarmer",
+ "pose": "rest",
+ "groups": {
+  "Body": {
+   "tris": 208,
+   "textured": false
+  },
+  "Head": {
+   "tris": 660,
+   "textured": false
+  },
+  "ArmR": {
+   "tris": 532,
+   "textured": false
+  },
+  "LegR": {
+   "tris": 280,
+   "textured": false
+  },
+  "ArmL": {
+   "tris": 360,
+   "textured": false
+  },
+  "LegL": {
+   "tris": 280,
+   "textured": false
+  }
+ },
+ "pivots": {
+  "Head": [
+   0,
+   6.2,
+   0
+  ],
+  "ArmR": [
+   -0.92,
+   5.85,
+   -0.02
+  ],
+  "LegR": [
+   -0.34,
+   3.4,
+   -0.05
+  ],
+  "ArmL": [
+   0.92,
+   5.85,
+   -0.02
+  ],
+  "LegL": [
+   0.34,
+   3.4,
+   -0.05
+  ]
+ },
+ "bounds": [
+  [
+   -1.6430599689483643,
+   -0.01000000536441803,
+   -0.8700000047683716
+  ],
+  [
+   1.4521691799163818,
+   8.40000057220459,
+   1.0299999713897705
+  ]
+ ]
+}

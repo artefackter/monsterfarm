@@ -62,6 +62,13 @@ Run.RenderStepped:Connect(function(dt)
    if state=="broken" then goal=leaf.shut*CFrame.Angles(0,leaf.side*.25,0)*CFrame.new(0,.25,0)*CFrame.Angles(-math.pi/2+.08,0,0)
    elseif state=="open" then goal=leaf.shut*CFrame.Angles(0,leaf.side*math.pi/2,0)
    else goal=leaf.shut end
+   -- (2026-11-28, performance: every leaf of every gate was moved every frame, standing still; at rest it is put on
+   -- its place once and left alone)
+   if e.shake<=0 and (leaf.now.Position-goal.Position).Magnitude<.002 and (leaf.now.LookVector-goal.LookVector).Magnitude<.002 and (leaf.now.UpVector-goal.UpVector).Magnitude<.002 then
+    if leaf.rest~=goal then leaf.rest=goal;leaf.now=goal;leaf.model:PivotTo(goal) end
+    continue
+   end
+   leaf.rest=nil
    leaf.now=leaf.now:Lerp(goal,k)
    local jitter=e.shake>0 and state=="closed" and CFrame.Angles(0,leaf.side*math.sin(os.clock()*70)*.05,0) or CFrame.identity
    leaf.model:PivotTo(leaf.now*jitter)

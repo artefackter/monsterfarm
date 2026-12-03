@@ -1,0 +1,69 @@
+{
+ "name": "MannequinMiner",
+ "pose": "rest",
+ "groups": {
+  "Body": {
+   "tris": 208,
+   "textured": false
+  },
+  "Head": {
+   "tris": 692,
+   "textured": false
+  },
+  "ArmR": {
+   "tris": 452,
+   "textured": false
+  },
+  "LegR": {
+   "tris": 280,
+   "textured": false
+  },
+  "ArmL": {
+   "tris": 360,
+   "textured": false
+  },
+  "LegL": {
+   "tris": 280,
+   "textured": false
+  }
+ },
+ "pivots": {
+  "Head": [
+   0,
+   6.2,
+   0
+  ],
+  "ArmR": [
+   -0.92,
+   5.85,
+   -0.02
+  ],
+  "LegR": [
+   -0.34,
+   3.4,
+   -0.05
+  ],
+  "ArmL": [
+   0.92,
+   5.85,
+   -0.02
+  ],
+  "LegL": [
+   0.34,
+   3.4,
+   -0.05
+  ]
+ },
+ "bounds": [
+  [
+   -2.1521365642547607,
+   -0.01000000536441803,
+   -0.4899999797344208
+  ],
+  [
+   1.4521691799163818,
+   8.0600004196167,
+   0.8549999594688416
+  ]
+ ]
+}

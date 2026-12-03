@@ -1,6 +1,8 @@
 -- World layout. Gameplay still runs on the same invisible parts and coordinates as before;
 -- everything visible is decoration spawned from the art library.
-local P = { Assigned = {}, Plots = {}, Lights = {} }
+-- Guests: the profiles of owners that are not players (BotService) - they are not in DataService.Profiles, and
+-- P.Position reads where their things stand from here.
+local P = { Assigned = {}, Plots = {}, Lights = {}, Guests = {} }
 local S = game.ReplicatedStorage.Shared
 local CollectionService = game:GetService("CollectionService")
 local C = require(S.Config.ZoneConfig)
@@ -96,7 +98,11 @@ end
 local function buildBoundary(w)
  local road = require(S.Config.RoadConfig)
  local cfg = C.Boundary
- local radius = 170 * C.IslandScale - cfg.Inset
+ -- The wall runs round the island, Boundary.Inset inside its edge - open towards the ruins as wide as the road, and
+ -- across from it for the bridge to the Blood Moon arena. (Round again since 2026-11-27 - owner: "making the world
+ -- square was a mistake, let us bring the round centre back"; from 2026-11-23 it ran along the four sides of a
+ -- square island, longer along the road from 2026-11-24.)
+ local radius = C.Island.Radius - cfg.Inset
  local half = road.Width / 2 + cfg.Thickness / 2
  local dir = road.Dir.Unit
  local right = Vector3.new(-dir.Z, 0, dir.X)
@@ -113,59 +119,31 @@ local function buildBoundary(w)
   body.Transparency = 1
   body.CanTouch = false
   body.CastShadow = false
+  return body
  end
- -- Round the island the wall is friendly: lilac blocks laid like bricks, a purple coping and battlements on top, a
- -- green tuft here and there. Taller since 2026-11-13 (owner: "raise the wall round the world"); a darker stone was
- -- tried the same day and taken back (owner: "bring back the old wall, at the new height"). Gloomy after all since
- -- 2026-11-15 (owner: "the purple gate and walls no longer fit the game"): weathered dark stone, the ruins gate's.
- local stones = { Color3.fromHex("5B5760"), Color3.fromHex("524E57"), Color3.fromHex("635F68"), Color3.fromHex("4A4750") }
- -- Big stones since 2026-11-14 (performance: the wall was 3,500 parts): six courses of one block per segment (two
- -- halves on the shifted courses) instead of eleven courses of three; the same height.
- local COURSES = 6
- local course = 11 * 3.2 / COURSES
- local rng = Random.new(77)
- local function voxel(name, size, cf, color)
-  local q = P.Part(wall, name, size, cf, color)
-  q.Material = Enum.Material.SmoothPlastic
-  q.CanCollide, q.CanQuery, q.CanTouch = false, false, false
-  return q
- end
+ -- The wall's look. It was laid like bricks in four greys with a coping, battlements and green tufts on top (lilac
+ -- at first; dark stone since 2026-11-15, the ruins gate's; eight courses since 2026-11-23). Owner, 2026-11-24:
+ -- "make the wall one colour, without the teeth" - each stretch is now its own collider shown: one smooth block of
+ -- the old stone's middle grey, cfg.Height tall, flat on top. (Some 1,500 parts fewer.)
+ -- Earth-brown in the stud checker with grass along its top since the evening of 2026-11-28 (owner, with pictures:
+ -- "attached what colour I want the walls and the gate"; the checker is StudStyle's, by the part's name). That day it
+ -- had gone from the dark stone 5B5760 to sand E0C48A, of nine colours shown on the live island.
+ -- (965C34 is that map's wall; its texture and the slab along the top are its numbers too: StudStyle)
+ local STONE = Color3.fromHex("965C34")
  local function segment(a, b, visible)
   local length = (b - a).Magnitude
   local cf = CFrame.lookAt((a + b) / 2, b)
-  collider(a, b, cf, length)
+  local body = collider(a, b, cf, length)
   if not visible then
    return -- along the road the road's own walls are what you see; a second face there flickers
   end
-  local count = math.max(1, math.round(length / 12))
-  local block = length / count
-  for row = 0, COURSES - 1 do
-   local shift = row % 2 == 1 and block / 2 or 0
-   for k = 0, count - 1 do
-    local from = -length / 2 + k * block + shift
-    local size = block - 0.18
-    if row % 2 == 1 and k == count - 1 then
-     size = block / 2 - 0.18 -- the shifted course ends in a half block
-    end
-    local z = from + size / 2 + 0.09
-    voxel("WallBlock", Vector3.new(cfg.Thickness + rng:NextNumber(-0.15, 0.15), course - 0.12, size), cf * CFrame.new(0, bottom + 2.6 + row * course + course / 2, z), stones[rng:NextInteger(1, #stones)])
-    if row % 2 == 1 and k == 0 then
-     voxel("WallBlock", Vector3.new(cfg.Thickness, course - 0.12, block / 2 - 0.18), cf * CFrame.new(0, bottom + 2.6 + row * course + course / 2, -length / 2 + block / 4), stones[rng:NextInteger(1, #stones)])
-    end
-   end
-  end
-  local top = bottom + 2.6 + COURSES * course
-  voxel("WallCoping", Vector3.new(cfg.Thickness + 0.8, 0.7, length + 0.2), cf * CFrame.new(0, top + 0.35, 0), Color3.fromHex("3A3640"))
-  local merlons = math.max(2, math.round(length / 4.4)) -- battlements keep their old rhythm
-  local merlon = length / merlons
-  for k = 0, merlons - 1, 2 do
-   local z = -length / 2 + (k + 0.5) * merlon
-   voxel("WallMerlon", Vector3.new(cfg.Thickness + 0.4, 2, merlon * 0.8), cf * CFrame.new(0, top + 1.7, z), Color3.fromHex("45414B"))
-   if rng:NextNumber() < 0.25 then
-    local tuft = voxel("WallTuft", Vector3.new(1.4, 1.4, 1.4), cf * CFrame.new(rng:NextNumber(-0.6, 0.6), top + 3, z), Color3.fromHex("4F6B3A"))
-    tuft.Shape = Enum.PartType.Ball
-   end
-  end
+  body.Transparency = 0
+  body.Color = STONE
+  body.Material = Enum.Material.SmoothPlastic
+  body.CastShadow = true
+  local top = P.Part(wall, "BoundaryTop", Vector3.new(cfg.Thickness, 4, length + .4), cf * CFrame.new(0, bottom + cfg.Height + 2, 0), require(S.GardenEnvironment).Green)
+  top.Material = Enum.Material.SmoothPlastic
+  top.CanCollide, top.CanTouch, top.CanQuery, top.CastShadow = false, false, false, false
  end
  local function point(angle)
   return (dir * math.cos(angle) + right * math.sin(angle)) * radius
@@ -199,14 +177,15 @@ local function buildBoundary(w)
  local join = math.sqrt(radius * radius - half * half)
  local finish = road.Rim + road.Length + cfg.Thickness / 2
  for _, side in ipairs({-1, 1}) do
-  -- Visible up to the road's first buildings, so there is no gap; past them the road's own walls show
+  -- Visible from the round wall up to the road's first buildings, so there is no gap; past them the road's own
+  -- walls show
   segment(dir * join + right * half * side, dir * road.Rim + right * half * side, true)
   -- Along the road: colliders in pieces. One 3900-stud part was clipped by Roblox to 2048 and, lying across the
   -- middle locations, shut the boss pockets there (owner, 2026-11-13: "you can't get to Patient Zero"); now each
   -- piece stays short, and there is a gap at every pocket on this side.
   local Pr = require(S.Config.RoadProgression)
   local cuts = {}
-  for _, d in Pr.Districts do
+  for _, d in Pr.Arenas do -- (three arenas a location since 2026-11-17)
    if d.PocketSide == side then table.insert(cuts, { d.DoorS - Pr.DoorWidth / 2, d.DoorS + Pr.DoorWidth / 2 }) end
   end
   table.sort(cuts, function(a, b) return a[1] < b[1] end)
@@ -251,7 +230,7 @@ local function buildBloodArena(w)
  local function at(x, y, z) return facing * CFrame.new(x, y, z) end
  -- The floors you walk on (solid, so navigation and grave drops find them). The bridge sits a little above the
  -- island's lawn surface: level with it, the two flickered against each other.
- local wallR = 170 * C.IslandScale - C.Boundary.Inset
+ local wallR = C.Island.Radius - C.Boundary.Inset
  local from, to = wallR - 6, center.Magnitude - R + 4
  local bridge = P.Part(m, "BloodBridge", Vector3.new(gap * 2 + 4, 4, to - from), CFrame.lookAt(-dir * (from + to) / 2 + Vector3.new(0, ISLAND_TOP - 1.92, 0), -dir * to + Vector3.new(0, ISLAND_TOP - 1.92, 0)), Color3.fromHex("4A3F52"))
  bridge.Material = Enum.Material.Cobblestone
@@ -322,12 +301,16 @@ local function buildBloodArena(w)
  local archCF = CFrame.lookAt(archAt + Vector3.new(0, ISLAND_TOP, 0), archAt + dir + Vector3.new(0, ISLAND_TOP, 0)) -- -Z faces the island
  local stone, red = Color3.fromHex("4B3A55"), Color3.fromHex("8E1F35")
  for _, e in ipairs({ -1, 1 }) do
-  deco("ArchTower", Vector3.new(8, 40, 8), archCF * CFrame.new(e * (gap + 6.3), 20, 0), stone, Enum.Material.Slate)
-  deco("ArchTowerCap", Vector3.new(9.6, 1.6, 9.6), archCF * CFrame.new(e * (gap + 6.3), 40.8, 0), red)
-  deco("ArchBanner", Vector3.new(5, 14, 0.3), archCF * CFrame.new(e * (gap + 6.3), 24, -4.2), red)
+  -- (as high as the wall beside it, which grew on 2026-11-23: the towers stood 40 and the beam at 34)
+  local rise = C.Boundary.Height
+  deco("ArchTower", Vector3.new(8, rise, 8), archCF * CFrame.new(e * (gap + 6.3), rise / 2, 0), stone, Enum.Material.Slate)
+  deco("ArchTowerCap", Vector3.new(9.6, 1.6, 9.6), archCF * CFrame.new(e * (gap + 6.3), rise + .8, 0), red)
+  -- (below the beam: at rise - 16 they hung over the two ends of the arena's name on it)
+  deco("ArchBanner", Vector3.new(5, 14, 0.3), archCF * CFrame.new(e * (gap + 6.3), rise - 22, -4.2), red)
  end
- deco("ArchBeam", Vector3.new(gap * 2 + 20.6, 6, 8), archCF * CFrame.new(0, 34, 0), stone, Enum.Material.Slate)
- local label = signText(m, archCF * CFrame.new(0, 34, -4.06), Vector3.new(gap * 2 + 16, 4.4, 0.1), "bloodArenaSign", Color3.fromHex("FFD2D8"))
+ local beam = C.Boundary.Height - 10
+ deco("ArchBeam", Vector3.new(gap * 2 + 20.6, 6, 8), archCF * CFrame.new(0, beam, 0), stone, Enum.Material.Slate)
+ local label = signText(m, archCF * CFrame.new(0, beam, -4.06), Vector3.new(gap * 2 + 16, 4.4, 0.1), "bloodArenaSign", Color3.fromHex("FFD2D8"))
  label.Parent.PixelsPerStud = 16
  local stroke = Instance.new("UIStroke")
  stroke.Color, stroke.Thickness = Color3.fromHex("3A0010"), 3
@@ -354,9 +337,17 @@ local function studLayer(parent, name, size, cf)
 	return q
 end
 
--- The reference hub uses a low stone promenade around an open lawn.
+-- The plaza: a low stone promenade round an open lawn with the slime fountain, a kerb of stones, festival poles with
+-- garlands of bulbs and flags all round. (As it was until 2026-11-23, when it became a square of lilac paving with
+-- the island; back with the round island on 2026-11-27 - owner: "let us bring the round centre back".)
 -- Garden V4 tiles share the original promenade footprint and collider.
 local function decoratePlaza(w)
+	-- Rebuilt on 2026-11-28 after the owner's picture of a block-built plaza ("redo the centre fully after the
+	-- reference"): peach paving under the stud checker with a purple ten-sided ring, a statue in the middle where the
+	-- slime fountain was (a golden monster climbing out by its gravestone), and round the edge a low wooden fence -
+	-- purple-capped posts, lanterns, bunting - open wherever a path arrives. All of it plain blocks. (Before: a stone
+	-- promenade of modelled tiles round a lawn, a kerb of stones, tall festival poles with garlands, the fountain.)
+	-- The stalls and boards are InterfaceService's and stand where they stood.
 	local folder=Instance.new('Model');folder.Name='PlazaDecor';folder.Parent=w
 	local function deco(name,size,cf,color,shape,material)
 		local q=P.Part(folder,name,size,cf,Color3.fromHex(color),shape)
@@ -367,51 +358,56 @@ local function decoratePlaza(w)
 	local function disc(name,radius,height,y,color)
 		return deco(name,Vector3.new(height,radius*2,radius*2),CFrame.new(0,y,0)*CFrame.Angles(0,0,math.pi/2),color,Enum.PartType.Cylinder)
 	end
-	disc('StoneBed',41,.65,PLAZA_TOP-.38,'8C7A66')
-	Garden.Promenade(Art,folder,PLAZA_TOP)
-	-- A flat shared collider lies beneath the lawn and paving; no raised lip to catch feet.
-	Garden.ApplyGrass(disc('HubLawn',24.4,.15,PLAZA_TOP+.075,'91A62E'))
-	for i=0,71 do
-		local a=(i+.5)*math.pi*2/72
-		local at=CFrame.new(math.sin(a)*40.8,PLAZA_TOP-.02,math.cos(a)*40.8)*CFrame.Angles(0,a,0)
-		deco('StoneKerb',Vector3.new(3.48,.75,1.35),at,i%3==0 and 'A39684' or '8F8273')
+	-- The paving, the fence and the lanterns are the owner's models since the night of 2026-11-28 (art/center-review-v2,
+	-- in ArtModels: PlazaPaving - 52 studs to its edge, FenceBunting - a stretch 9.3 long, LanternPost): the paving
+	-- scaled to the plaza, a lantern post either side of each path's mouth, fence stretches between. Blocks laid here
+	-- (a peach disc, a purple ring, posts and rails) stood in for them for an afternoon.
+	local PZ=C.Plaza.Radius
+	local k=PZ/52
+	for _,q in Art.Spawn('PlazaPaving',folder,CFrame.new(0,PLAZA_TOP-.63*k+.02,0),{scale=Vector3.new(k,k,k)}) do q.CastShadow=false end
+	local RoadC=require(S.Config.RoadConfig);local dir=RoadC.Dir.Unit;local right=Vector3.new(-dir.Z,0,dir.X)
+	local FENCE=PZ-1.6
+	local function mouth(width) return math.deg(math.asin((width/2+2.8)/FENCE)) end -- (half a path's opening, in degrees)
+	local gaps={{0,mouth(18)},{180,mouth(18)}}
+	for _,degrees in C.Farms.Angles do table.insert(gaps,{degrees%360,mouth(12)}) end
+	table.sort(gaps,function(x,y) return x[1]<y[1] end)
+	local function onRing(degrees)
+		local a=math.rad(degrees);return (dir*math.cos(a)+right*math.sin(a))*FENCE+Vector3.new(0,PLAZA_TOP,0)
 	end
-	local colors={'8E2F3A','A8843A','3F6B5A','5A4A7A','7A4A2A','2F4A5E'} -- muted since 2026-11-13 (the farm read as "too childish")
-	local tops={}
-	-- Offset the poles from the farm paths; cords stay above jumping players.
-	for i=0,13 do
-		local a=(i+.5)*math.pi*2/14
-		local base=Vector3.new(math.sin(a)*40.1,PLAZA_TOP,math.cos(a)*40.1)
-		deco('FestivalPole',Vector3.new(.55,8.5,.55),CFrame.new(base+Vector3.new(0,4.25,0)),'4A3A30')
-		deco('PoleFoot',Vector3.new(.35,1.5,1.5),CFrame.new(base+Vector3.new(0,.15,0))*CFrame.Angles(0,0,math.pi/2),'3A2E26',Enum.PartType.Cylinder)
-		-- no lantern on top since 2026-11-15 (owner: fewer lights in the central area); the garland bulbs still glow
-		table.insert(tops,base+Vector3.new(0,8.5,0))
-	end
-	for i,a in tops do
-		local b=tops[i%#tops+1];local previous=a
-		for j=1,8 do
-			local t=j/8;local point=a:Lerp(b,t)-Vector3.new(0,math.sin(t*math.pi)*.85,0)
-			deco('GarlandCord',Vector3.new(.07,.07,(point-previous).Magnitude),CFrame.lookAt((point+previous)/2,point),'4A4038')
-			local mid=(previous+point)/2
-			if j%2==0 then
-				require(S.WorldArt).NightGlow(deco('GarlandBulb',Vector3.new(.34,.48,.34),CFrame.new(mid-Vector3.new(0,.25,0)),'FFF09B',Enum.PartType.Ball,Enum.Material.Neon))
-			else
-				local flag=deco('FestivalFlag',Vector3.new(.85,.95,.06),CFrame.lookAt(mid,mid+(b-a):Cross(Vector3.yAxis).Unit)*CFrame.new(0,-.48,0),colors[(i+j)%#colors+1])
-				CollectionService:AddTag(flag,'ArtSway')
-			end
-			previous=point
+	local function facing(point) return CFrame.lookAt(point,Vector3.new(0,point.Y,0)) end
+	for i,gap in ipairs(gaps) do
+		local nextGap=gaps[i%#gaps+1]
+		local from,to=gap[1]+gap[2],nextGap[1]-nextGap[2]
+		if to<from then to+=360 end
+		Art.Spawn('LanternPost',folder,facing(onRing(from)),{})
+		Art.Spawn('LanternPost',folder,facing(onRing(to)),{})
+		-- between the two posts: stretches of fence, each drawn out a little to close the row
+		local inner=math.deg(1.2/FENCE)
+		local a0,a1=from+inner,to-inner
+		local count=math.max(1,math.round(math.rad(a1-a0)*FENCE/9.3))
+		for n=0,count-1 do
+			local d0,d1=a0+(a1-a0)*n/count,a0+(a1-a0)*(n+1)/count
+			local p0,p1=onRing(d0),onRing(d1)
+			Art.Spawn('FenceBunting',folder,facing((p0+p1)/2),{scale=Vector3.new((p1-p0).Magnitude/9.32,1,1)})
 		end
 	end
-	-- Sparse flowers on the inner verge preserve the open middle and every approach.
-	for _,degrees in {60,82,102,120,240,258,278,300} do
-		local a=math.rad(degrees);Art.Spawn('W_Flowers',folder,CFrame.new(math.sin(a)*24.8,PLAZA_TOP,math.cos(a)*24.8),{scale=.45})
-	end
-	local ring=deco('FountainRing',Vector3.one,CFrame.new(0,PLAZA_TOP+.22,0),'79FF86');ring.Transparency=1
-	ring:SetAttribute('DisplayRing',true);ring:SetAttribute('Radius',9.4)
-	local spout=deco('FountainSpout',Vector3.one,CFrame.new(0,PLAZA_TOP+8.2,0),'8EFF75');spout.Transparency=1
-	local jet=Instance.new('ParticleEmitter');jet.Name='SlimeMist';jet.Color=ColorSequence.new(Color3.fromHex('BEFF97'),Color3.fromHex('63E86B'));jet.LightEmission=.3
-	jet.Size=NumberSequence.new(.18,.04);jet.Lifetime=NumberRange.new(.65,1);jet.Rate=12;jet.Speed=NumberRange.new(2,3);jet.SpreadAngle=Vector2.new(25,25);jet.Acceleration=Vector3.new(0,-8,0);jet.Parent=spout
+	-- The middle is the top player's statue (LeaderboardService builds it on SocialConfig.Statue.At): only a low
+	-- stone step round its plinth is laid here. (A golden antlered monster by a gravestone stood here for a few hours
+	-- of 2026-11-28 - owner: "in the centre, in place of the deer, the top player now stands".)
+	disc('StatueStep',8.4,.5,PLAZA_TOP+.25,'6C6C78')
 end
+
+-- Where farm i stands and where its gate looks (ZoneConfig.Farms): on a ring round the plaza, Farms.Radius from the
+-- island's middle at Farms.Angles[i] degrees from the road's line, its gate looking at the middle. (Three either side
+-- of an avenue while the island was a square, 2026-11-23 to 2026-11-27.) Returns the farm's frame (-Z to its gate)
+-- and its middle.
+local function farmFrame(i)
+	local f=C.Farms;local a=math.rad(f.Angles[i])
+	local dir=require(S.Config.RoadConfig).Dir.Unit;local right=Vector3.new(-dir.Z,0,dir.X)
+	local pos=(dir*math.cos(a)+right*math.sin(a))*f.Radius
+	return CFrame.lookAt(pos,Vector3.zero),pos
+end
+P.FarmFrame=farmFrame
 
 local function buildWorld(w)
 	-- Sea, island, plaza
@@ -422,65 +418,62 @@ local function buildWorld(w)
 			sea.CanCollide, sea.CanQuery, sea.CanTouch, sea.CastShadow = false, false, false, false
 		end
 	end
-	local grow = C.IslandScale
+	-- The island: the round island's mesh with its foam, a flat collider under the grass, the grass on top. (Round
+	-- again since 2026-11-27; a square block of earth from 2026-11-23.) The mesh is 170 studs to its edge.
+	local R = C.Island.Radius
+	local grow = R / 170
 	Art.Spawn("W_Foam", w, CFrame.new(0, SEA_LEVEL + 0.05, 0), { scale = Vector3.new(grow, 1, grow) })
 	Art.Spawn("W_Island", w, CFrame.new(0, ISLAND_TOP, 0), { scale = Vector3.new(grow, 1, grow) })
-	solidDisc(w, "Island", 170 * grow, 4, CFrame.new(0, ISLAND_TOP - 2, 0))
-	Garden.Lawn(w,170*grow-2,ISLAND_TOP+.015)
+	solidDisc(w, "Island", R, 4, CFrame.new(0, ISLAND_TOP - 2, 0))
+	Garden.Lawn(w, R - 2, ISLAND_TOP + .015)
 	decoratePlaza(w)
-	solidDisc(w, "Plaza", 41, 2, CFrame.new(0, PLAZA_TOP - 1, 0))
+	local PZ = C.Plaza.Radius
+	solidDisc(w, "Plaza", PZ, 2, CFrame.new(0, PLAZA_TOP - 1, 0))
 	buildBoundary(w)
 	buildBloodArena(w)
 
-
-
-
-	-- Slime fountain
-	Art.Spawn("W_Fountain", w, CFrame.new(0, PLAZA_TOP+.15, 0))
-	solidDisc(w, "FountainBase", 7.4, 2.4, CFrame.new(0, PLAZA_TOP + 1.2, 0))
-
+	-- (the slime fountain stood in the middle till 2026-11-28; the top player's statue has its own solid plinth)
 
 	-- Scenery between the farms, placed from a fixed seed so every server looks the same
 	local rng = Random.new(1729)
 	local RoadC = require(S.Config.RoadConfig)
+	local L = R - C.Boundary.Inset
+	local farms = C.Farms
+	local roadDir = RoadC.Dir.Unit
+	local roadRight = Vector3.new(-roadDir.Z, 0, roadDir.X)
 	local function insidePlot(pos)
-		-- the road to the ruins runs between two farms
-		local roadDir = RoadC.Dir.Unit
+		if pos.Magnitude < PZ + 8 then
+			return true -- the plaza
+		end
 		local roadAlong = pos:Dot(roadDir)
 		local lateral = (pos - roadDir * roadAlong).Magnitude
-		if roadAlong > 20 and lateral < 14 then
-			return true -- the walkway from the plaza to the gate
+		if lateral < 13 then
+			return true -- the walkways from the plaza to the ruins gate and, the other way, to the Blood Moon arena's bridge
 		end
-		if roadAlong > RoadC.Rim - 40 and lateral < RoadC.Width / 2 + 8 then
+		if roadAlong > L - 44 and lateral < RoadC.Width / 2 + 8 then
 			return true -- the clearing in front of the gate
 		end
-		local bloodAlong = -roadAlong -- the way to the Blood Moon arena, across from the road
-		if bloodAlong > 150 and (pos + roadDir * bloodAlong).Magnitude < 24 then
-			return true
-		end
-		for i = 1, 6 do
-			local a = math.rad(C.PlotAngles[i])
-			local c = Vector3.new(math.sin(a) * C.PlotRadius, 0, math.cos(a) * C.PlotRadius)
-			local v = CFrame.lookAt(c, Vector3.zero):PointToObjectSpace(pos)
-			-- the farm and the cemetery sticking out over its back corner (2026-11-15)
-			local cb = require(S.Config.PlacementConfig).Cemetery
-			if math.abs(v.X) < C.FarmHalf + 3 and math.abs(v.Z) < C.FarmHalf + 3 or Vector2.new(v.X - cb.X, v.Z - cb.Z).Magnitude < cb.Radius + 5 then
-				return true
+		for i = 1, #farms.Angles do
+			local base, c = farmFrame(i)
+			local v = base:PointToObjectSpace(pos)
+			if math.abs(v.X) < C.FarmHalf + 4 and math.abs(v.Z) < C.FarmHalf + 4 then
+				return true -- a farm
 			end
-			-- keep the walkway from the plaza to each gate clear
+			-- keep the walkway from the plaza to its gate clear
 			local toGate = c.Unit
 			local along = pos:Dot(toGate)
-			if along > 30 and along < C.PlotRadius - 20 and (pos - toGate * along).Magnitude < 9 then
+			if along > 0 and along < farms.Radius and (pos - toGate * along).Magnitude < 9 then
 				return true
 			end
 		end
 		return false
 	end
+	-- (spread evenly over the ring's area: by the square root, or most would stand round the plaza)
 	local function scatter(name, count, minR, maxR, minScale, maxScale, tint)
 		local placed, tries = 0, 0
 		while placed < count and tries < count * 40 do
 			tries += 1
-			local a, r = rng:NextNumber(0, math.pi * 2), rng:NextNumber(minR, maxR)
+			local a, r = rng:NextNumber(0, math.pi * 2), math.sqrt(rng:NextNumber(minR * minR, maxR * maxR))
 			local pos = Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
 			if not insidePlot(pos) then
 				local scale = rng:NextNumber(minScale, maxScale)
@@ -489,24 +482,22 @@ local function buildWorld(w)
 			end
 		end
 	end
-	local edge = 170 * grow - C.Boundary.Inset - 12
+	local edge = L - 12
 	-- Gloomier since 2026-11-13 (owner: the island looked "too childish" next to the ruins): darker greens, dead
 	-- trees among the live ones. Thinned on 2026-11-14 (owner: too much detail, phones run hot): about half the trees
 	-- and bushes, no mushrooms, rocks, pumpkins or fallen leaves.
-	scatter("W_TreeA", 11, 60, edge, 0.85, 1.25, Color3.fromRGB(120, 138, 112))
-	scatter("W_TreeB", 6, 60, edge, 0.85, 1.2, Color3.fromRGB(120, 132, 112))
+	scatter("W_TreeA", 12, 60, edge, 0.85, 1.25, Color3.fromRGB(120, 138, 112))
+	scatter("W_TreeB", 7, 60, edge, 0.85, 1.2, Color3.fromRGB(120, 132, 112))
 	scatter("MR_TwistedTree", 6, 60, edge, 0.55, 0.85)
 	task.wait()
-	scatter("W_Bush", 14, 50, edge, 0.8, 1.3, Color3.fromRGB(125, 135, 110))
+	-- (no small bushes or tufts since 2026-11-27 - owner: "take the mini bushes out of the centre too")
 	scatter("W_Flowers", 6, 46, edge, 1.3, 2)
-	scatter("W_Tuft", 24, 44, edge, 1, 1.8)
-	-- Friendly spooky trees: placed by hand so their faces look toward the plaza.
-	for i = 1, 6 do
-		local a = (i - 0.5) * math.pi / 3
-		for _, r in ipairs(i == 1 and {} or { 118 }) do -- the first gap is the road's; the inner ring went on 2026-11-14
-			local pos = Vector3.new(math.sin(a) * r, ISLAND_TOP - 0.05, math.cos(a) * r)
-			if not insidePlot(Vector3.new(pos.X,0,pos.Z)) then Art.Spawn("W_TreeC", w, CFrame.lookAt(pos, Vector3.new(0, pos.Y, 0)), { scale = 1.25 }) end
-		end
+	-- Friendly spooky trees: placed by hand in the gaps between the farms, a little in front of their gates, their
+	-- faces to the plaza (none in the road's gap or the bridge's).
+	for _, degrees in { 60, 120, -60, -120 } do
+		local a = math.rad(degrees)
+		local pos = (roadDir * math.cos(a) + roadRight * math.sin(a)) * (farms.Radius - C.FarmHalf - 30) + Vector3.new(0, ISLAND_TOP - 0.05, 0)
+		Art.Spawn("W_TreeC", w, CFrame.lookAt(pos, Vector3.new(0, pos.Y, 0)), { scale = 1.25 })
 	end
 
 	-- Clouds, drifted slowly by the client
@@ -517,35 +508,47 @@ local function buildWorld(w)
 		CollectionService:AddTag(parts.Main, "ArtCloud")
 	end
 
-	-- The walkway from the plaza to the ruins gate in the island wall, and stepping stones from the plaza to every farm.
-	-- No lanterns along them since 2026-11-15 (owner: fewer lights in the central area; phones run hot).
-	do
-		local dir = RoadC.Dir.Unit
-		local start = dir * 41 + Vector3.new(0, ISLAND_TOP, 0)
-		for k = 0, math.ceil((RoadC.Rim - 41) / 22.5) - 1 do
-			Art.Spawn("W_Path", w, CFrame.lookAt(start + dir * (k * 22.5), start + dir * (k * 22.5) - dir))
+	-- The paths (owner, 2026-11-28: "take away the tiles that lead towards the ruins and the players' farms -
+	-- delete them altogether", and "all the roads inside the centre, to the players' farms and so on, are to be the
+	-- one that lies in the ruins' first location"): that road's own earth path - its colour, its darker edges - from
+	-- the plaza to the ruins gate, to the Blood Moon arena's bridge and to every farm's gate. (Pale modelled tiles
+	-- ran to the gate and the bridge before; the ones to the farms had gone on 2026-11-27.) A third of a stud tall
+	-- and solid: thinner, the lawn's texture shows through it from afar.
+	local PATH = Color3.fromHex(require(S.Config.WorldConfig).Districts[1].Path)
+	local PATH_EDGE = PATH:Lerp(Color3.new(0, 0, 0), 0.18)
+	local function walk(from, to, width)
+		local v = to - from
+		local n = math.max(1, math.ceil(v.Magnitude / 40))
+		for k = 0, n - 1 do
+			local p0, p1 = from + v * (k / n), from + v * ((k + 1) / n)
+			local mid = (p0 + p1) / 2 + Vector3.new(0, ISLAND_TOP + 0.15, 0)
+			local cf = CFrame.lookAt(mid, mid + v.Unit)
+			local length = (p1 - p0).Magnitude + 0.05
+			local slab = P.Part(w, "HubPath", Vector3.new(width, 0.3, length), cf, PATH)
+			slab.Material, slab.CastShadow, slab.CanTouch, slab.CanQuery = Enum.Material.SmoothPlastic, false, false, false
+			for _, side in { -1, 1 } do
+				local edge = P.Part(w, "HubPathEdge", Vector3.new(1.4, 0.34, length), cf * CFrame.new(side * (width / 2 + 0.7), 0.02, 0), PATH_EDGE)
+				edge.Material, edge.CastShadow, edge.CanTouch, edge.CanQuery = Enum.Material.SmoothPlastic, false, false, false
+			end
 		end
 	end
-	for i = 1, 6 do
-		local a = math.rad(C.PlotAngles[i])
-		local dir = Vector3.new(math.sin(a), 0, math.cos(a))
-		local start = dir * 41 + Vector3.new(0, ISLAND_TOP, 0)
-		for k = 0, math.ceil((C.PlotRadius - C.FarmHalf - 41) / 22.5) - 1 do
-			Art.Spawn("W_Path", w, CFrame.lookAt(start + dir * (k * 22.5), start + dir * (k * 22.5) - dir))
-		end
+	walk(roadDir * PZ, roadDir * RoadC.Rim, 18)
+	walk(-roadDir * PZ, -roadDir * (L - 8), 18)
+	for i = 1, #farms.Angles do
+		local _, middle = farmFrame(i)
+		walk(middle.Unit * PZ, middle.Unit * (farms.Radius - C.FarmHalf), 12)
 	end
 end
 
--- The farm's outer ring (owner, 2026-11-13: "make the farm a bit bigger and add garden beds, a livelier farm"):
--- raised beds of planks and dark soil with cabbages, carrots, pumpkins, brain crops or withered stalks, two pumpkin
--- patches behind the cemetery, a scarecrow and a well in the front corners, a cart and crates at the back, dead trees,
--- glowing lamps on the fence and a low mist over the yard at night. None of it is solid; PlacementConfig keeps
--- monsters off it.
+-- The farm's own things besides the house, the cemetery and the fence: the soil beds (2026-11-23, owner's picture:
+-- beds either side of a grass path - PlacementConfig.Soil; monsters stand on them), the scarecrow and the workbench
+-- in the front corners, a cart at the back, lamps on the fence. None of it is solid.
+-- (A ring of planted beds with crops, a well, crates and a night mist came on 2026-11-13 and went the next day:
+-- too much detail, phones ran hot.)
 local function buildGarden(m,at,index,F)
  local PC=require(S.Config.PlacementConfig);local WA=require(S.WorldArt)
  local garden=Instance.new('Model');garden.Name='Garden';garden.Parent=m
- local rng=Random.new(4100+index)
- local WOOD,WOOD_DARK,SOIL=Color3.fromHex('5E4535'),Color3.fromHex('3B2B21'),Color3.fromHex('3A2A1F')
+ local WOOD_DARK=Color3.fromHex('3B2B21')
  local function piece(name,size,cf,color,material,shape)
   local q=P.Part(garden,name,size,cf,color,shape);q.Material=material or Enum.Material.SmoothPlastic
   q.CanCollide,q.CanQuery,q.CanTouch=false,false,false;return q
@@ -556,51 +559,59 @@ local function buildGarden(m,at,index,F)
   return parts
  end
  local function ball(name,size,cf,color) return piece(name,size,cf,color,Enum.Material.SmoothPlastic,Enum.PartType.Ball) end
- -- The garden beds, the well, the crates, the dead trees, the fallen leaves, the yard mist and the fireflies went on
- -- 2026-11-14 (owner: too much detail, phones run hot); the scarecrow, the cart, the lamps and the workbench stay.
- -- a scarecrow in the front left corner, a cart at the back
- prop('W_Scarecrow',F-3.5,-F+3.5,.9,200,{Main=Color3.fromRGB(170,150,135)})
- -- The workbench (owner, 2026-11-13: "a bench on the farm to upgrade guns"; first in the far corner, then "too deep"):
- -- since 2026-11-13 (owner: "put the workbench to the right of the house door") against the house front, right of the
- -- door as you face it, turned to the path. The approved bench (WorkbenchModel, 2026-11-13): a heavy oak table with a
- -- vice, a rifle on a mat, mutagen bottles, a lantern and a tool rack; its spinning circle opens the weapon upgrades.
+ -- the beds: a slab of soil in a darker border, a hand above the grass; a row of furrows along each
+ local SOIL,BORDER,FURROW=Color3.fromHex('7B4F33'),Color3.fromHex('553524'),Color3.fromHex('6B432B')
+ for k,b in ipairs(PC.Soil) do
+  -- (raised and solid: PlacementConfig.SoilHeight; no rays stop on them, so placing and the raiders' paths go by the lawn)
+  local h=PC.SoilHeight
+  local soil=piece('Soil',Vector3.new(b.W,h,b.D),at(b.X,b.Z,LAWN_TOP+h/2),SOIL);soil.CastShadow=false;soil.CanCollide=true;soil:SetAttribute('Bed',k)
+  for _,e in {{0,b.D/2+.5,b.W+2,1},{0,-b.D/2-.5,b.W+2,1},{b.W/2+.5,0,1,b.D},{-b.W/2-.5,0,1,b.D}} do
+   local border=piece('SoilBorder',Vector3.new(e[3],h+.25,e[4]),at(b.X+e[1],b.Z+e[2],LAWN_TOP+(h+.25)/2),BORDER);border.CastShadow=false;border.CanCollide=true
+  end
+  for row=-1,1 do piece('Furrow',Vector3.new(b.W-3,.06,.7),at(b.X,b.Z+row*(b.D/3.4),LAWN_TOP+h+.02),FURROW).CastShadow=false end
+ end
+ -- a scarecrow in the front corner, a cart at the back
+ prop('W_Scarecrow',PC.Scarecrow.X,PC.Scarecrow.Z,.9,200,{Main=Color3.fromRGB(170,150,135)})
+ -- The workbench (owner, 2026-11-13: "a bench on the farm to upgrade guns"). The approved bench (WorkbenchModel,
+ -- 2026-11-13): a heavy oak table with a vice, a rifle on a mat, mutagen bottles, a lantern and a tool rack; its
+ -- spinning circle opens the weapon upgrades. It stood in a front corner till 2026-11-24 (owner: "move the
+ -- workbench"), then at the back fence between the treadmill and the cemetery; since the night of 2026-11-28 at the
+ -- side fence under the house's corner (PlacementConfig.Workbench), its back to the fence and its front (its
+ -- frame's -Z) to the farm.
  local bench=Instance.new('Model');bench.Name='Workbench';bench.Parent=garden
- -- Since 2026-11-14 (owner, a screenshot with the player standing on the spot) in the front right corner (where the
- -- inside the cabbage and pumpkin beds, its back to the corner and its front (the corner frame's -Z) to the farm centre.
- local corner=at(-37,-35)*CFrame.Angles(0,math.rad(-135),0)
+ local corner=at(PC.Workbench.X,PC.Workbench.Z)*CFrame.Angles(0,math.rad(PC.Workbench.Yaw),0)
  -- the approved model (WorkbenchModel) faces +Z: turned round so its front faces the path like the corner's -Z
  local art=require(S.WorkbenchModel).Build(bench,corner*CFrame.Angles(0,math.pi,0))
  for _,q in art:GetDescendants() do
-  if q:IsA('BasePart') and q.Name=='LanternGlow' then -- (the mutagen bottles lost their light on 2026-11-15, performance)
-   local l=Instance.new('PointLight');l.Color=q.Color;l.Range=q.Name=='LanternGlow' and 12 or 7;l.Brightness=q.Name=='LanternGlow' and .6 or .4;l.Parent=q;WA.NightLight(l)
-  end
+  -- (the workbench's lantern shines on nothing since 2026-11-29 - owner: "take the light out of the house and from
+  -- round it too. There are very many light elements"; the mutagen bottles lost theirs on 2026-11-15, performance)
  end
  local title=P.SignText(bench,corner*CFrame.new(0,6.6,1.35),Vector3.new(5,1.1,.1),'workbench',Color3.fromHex('FFE7A3'))
  title.Parent.PixelsPerStud=30;local st=Instance.new('UIStroke');st.Color=Color3.fromHex('2A1240');st.Thickness=2;st.Parent=title
  local benchZone=P.Part(bench,'WorkbenchZone',Vector3.one,corner*CFrame.new(0,.15,-3.8),Color3.fromHex('8CFF6A'))
  benchZone.Transparency,benchZone.CanCollide,benchZone.CanQuery,benchZone.CanTouch=1,false,false,false
  benchZone:SetAttribute('MenuZone','upgrades');benchZone:SetAttribute('Radius',3.4);benchZone:SetAttribute('Owner',-1)
- prop('MR_Cart',-6,F-3,.9,80)
- -- lamps on the fence: a glowing bulb on a dark post every so often, real light only by the gate and the corners
- local lit=0
+ prop('MR_Cart',PC.Cart.X,PC.Cart.Z,.9,80)
+ -- lamps on the fence: a glowing bulb on a dark post every so often, real light only by the gate (2026-11-15,
+ -- performance); the others just glow
  local function lamp(x,z,light)
   local post=piece('LampPost',Vector3.new(.45,4.6,.45),at(x,z,LAWN_TOP+2.3),WOOD_DARK,Enum.Material.Wood)
   piece('LampCap',Vector3.new(1,.25,1),post.CFrame*CFrame.new(0,2.4,0),Color3.fromHex('2B2420'),Enum.Material.Metal)
   local bulb=WA.NightGlow(ball('LampBulb',Vector3.new(.75,.75,.75),post.CFrame*CFrame.new(0,2.05,0),Color3.fromHex('FFB45C')))
-  if light then lit+=1;local l=Instance.new('PointLight');l.Color=Color3.fromHex('FFB45C');l.Range=13;l.Brightness=.6;l.Parent=bulb;WA.NightLight(l) end
+  if light then local l=Instance.new('PointLight');l.Color=Color3.fromHex('FFB45C');l.Range=13;l.Brightness=.6;l.Parent=bulb;WA.NightLight(l) end
  end
- -- (the back-left corner and the stretches beside it are the cemetery's since 2026-11-15: no lamps there)
- -- real light only by the gate since 2026-11-15 (performance); the corner lamps just glow
- for _,q in {{-8.6,-F-.6,true},{8.6,-F-.6,true},{F-.6,-F+.6},{-F+.6,-F+.6},{F-.6,-16},{F-.6,4},{-F+.6,-18},{-F+.6,4},{-F+28,-F+.6},{F-28,-F+.6},{-18,F-.6}} do lamp(q[1],q[2],q[3]) end
+ -- (the two by the house - on the side fence at z 10 and on the back one at x 2 - went on 2026-11-29 with the house's
+ -- own lights)
+ for _,q in {{-8.6,-F-.6,true},{8.6,-F-.6,true},{F-.6,-F+.6},{-F+.6,-F+.6},{F-.6,-20},{F-.6,10},{-F+.6,-20},{-F+30,-F+.6},{F-30,-F+.6},{F-.6,F-.6}} do lamp(q[1],q[2],q[3]) end
  return garden,benchZone
 end
 
 local function buildPlot(w,i)
  local H=C.FarmHalf;local F=H-1
  local PC=require(S.Config.PlacementConfig)
- local angle=math.rad(C.PlotAngles[i]);local pos=Vector3.new(math.sin(angle)*C.PlotRadius,0,math.cos(angle)*C.PlotRadius)
+ local base=farmFrame(i) -- (on the ring round the plaza: ZoneConfig.Farms)
  local m=Instance.new('Model');m.Name='Plot'..i;m.Parent=w
- local base=CFrame.lookAt(pos,Vector3.zero);local plot={Model=m,Base=base,Index=i};P.Plots[i]=plot
+ local plot={Model=m,Base=base,Index=i};P.Plots[i]=plot
  local function at(x,z,y) return base*CFrame.new(x,y or LAWN_TOP,z) end
  local function deco(asset,x,z,scale) return Art.Spawn(asset,m,at(x,z),{scale=scale or 1}) end
  solid(m,'Lawn',Vector3.new(2*H,1,2*H),at(0,0,LAWN_TOP-.5))
@@ -613,45 +624,48 @@ local function buildPlot(w,i)
  -- moved over the farm's back-left corner (PlacementConfig.Cemetery): the farm's fence stops where it meets the ring
  -- and the ring's outer half is the farm's edge there. Its opening faces the farm centre; a hanging lantern either
  -- side of the opening and one outside behind it.
+ -- 2026-11-24 (owner: "the crypt on the player's farm has stayed round. Adapt" - said while the island and the
+ -- plaza were squares): a square yard in the farm's back-right corner. Its two outer sides are the farm's own
+ -- fence; the two inner ones are fenced the same way, with the opening in the one that faces the heap and the path's
+ -- end. The ground was plain slabs in two lilacs then; since 2026-11-27 (owner: "you changed the ground at the
+ -- crypt - bring the previous ground back") it is the old purple patch again, laid out as a square
+ -- (ArtModels.Cemetery_Square, art/roblox-import-v1/tools/cemetery_square.py: the same checker tiles, pale rim
+ -- stones, bones and tufts under the same tint; the round one still lies under the locations' mini cemeteries).
+ -- (A place without that model gets the round patch itself in the yard, the lawn showing in its corners.)
  local cb=PC.Cemetery
  local cc=at(cb.X,cb.Z)*CFrame.Angles(0,math.rad(cb.Yaw),0) -- the cemetery's frame: -Z to the opening
  local cemetery=Instance.new('Model');cemetery.Name='Cemetery';cemetery.Parent=m
- local cemeteryRing={} -- the fence's corners from one side of the opening all the way round to the other, farm-local
- local opening=math.atan2(-math.cos(math.rad(cb.Yaw)),-math.sin(math.rad(cb.Yaw))) -- the opening's direction as an angle in x, z
  do
   local WA=require(S.WorldArt)
-  local round=Art.Has('Cemetery_Round')
-  -- the patch was made 24 studs round with its entrance on its -X side
-  local k=cb.Radius/24
-  if round then Art.Spawn('Cemetery_Round',cemetery,cc*CFrame.Angles(0,-math.pi/2,0),{scale=Vector3.new(k,1,k),tints={Main=Color3.fromRGB(173,145,204)}}) end
-  -- a flat disc at the tiles' height for the placing ray (the patch takes no queries); seen only if the patch is missing
-  local ground=P.Part(cemetery,'CemeteryGround',Vector3.new(.06,(cb.Radius-1)*2,(cb.Radius-1)*2),cc*CFrame.new(0,.12,0)*CFrame.Angles(0,0,math.pi/2),Color3.fromRGB(84,61,127))
-  ground.Shape=Enum.PartType.Cylinder;ground.Material=Enum.Material.SmoothPlastic
-  ground.CanCollide,ground.CanTouch,ground.CastShadow=false,false,false;ground.Transparency=round and 1 or 0
-  -- round from one side of the opening to the other, with a corner exactly where each of the farm's fences ends on
-  -- it, in stretches no longer than the farm's rails (8 studs)
-  local gap=math.asin(cb.Gate/2/cb.Radius)
-  local a0,a1=opening+gap,opening+2*math.pi-gap
-  local stops={a0,a1}
-  for _,q in {{F,cb.SideCut},{cb.BackCut,F}} do
-   local a=math.atan2(q[2]-cb.Z,q[1]-cb.X);while a<a0 do a+=2*math.pi end;while a>=a0+2*math.pi do a-=2*math.pi end
-   if a<a1 then table.insert(stops,a) end
+  local half=cb.Half
+  -- (lifted a little: lying right on the lawn, its tiles are painted over by the lawn's texture from a distance)
+  local TINT=Color3.fromRGB(173,145,204)
+  local patch=true
+  if Art.Has('Cemetery_Square') then
+   -- made 44 studs across (the fence at 22 from its middle) with its entrance on its -X side
+   local k=half/22
+   Art.Spawn('Cemetery_Square',cemetery,cc*CFrame.new(0,.16,0)*CFrame.Angles(0,-math.pi/2,0),{scale=Vector3.new(k,1,k),tints={Main=TINT}})
+  elseif Art.Has('Cemetery_Round') then
+   -- made 24 studs round with its entrance on its -X side
+   local k=half/24
+   Art.Spawn('Cemetery_Round',cemetery,cc*CFrame.new(0,.16,0)*CFrame.Angles(0,-math.pi/2,0),{scale=Vector3.new(k,1,k),tints={Main=TINT}})
+  else
+   patch=false
   end
-  table.sort(stops)
-  for s=1,#stops-1 do
-   local from,to=stops[s],stops[s+1];local n=math.max(1,math.ceil((to-from)*cb.Radius/8))
-   for k=s==1 and 0 or 1,n do local a=from+(to-from)*k/n;table.insert(cemeteryRing,Vector3.new(cb.X+math.cos(a)*cb.Radius,0,cb.Z+math.sin(a)*cb.Radius)) end
-  end
-  local function lantern(a,r,lit) -- lit: carries a real light (only one of the three since 2026-11-15, performance)
-   local parts=Art.Spawn('MR_HangingLantern',cemetery,at(cb.X+math.cos(a)*r,cb.Z+math.sin(a)*r)*CFrame.Angles(0,math.pi/2-a,0),{scale=.8})
+  -- a flat slab under the tiles for the placing ray (the patch takes no queries); seen only if the patch is missing
+  local ground=P.Part(cemetery,'CemeteryGround',Vector3.new(half*2-.4,.2,half*2-.4),cc*CFrame.new(0,.1,0),Color3.fromRGB(84,61,127))
+  ground.Material=Enum.Material.SmoothPlastic
+  ground.CanCollide,ground.CanTouch,ground.CastShadow=false,false,false;ground.Transparency=patch and 1 or 0
+  local function lantern(lx,lz,lit) -- in the yard's own frame; lit: carries a real light (one of the three, performance)
+   local parts=Art.Spawn('MR_HangingLantern',cemetery,cc*CFrame.new(lx,0,lz),{scale=.8})
    for _,q in parts do if typeof(q)=='Instance' and q:IsA('BasePart') then q.CanCollide=false;q.CanQuery=false;q.CanTouch=false end end
    local main=parts and (parts.Main or parts.Bulb or select(2,next(parts)));if not main or not lit then return end
    local anchor=P.Part(cemetery,'LampLight',Vector3.one*.1,CFrame.new(main.Position+Vector3.new(0,2.4,0)),Color3.fromHex('CDEBFF'))
    anchor.Transparency=1;anchor.CanCollide=false;anchor.CanQuery=false;anchor.CanTouch=false;anchor.CastShadow=false
    local l=Instance.new('PointLight');l.Color=Color3.fromHex('CDEBFF');l.Range=10;l.Brightness=.55;l.Parent=anchor;WA.NightLight(l)
   end
-  local beside=gap+.3
-  lantern(opening-beside,cb.Radius+1.6,true);lantern(opening+beside,cb.Radius+1.6);lantern(opening+math.pi,cb.Radius+1.6)
+  -- one either side of the opening, outside, and one at the yard's inner corner
+  lantern(-cb.Gate/2-1.6,-half-1.6,true);lantern(cb.Gate/2+1.6,-half-1.6);lantern(half+1.6,-half-1.6)
  end
  -- The crypt (art/crypt-optimized-v1 as ArtModels.Crypt_V2, 2026-11-14) in the cemetery's middle, its steps (-Z) to
  -- the opening. One invisible block keeps players out of the vault; its steps stay walkable. The menu ring lies on
@@ -686,12 +700,16 @@ local function buildPlot(w,i)
  local HC=require(S.Config.HouseConfig)
  -- The house closes the back-right corner at 45 degrees: both fences stop where its back corners touch them
  local cut=(HC.Looks[1].W+2)/math.sqrt(2)
- -- the +x and back fences stop where they meet the cemetery's ring, which carries the farm's edge round the outside
- seg(7,-F,F,-F);seg(F,-F,F,cb.SideCut);seg(cb.BackCut,F,-F+cut,F);seg(-F,F-cut,-F,-F);seg(-F,-F,-7,-F)
- for k=1,#cemeteryRing-1 do fence(cemeteryRing[k],cemeteryRing[k+1]) end
+ seg(7,-F,F,-F);seg(F,-F,F,F);seg(F,F,-F+cut,F);seg(-F,F-cut,-F,-F);seg(-F,-F,-7,-F)
+ -- the cemetery's two inner sides (2026-11-24): from the farm's side fence along the yard's front to its inner
+ -- corner, on from there to the opening, and from the back fence down to the opening's other post
+ -- (2026-11-28: the yard moved to the front corner on the house's side; the lines are counted from whichever corner
+ -- it fills - sx, sz - and the opening is in the side that looks along x)
+ local sx,sz=cb.X<0 and -1 or 1,cb.Z<0 and -1 or 1
+ local cx,cz=cb.X-sx*cb.Half,cb.Z-sz*cb.Half
+ seg(sx*F,cz,cx,cz);seg(cx,cz,cx,cb.Z-sz*cb.Gate/2);seg(cx,sz*F,cx,cb.Z+sz*cb.Gate/2)
  -- Each rail mesh includes its end post. Cap the open starts only.
- for _,q in {{7,-F},{-F,F-cut},{-7,-F},{cemeteryRing[1].X,cemeteryRing[1].Z}} do Art.Spawn('W_FencePost',m,at(q[1],q[2]),{tints={Main=FENCE_TINT}}) end
- local pb=PC.Pen -- Preserve existing zombie income positions.
+ for _,q in {{7,-F},{-F,F-cut},{-7,-F},{sx*F,cz},{cx,sz*F}} do Art.Spawn('W_FencePost',m,at(q[1],q[2]),{tints={Main=FENCE_TINT}}) end
  -- Gate arch with the owner's name; its leaves are FenceService's (raiders break them at night)
  plot.Gate=P.Part(m,'Gate',Vector3.new(12,.1,5),at(0,-F+2,LAWN_TOP+.05),Color.Grass or Color3.fromHex('86CF4B'));plot.Gate.Transparency=1
  plot.Barrier=P.Part(m,'Barrier',Vector3.new(14,7,1),at(0,-F-1,3),Color.Pink);plot.Barrier.Material=Enum.Material.ForceField;plot.Barrier.Transparency=1;plot.Barrier.CanCollide=false
@@ -700,33 +718,13 @@ local function buildPlot(w,i)
  plot.Label=signText(m,at(0,-F-.6,6.4),Vector3.new(8,1.5,.1),nil)
  plot.LabelBack=signText(m,at(0,-F+.6,6.4)*CFrame.Angles(0,math.pi,0),Vector3.new(8,1.5,.1),nil)
  plot.Label:SetAttribute('OwnerPlate',true);plot.LabelBack:SetAttribute('OwnerPlate',true)
- -- Stepping stones: gate straight to the house door, branches to the cemetery and the treadmill
- local laidStones={}
- local function path(ax,az,bx,bz)
-  local a=Vector3.new(ax,0,az);local b=Vector3.new(bx,0,bz)
-  local distance=(b-a).Magnitude
-  if distance<.01 then return end
-  local direction=(b-a).Unit;local n=math.ceil(distance/3.5);local step=distance/n
-  for j=0,n do
-   local v=a:Lerp(b,j/n);local duplicate=false
-   for _,previous in laidStones do if (v-previous).Magnitude<1.65 then duplicate=true;break end end
-   if not duplicate then
-    table.insert(laidStones,v)
-    local p=Vector3.new(v.X,LAWN_TOP+.035,v.Z)
-    local parts=Art.Spawn('ENV_Tile'..(1+#laidStones%3),m,base*CFrame.lookAt(p,p+direction),{scale=Vector3.new(.94,.55,step*.97/3.8)})
-    for _,stone in parts do stone.Name='PathStone';stone.CastShadow=false;stone.Color=Color3.fromRGB(176,164,150) end -- worn, not bright
-   end
-  end
- end
- local doorReach=(HC.Looks[1].D/2+2.5)/math.sqrt(2)
- path(0,-F,0,0);path(0,0,HC.RoomX+doorReach,HC.RoomZ-doorReach);path(0,-24,21,-24)
- -- from the middle to the cemetery's opening, mirroring the way to the house; no stones across the purple ground
- local door=(cc*CFrame.new(0,0,-(cb.Radius+.5))).Position;local doorLocal=base:PointToObjectSpace(door)
- path(0,0,doorLocal.X,doorLocal.Z)
+ -- (No stepping stones since 2026-11-23 - owner: "remove the stone tile on the player's farm": a grass path runs
+ -- between the beds, and the ground behind them is open.)
  local guideCemetery=P.Part(m,'GuideCemetery',Vector3.one,cc*CFrame.new(0,1.5,-14),Color.Panel);guideCemetery.Transparency=1;guideCemetery.CanCollide=false;guideCemetery.CanQuery=false
  plot.BenchZone=select(2,buildGarden(m,at,i,F))
- local field=P.Part(m,'GuideField',Vector3.one,at((pb.MinX+pb.MaxX)/2,(pb.MinZ+pb.MaxZ)/2,1),Color.Panel);field.Transparency=1;field.CanCollide=false;field.CanQuery=false
- local guard=P.Part(m,'GuideGuard',Vector3.one,at(1,34,1),Color.Panel);guard.Transparency=1;guard.CanCollide=false;guard.CanQuery=false
+ local first=PC.Soil[1] -- (the tutorial points at the inner end of the bed nearest the gate)
+ local field=P.Part(m,'GuideField',Vector3.one,at(first.X-(first.X<0 and -1 or 1)*(first.W/2-8),first.Z,1),Color.Panel);field.Transparency=1;field.CanCollide=false;field.CanQuery=false
+ local guard=P.Part(m,'GuideGuard',Vector3.one,at(PC.Guards[1].X,PC.Guards[1].Z,1),Color.Panel);guard.Transparency=1;guard.CanCollide=false;guard.CanQuery=false
  m:SetAttribute('BasePosition',base.Position);m:SetAttribute('BaseYaw',math.atan2(-base.LookVector.X,-base.LookVector.Z))
 end
 
@@ -805,7 +803,7 @@ function P.Position(p, zone, slot)
 	local x, z = 0, 0
 	if zone == "Field" or zone == "Graves" or zone == "Guards" then
 		-- Free placement: the profile holds each spot; the old cell is only a fallback.
-		local d = require(script.Parent.DataService).Profiles[p]
+		local d = require(script.Parent.DataService).Profiles[p] or P.Guests[p]
 		local spot
 		for _, item in d and (zone == "Graves" and d.graves or d.zombies) or {} do
 			if item.slot == slot and item.pos and (zone == "Graves" or item.zone == zone) then
@@ -822,7 +820,8 @@ function P.Position(p, zone, slot)
 		-- Crypt zombies are invisible stand-ins inside the crypt building.
 		x, z = PC.Crypt.X, PC.Crypt.Z
 	end
-	return q.Base * CFrame.new(x, .6, z)
+	-- (monsters stand on the raised beds: PlacementConfig.SoilHeight)
+	return q.Base * CFrame.new(x, .6 + ((zone == "Field" or zone == "Guards") and PC.SoilHeight or 0), z)
 end
 
 function P.Near(p, position, distance)
@@ -839,9 +838,7 @@ function P.Inside(p, plot)
 	if math.abs(v.X) <= C.FarmHalf + 1 and v.Z >= -C.FarmHalf - 1 and v.Z <= C.FarmHalf + 1 then
 		return true
 	end
-	-- the cemetery sticking out over the back corner is the farm too (2026-11-15)
-	local cb = require(S.Config.PlacementConfig).Cemetery
-	return Vector2.new(v.X - cb.X, v.Z - cb.Z).Magnitude <= cb.Radius + 1
+	return false -- (the cemetery stuck out past the fence till 2026-11-23 and was counted too; it lies inside now)
 end
 
 -- Players arrive on the path in front of their gate (owner, 2026-11-12), facing the arch and the farm behind it.
@@ -870,7 +867,8 @@ function P.InHouse(p)
  local v=plot.Base:PointToObjectSpace(root.Position)
  local hc=require(S.Config.HouseConfig);local scale=hc.Scale
  local hv=(CFrame.new(hc.RoomX,0,hc.RoomZ)*CFrame.Angles(0,math.rad(hc.RoomYaw or 0),0)):PointToObjectSpace(v)
- return math.abs(hv.X)<hc.RoomWidth*scale/2 and math.abs(hv.Z)<hc.RoomDepth*scale/2 and v.Y>hc.RoomY and v.Y<hc.RoomY+hc.Looks[plot.Look or 1].Tall*scale
+ -- (the room is the house's main block, off the footprint's middle since the house became a model: HouseConfig)
+ return math.abs(hv.X-(hc.RoomOffX or 0))<hc.RoomWidth*scale/2 and math.abs(hv.Z-(hc.RoomOffZ or 0))<hc.RoomDepth*scale/2 and v.Y>hc.RoomY and v.Y<hc.RoomY+hc.Looks[plot.Look or 1].Tall*scale
 end
 
 return P

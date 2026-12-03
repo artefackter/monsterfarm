@@ -1,0 +1,69 @@
+{
+ "name": "TwinfangPunk",
+ "pose": "rest",
+ "groups": {
+  "Body": {
+   "tris": 1196,
+   "textured": false
+  },
+  "Head": {
+   "tris": 1500,
+   "textured": false
+  },
+  "ArmR": {
+   "tris": 200,
+   "textured": false
+  },
+  "LegR": {
+   "tris": 200,
+   "textured": false
+  },
+  "ArmL": {
+   "tris": 200,
+   "textured": false
+  },
+  "LegL": {
+   "tris": 200,
+   "textured": false
+  }
+ },
+ "pivots": {
+  "Head": [
+   0,
+   2.7,
+   1.3
+  ],
+  "ArmR": [
+   -0.8,
+   2.1,
+   0.75
+  ],
+  "LegR": [
+   -0.78,
+   2.15,
+   -1.6
+  ],
+  "ArmL": [
+   0.8,
+   2.1,
+   0.75
+  ],
+  "LegL": [
+   0.78,
+   2.15,
+   -1.6
+  ]
+ },
+ "bounds": [
+  [
+   -1.3973033428192139,
+   -0.01000000536441803,
+   -4.0504279136657715
+  ],
+  [
+   1.3973033428192139,
+   5.0,
+   3.3899998664855957
+  ]
+ ]
+}

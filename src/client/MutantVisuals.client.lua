@@ -53,7 +53,7 @@ local function splash(pos,color,radius)
  end
 end
 local function shake(pos,radius,strength)
- if p:GetAttribute('CameraShake')==false then return end
+ if p:GetAttribute('CameraShake')~=true then return end -- (off unless turned on: InterfaceConfig.Settings)
  local root=p.Character and p.Character:FindFirstChild("HumanoidRootPart");if not root then return end
  local near=1-math.clamp((root.Position-pos).Magnitude/(radius*1.6),0,1);if near<=0 then return end
  local hum=p.Character:FindFirstChildOfClass("Humanoid");if not hum then return end
@@ -247,6 +247,61 @@ local function makeBar(m,root,data)
  data.gui=b;data.top=topOf(m,root);data.topScale=m:GetScale();data.shown=1
  if m:GetAttribute("Giant") then b.Enabled=false end -- the giant has the big bar at the top of the screen
 end
+-- How the drawn monster follows the server's positions. They arrive ten times a second, unevenly (two together,
+-- then a long wait), each a step of 1 to 15 studs. Third take (2026-11-29; owner: "the monsters' animation in the
+-- ruins is jerky now when they move, I would like it smoother"). The follower before this walked the picture to the
+-- newest position and waited there: it slowed to a third when the next update was late and doubled its pace when
+-- two came together - on a made-up network like the real one, 15 to 19% of the frames ran below 0.6 of the
+-- monster's speed and 12 to 16% above 1.4 of it, and the stride and the body's lean into speeding up
+-- (MutantAnimation) pulsed with that. Now the picture keeps the monster's own measured speed all the time (the
+-- average step over the average wait - a late update changes neither) and is only drawn gently (Pull a second)
+-- towards where the monster should be by now. The same network: every frame within 0.8 to 1.25 of the speed.
+--  * A slow monster is drawn one update behind (it never overshoots a stop); a fast one is carried on from its last
+--    known place - Ahead of the way from AheadFrom to AheadFull studs a second - so that its picture does not trail
+--    its bite (2026-11-18: "at high speed the mobs eat as if from afar"). It trails about as much as before.
+--  * A stop is known at once from the State (anything but a moving one, with no step in the same update); without
+--    that, Age usual waits with no news. Then the picture settles on the server's place (PullFar).
+--  * A lunge is followed at once, as before.
+--  * Further than MutantConfig.AnimateDistance, out to Glide, the monster is not animated but glides the same way:
+--    it used to hop there by the server's steps, and a fast runner sees the road a long way ahead.
+local FOLLOW={Pull=4,PullFar=10,Turn=10,AheadFrom=20,AheadFull=60,Ahead=.75,Age=3.5,Glide=320}
+local MOVING={Running=true,Fleeing=true,Dashing=true}
+local function follow(m,root,data,now,dt)
+ local target=root.CFrame;local state=m:GetAttribute("State");local was=data.snapCF;local stepped=false
+ if was==nil or (target.Position-was.Position).Magnitude>.05 then
+  if was and data.snapAt then
+   local gap=math.clamp(now-data.snapAt,.03,.5);local d=target.Position-was.Position;local moved=d.Magnitude
+   if moved>math.max(40,(data.moved or 0)*4.5) then data.renderCF=target;data.vr=nil;data.vel=nil -- a teleport
+   else
+    data.dir=d/moved;data.vel=d/gap;stepped=true
+    if not data.gap then data.gap,data.moved=gap,moved
+    elseif gap<data.gap*2.5 then data.gap+=(gap-data.gap)*.25;data.moved+=(moved-data.moved)*.25 end -- (a first step after standing says nothing of its speed)
+   end
+  end
+  data.snapAt=now;data.snapCF=target
+ end
+ local gap=data.gap or .1;local pace=data.moved and data.moved/gap or 0;local age=now-data.snapAt
+ if stepped then data.stopped=false
+ elseif not MOVING[state] and (state~=data.state or age>gap*1.5) then data.stopped=true end
+ data.state=state
+ data.renderCF=data.renderCF or target
+ local at,goal=data.renderCF.Position,target.Position
+ if state=="Dashing" then
+  local to=goal;if data.vel and age<gap*2 then to+=data.vel*math.min(age,gap) end
+  local step=(to-at)*(1-math.exp(-dt*25));data.vr=step/math.max(dt,1e-3);at+=step
+ else
+  local going=not data.stopped and pace>0 and data.dir~=nil and age<gap*FOLLOW.Age
+  local speed=going and data.dir*pace or Vector3.zero;local aim=goal
+  if going then aim+=speed*(age-(1-math.clamp((pace-FOLLOW.AheadFrom)/(FOLLOW.AheadFull-FOLLOW.AheadFrom),0,1)*FOLLOW.Ahead)*gap) end
+  data.vr=(data.vr or Vector3.zero):Lerp(speed,1-math.exp(-dt*FOLLOW.Turn))
+  at+=data.vr*dt
+  local off=aim-at
+  local pull=pace<=0 and 8 or (data.stopped or off.Magnitude>math.max(8,pace*gap*3)) and FOLLOW.PullFar or FOLLOW.Pull
+  at+=off*(1-math.exp(-dt*pull))
+ end
+ data.renderCF=CFrame.new(at)*data.renderCF.Rotation:Lerp(target.Rotation,1-math.exp(-dt*10))
+ return target
+end
 Run.PreSimulation:Connect(function(dt)
  local now=os.clock();local cam=workspace.CurrentCamera.CFrame.Position
  local cine=workspace:GetServerTimeNow()<(p:GetAttribute("FinisherAt") or -100)+RoadC.Boss.Finisher.Of(p).Seconds -- you are finishing a boss
@@ -270,43 +325,59 @@ Run.PreSimulation:Connect(function(dt)
    data.shown=frac<data.shown and data.shown+(frac-data.shown)*(1-math.exp(-dt*4)) or frac
    data.lag.Size=UDim2.fromScale(data.shown,1)
    local top=data.top*m:GetScale()/data.topScale+.9*m:GetScale()
-   if (root.Position-cam).Magnitude<(m:GetAttribute("Giant") and 700 or C.AnimateDistance) then
-    if not data.motion then data.motion=Animation.New(m) end
-    -- Smooth movement (owner, 2026-11-13: "monsters still move in jerks"): the server's positions arrive in uneven
-    -- bursts (every 6 to 14 frames, ~3 studs each). The drawn monster walks to the newest position at its usual pace
-    -- (data.pace: studs a second over the last few updates), a little faster only when it falls behind, so it never
-    -- dashes and stops; it turns smoothly.
-    local target=root.CFrame
-    if data.snapCF==nil or target~=data.snapCF then
-     if data.snapCF and data.snapAt then
-      local gap=math.clamp(now-data.snapAt,.03,.5);local moved=(target.Position-data.snapCF.Position).Magnitude
-      if moved>40 then data.renderCF=target end -- a teleport
-      data.gap=data.gap and data.gap*.75+gap*.25 or gap
-      data.pace=data.pace and data.pace*.7+(moved/gap)*.3 or moved/gap
-     end
-     data.snapAt=now;data.snapCF=target
-    end
-    data.renderCF=data.renderCF or target
-    local from,to=data.renderCF.Position,target.Position;local dist=(to-from).Magnitude
-    local pace=data.pace or 0;local lag=pace*(data.gap or .1)
-    local speed=pace*(dist>lag*1.5 and math.min(2,dist/math.max(lag,.01)) or 1)
-    if dist<lag*.5 and lag>0 then speed=pace*math.max(.35,dist/(lag*.5)) end -- nearly there: ease off until the next update
-    if speed<1 then speed=dist*8 end -- nothing known yet: ease in
-    local step=math.min(dist,speed*dt)
-    data.renderCF=CFrame.new(dist>1e-3 and from+(to-from)*(step/dist) or to)*data.renderCF.Rotation:Lerp(target.Rotation,1-math.exp(-dt*10))
-    data.motion.renderPos=data.renderCF.Position -- the stride follows the smooth path, not the server's steps
-    Animation.Step(m,data.motion,dt)
+   local away=(root.Position-cam).Magnitude;local near=away<(m:GetAttribute("Giant") and 700 or C.AnimateDistance)
+   if near or away<FOLLOW.Glide then
+    local target=follow(m,root,data,now,dt)
     local offset=target:ToObjectSpace(data.renderCF)
-    for _,joint in root:GetChildren() do if joint:IsA('Motor6D') then joint.Transform=joint.C0:Inverse()*offset*joint.C0*joint.Transform end end
-    m:SetAttribute('RenderedPosition',data.renderCF.Position)
-    m:SetAttribute("AnimationSpeed",data.motion.speed)
+    if near then
+     if not data.motion then data.motion=Animation.New(m) end
+     data.motion.renderPos=data.renderCF.Position -- the stride follows the smooth path, not the server's steps
+     Animation.Step(m,data.motion,dt)
+     for _,joint in root:GetChildren() do if joint:IsA('Motor6D') then joint.Transform=joint.C0:Inverse()*offset*joint.C0*joint.Transform end end
+     m:SetAttribute('RenderedPosition',data.renderCF.Position)
+     m:SetAttribute("AnimationSpeed",data.motion.speed)
+    else
+     -- further off it is not animated (MutantConfig.AnimateDistance), but it still glides, in the pose it had: the
+     -- server's steps are 10 to 15 studs each for a fast monster, and a runner sees those hops from far down the road
+     local poses=data.motion and data.motion.joints
+     for _,joint in root:GetChildren() do if joint:IsA('Motor6D') then joint.Transform=joint.C0:Inverse()*offset*joint.C0*(poses and poses[joint] or CFrame.identity) end end
+     if data.motion then data.motion.last=data.renderCF.Position;data.motion.speed=0;data.motion.renderPos=nil end
+    end
     data.gui.StudsOffsetWorldSpace=data.renderCF.Position-target.Position+Vector3.new(0,top,0)
    else
-    if data.motion then data.motion.last=root.Position;data.motion.speed=0;data.motion.renderPos=nil end;data.renderCF=nil;data.snapCF=nil
+    if data.renderCF then -- out of sight: it stands where the server has it again
+     local poses=data.motion and data.motion.joints
+     for _,joint in root:GetChildren() do if joint:IsA('Motor6D') then joint.Transform=poses and poses[joint] or CFrame.identity end end
+    end
+    if data.motion then data.motion.last=root.Position;data.motion.speed=0;data.motion.renderPos=nil end;data.renderCF=nil;data.snapCF=nil;data.vr=nil;data.stopped=nil
     data.gui.StudsOffsetWorldSpace=Vector3.new(0,top,0)
    end
   end
  end
+end)
+-- Did the blow land? (RoadService Road.Offer, RoadConfig.Judge; owner, 2026-11-23: "the mobs seem to attack the air
+-- and the damage comes to me") The server asks a runner on the move, because only this screen knows where they
+-- are now: for Watch seconds, if the runner is within the blow's radius - measured from the monster as it is drawn
+-- here for a bite, a catch, a charge or a scream; from the marked ground for a slam - it landed and the server is
+-- told. Otherwise it missed and nothing is sent.
+task.spawn(function()
+ local blow=RS:WaitForChild("Remotes"):WaitForChild("RoadBlow")
+ blow.OnClientEvent:Connect(function(token,id,center,radius,body)
+  local K=RoadC.Judge;local untilAt=os.clock()+K.Watch;local model
+  if body then for m in pairs(models) do if m:GetAttribute("MutantId")==id then model=m;break end end end
+  local reach=radius+(body and K.Slack or K.GroundSlack)
+  repeat
+   local root=p.Character and p.Character:FindFirstChild("HumanoidRootPart");if not root then return end
+   local at=center
+   if model then
+    if not model.Parent then return end
+    local data=models[model]
+    at=data and data.renderCF and data.renderCF.Position or model.PrimaryPart and model.PrimaryPart.Position or center
+   end
+   if Vector3.new(root.Position.X-at.X,0,root.Position.Z-at.Z).Magnitude<=reach then blow:FireServer(token);return end
+   Run.Heartbeat:Wait()
+  until os.clock()>=untilAt
+ end)
 end)
 -- The boss bar: a wide health bar at the top of the screen while you stand in a boss's amphitheatre.
 local Progression=require(S.Config.RoadProgression)

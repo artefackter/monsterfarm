@@ -4,6 +4,9 @@
 -- Since 2026-11-15 nothing collides (PlacementRules.Check): a monster is green anywhere in the farm's yard (not in
 -- the cemetery) and a grave anywhere in the cemetery off the crypt, whatever stands there, and the ring is one
 -- size - it marks the spot, not the room the monster takes.
+-- 2026-11-29: a pet is placed the same way (owner: "anywhere on the farm at will, but not on the beds"). One's own
+-- pet is pressed first (PetVisuals sets the attribute MovingPet); the ghost then follows the pointer, green where
+-- a pet may stand (PlacementRules kind "Pet"), and a press on the ground sends it there (PetService "PetPlace").
 local Players = game:GetService("Players")
 local Input = game:GetService("UserInputService")
 local Run = game:GetService("RunService")
@@ -64,6 +67,8 @@ end
 local function mode()
 	if p:GetAttribute("HoldingZombie") then
 		return "Zombie"
+	elseif p:GetAttribute("MovingPet") then
+		return "Pet"
 	elseif p:GetAttribute("ActiveSlot") == 3 and p:GetAttribute("SelectedGrave") then
 		return "Grave"
 	end
@@ -91,14 +96,18 @@ local function probe(screen, viewport)
 			table.insert(exclude, who.Character)
 		end
 	end
+	-- (the unseen boxes that make a monster easy to click - ZombieVisuals - are not ground to place on)
+	for _, box in game:GetService("CollectionService"):GetTagged("MonsterClickBox") do
+		table.insert(exclude, box)
+	end
 	params.FilterDescendantsInstances = exclude
 	local hit = workspace:Raycast(ray.Origin, ray.Direction * 600, params)
 	if not hit then
 		return nil
 	end
 	local v = base:PointToObjectSpace(hit.Position)
-	local point = p:GetAttribute("HoldingZombie") and Place.Point(v.X,v.Z) or Place.GravePoint(v.X,v.Z)
 	local kind = mode()
+	local point = kind ~= "Grave" and Place.Point(v.X,v.Z) or Place.GravePoint(v.X,v.Z)
 	local reason = "placeBad"
 	if point then reason = Place.Check(nil, kind, point, heldObject()) end
 	return point, reason, base
@@ -135,14 +144,15 @@ Run.RenderStepped:Connect(function()
 	end
 	placementGuide(L.text(reason or "placeHint", lang), kind, kind ~= "Grave", reason ~= nil)
 	local color = reason and BAD or GOOD
-	local radius = kind == "Grave" and PC.GraveRadius or PC.ZombieRadius
+	local radius = kind == "Grave" and PC.GraveRadius or kind == "Pet" and 1.4 or PC.ZombieRadius
 	ring.Size = Vector3.new(0.12, radius * 2, radius * 2)
 	local cf = base * CFrame.new(point.x, -0.35, point.z)
 	ring.CFrame = cf * CFrame.Angles(0, 0, math.pi / 2)
 	stone.CFrame = cf * CFrame.new(0, 1.15, 0)
-	body.CFrame = cf * CFrame.new(0, 1.7, 0)
+	body.Size = kind == "Pet" and Vector3.new(2, 2, 2) or Vector3.new(1.7, 3.4, 1.3)
+	body.CFrame = cf * CFrame.new(0, kind == "Pet" and 1.35 or 1.7, 0)
 	stone.Transparency = kind == "Grave" and 0.45 or 1
-	body.Transparency = kind == "Zombie" and 0.55 or 1
+	body.Transparency = (kind == "Zombie" or kind == "Pet") and 0.55 or 1
 	for _, q in { ring, stone, body } do
 		q.Color = color
 	end
@@ -154,12 +164,32 @@ local function place(screen)
 	if not kind or menuOpen() then
 		return
 	end
-	local point = probe(screen, false)
+	if kind == "Pet" then
+		-- a press on a pet itself is its own click (pick another, or let this one be): not a place to put it
+		local pets = workspace:FindFirstChild("ClientPets")
+		local camera = workspace.CurrentCamera
+		local ray = camera:ScreenPointToRay(screen.X, screen.Y)
+		local only = RaycastParams.new()
+		only.FilterType = Enum.RaycastFilterType.Include
+		only.FilterDescendantsInstances = { pets }
+		if pets and workspace:Raycast(ray.Origin, ray.Direction * 600, only) then
+			return
+		end
+	end
+	local point, reason = probe(screen, false)
 	if not point then
 		return
 	end
 	-- Sent even when the ghost is red: the server re-checks and tells the player why it can't go there.
 	local arg = string.format("%.1f,%.1f", point.x, point.z)
+	if kind == "Pet" then
+		local id = p:GetAttribute("MovingPet")
+		game.ReplicatedStorage.Remotes:WaitForChild("PetPlace"):FireServer(id .. "|" .. arg)
+		if not reason then
+			p:SetAttribute("MovingPet", nil)
+		end
+		return
+	end
 	intent:FireServer(kind == "Grave" and "plantAt" or "placeZombie", arg)
 end
 

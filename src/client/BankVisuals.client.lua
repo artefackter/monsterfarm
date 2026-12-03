@@ -17,7 +17,7 @@ local function pop(pile,amount)
  if (heap.Position-workspace.CurrentCamera.CFrame.Position).Magnitude>140 then return end
  local radius=pile.model:GetAttribute("Radius") or 2
  local angle=math.random()*math.pi*2
- local from=heap.Position+Vector3.new(math.cos(angle)*radius*.8,radius*(.25+math.random()*.5),math.sin(angle)*radius*.8)
+ local from=heap.Position+Vector3.new(math.cos(angle)*radius*.7,(pile.model:GetAttribute("Height") or radius)*(.2+math.random()*.5),math.sin(angle)*radius*.7)
  local q=Instance.new("Part");q.Name="BankGain";q.Size=Vector3.one*.1;q.Transparency=1;q.Anchored=true;q.CanCollide=false;q.CanQuery=false;q.CanTouch=false;q.Position=from;q.Parent=workspace
  local b=Instance.new("BillboardGui");b.Size=UDim2.fromOffset(180,40);b.LightInfluence=0;b.MaxDistance=140;b.Parent=q
  local t=Instance.new("TextLabel");t.Size=UDim2.fromScale(1,1);t.Text="+"..money(amount);t.Parent=b
@@ -48,13 +48,15 @@ local function add(m)
  local function refresh()
   local amount=m:GetAttribute("Amount") or 0;local radius=m:GetAttribute("Radius") or 1
   t.Text=money(amount);b.Enabled=amount>=1 -- online income goes to the wallet: only offline earnings wait here
-  b.StudsOffsetWorldSpace=Vector3.new(0,radius+1.4,0)
-  if pile.home then pile.home.StudsOffsetWorldSpace=Vector3.new(0,radius*.45,0) end
+  local height=m:GetAttribute("Height") or radius -- the heap is a mountain: its top is well above its foot's radius
+  b.StudsOffsetWorldSpace=Vector3.new(0,height+1.6,0)
+  if pile.home then pile.home.StudsOffsetWorldSpace=Vector3.new(0,height*.5,0) end
   if amount>pile.amount then pop(pile,amount-pile.amount) end
   pile.amount=amount
  end
- m:GetAttributeChangedSignal("Amount"):Connect(refresh);m:GetAttributeChangedSignal("Radius"):Connect(refresh);refresh()
+ m:GetAttributeChangedSignal("Amount"):Connect(refresh);m:GetAttributeChangedSignal("Radius"):Connect(refresh);m:GetAttributeChangedSignal("Height"):Connect(refresh);refresh()
  m.Destroying:Connect(function() piles[m]=nil;b:Destroy();if pile.home then pile.home:Destroy() end end)
 end
-workspace.DescendantAdded:Connect(function(m) task.spawn(add,m) end)
-for _,m in workspace:GetDescendants() do task.spawn(add,m) end
+-- (a thread only for a heap, not for every one of the map's parts as it streams in - 2026-11-23, performance)
+workspace.DescendantAdded:Connect(function(m) if m.Name=="MoneyPile" then task.spawn(add,m) end end)
+for _,m in workspace:GetDescendants() do if m.Name=="MoneyPile" then task.spawn(add,m) end end

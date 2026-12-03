@@ -27,7 +27,7 @@ local function dirt(root)
  end
 end
 local function watch(v)
- if v:IsA('BasePart') then local world=workspace:FindFirstChild('DigAZombie');if world and v.CanCollide and v.CanQuery and v:IsDescendantOf(world) then colliders[v]=true end end
+ -- (the map's solid parts were listed here for the action range's outline, which is switched off: not any more)
  if v:IsA('Model') and v.Name=='DroppedGrave' then
   local born=v:GetAttribute('DropBornAt');if not born then return end
   local parts={};for _,q in v:GetDescendants() do if q:IsA('BasePart') and q.Name~='RoadGrabSpot' and q.Name~='RoadGlow' then parts[q]=q.CFrame end end
@@ -35,38 +35,50 @@ local function watch(v)
  end
 end
 for _,v in workspace:GetDescendants() do watch(v) end
-workspace.DescendantAdded:Connect(watch);workspace.DescendantRemoving:Connect(function(v) colliders[v]=nil;drops[v]=nil end)
-local lines={};for i=1,52 do lines[i]=part('ActionRange',Color3.fromRGB(150,245,217));lines[i].Transparency=1 end
-local function line(q,a,b,alpha)
- local d=b-a;if d.Magnitude<.02 then q.Transparency=1;return end
- q.Size=Vector3.new(.13,.08,d.Magnitude);q.CFrame=CFrame.lookAt((a+b)/2,b);q.Transparency=alpha
+workspace.DescendantAdded:Connect(watch);workspace.DescendantRemoving:Connect(function(v) if drops[v] then drops[v]=nil end end)
+-- The reach of a blow: a ring on the ground under the player (owner, 2026-12-02: "I would like the radius of a possible
+-- bat strike shown under me"). A blow lands on whoever stands within the weapon's Range of the player, all round
+-- (RoadGearService.Bat asks the distance, not the facing) - so the ring is that circle whole, for the weapon in the
+-- hands, wherever a blow can land on anybody: on the road, and on a farm at night. Not in the house, not with a gun
+-- or a trap out, not with a monster in the arms, not while knocked down.
+-- (Ranges of every action were drawn here once - an arc of 48 lines laid over the ground - and the owner dropped them
+-- on 2026-11-08; this is the melee one alone. The settings' ShowRanges switch, which had left the settings window
+-- with them, is back there for this ring - owner, 2026-12-02: "yes, bring it back".)
+-- One adornment on an unseen anchor, set on the ground under the feet every frame (one ray down).
+local reachAt=part('ReachAnchor',Color3.new());reachAt.Transparency=1;reachAt.Size=Vector3.one*.2
+local reach=Instance.new('CylinderHandleAdornment');reach.Name='MeleeReach';reach.Adornee=reachAt;reach.Height=.08;reach.Color3=Color3.fromRGB(150,245,217);reach.Transparency=.35;reach.AlwaysOnTop=false;reach.ZIndex=0;reach.CFrame=CFrame.Angles(math.pi/2,0,0);reach.Visible=false;reach.Parent=reachAt
+local reachOn=false;local lawns;local lawnsAt=0;local ground=RaycastParams.new();ground.FilterType=Enum.RaycastFilterType.Exclude;ground.RespectCanCollide=true
+local function onFarm(position)
+ if not lawns or os.clock()>lawnsAt then
+  lawns={};lawnsAt=os.clock()+10
+  local world=workspace:FindFirstChild('DigAZombie')
+  for _,m in world and world:GetChildren() or {} do local base=m:IsA('Model') and m.Name:match('^Plot%d+$') and m:FindFirstChild('Lawn');if base then table.insert(lawns,base) end end
+ end
+ for _,base in lawns do
+  if base.Parent then local at=base.CFrame:PointToObjectSpace(position);local half=base.Size.X/2;if math.abs(at.X)<=half and math.abs(at.Z)<=half then return true end end
+ end
+ return false
 end
--- The owner dropped the range rings under the player (2026-11-08): they stay hidden.
 local function range()
- for _,q in lines do q.Transparency=1 end
- do return end
- local ch=p.Character;local root=ch and ch:FindFirstChild('HumanoidRootPart');if not root or p:GetAttribute('ActiveSlot')==3 or p:GetAttribute('ShowRanges')==false or p:GetAttribute('InHouse') then return end
- local world=workspace:FindFirstChild('DigAZombie');local farm=false
- if game.Lighting.ClockTime>18 or game.Lighting.ClockTime<6 then
-  local plots=world
-  if plots then for _,m in plots:GetChildren() do local base=m:IsA('Model') and m.Name:match('^Plot%d+$') and m:FindFirstChild('Lawn');if base then local pos=base.CFrame:PointToObjectSpace(root.Position);if math.abs(pos.X)<=32 and pos.Z>=-32 and pos.Z<=62 then farm=true;break end end end end
+ reachOn=false
+ local ch=p.Character;local root=ch and ch:FindFirstChild('HumanoidRootPart')
+ if root and p:GetAttribute('ShowRanges')~=false and p:GetAttribute('ActiveSlot')==1 and not p:GetAttribute('InHouse') and not p:GetAttribute('HoldingZombie') and workspace:GetServerTimeNow()>=(p:GetAttribute('KnockedOutUntil') or 0)
+  and (p:GetAttribute('OnRoad')==true or workspace:GetAttribute('IsNight')==true and onFarm(root.Position)) then
+  local cfg=Shovels[meleeOf(p)]
+  reach.Radius=cfg.Range;reach.InnerRadius=cfg.Range-.3;ground.FilterDescendantsInstances={ch,visuals};reachOn=true
  end
- if not p:GetAttribute('OnRoad') and not farm then return end
- local include={};for v in colliders do if v.Parent and v.CanCollide and v.CanQuery then table.insert(include,v) end end
- local rp=RaycastParams.new();rp.FilterType=Enum.RaycastFilterType.Include;rp.FilterDescendantsInstances=include
- local function ground(point) local hit=workspace:Raycast(point+Vector3.new(0,7,0),Vector3.new(0,-20,0),rp);return hit and hit.Position+Vector3.new(0,.065,0) end
- local gun=p:GetAttribute('ActiveSlot')==2;local cfg=gun and Guns[p:GetAttribute('EquippedWeapon') or 'Deagle'] or Shovels[meleeOf(p)]
- local radius=gun and (p:GetAttribute('WeaponRange') or cfg.Range) or cfg.Range;local half=gun and math.pi or math.rad(Shovels.HalfAngle);local menu=p.PlayerGui:FindFirstChild('DigUI');menu=menu and menu:FindFirstChild('Menu');local alpha=menu and menu.Visible and .88 or .4
- local center=ground(root.Position);local previous
- for i=0,48 do local angle=-half+2*half*i/48;local at=ground((root.CFrame*CFrame.new(math.sin(angle)*radius,0,-math.cos(angle)*radius)).Position)
-  if previous and at then line(lines[i],previous,at,alpha) end
-  if not gun and center and at and (i==0 or i==48) then line(lines[i==0 and 49 or 50],center,at,alpha) end
-  previous=at
- end
+ if not reachOn then reach.Visible=false end
 end
+Run.PreRender:Connect(function()
+ if not reachOn then return end
+ local root=p.Character and p.Character:FindFirstChild('HumanoidRootPart');if not root then reach.Visible=false;return end
+ local hit=workspace:Raycast(root.Position,Vector3.new(0,-40,0),ground)
+ reachAt.CFrame=CFrame.new(root.Position.X,(hit and hit.Position.Y or root.Position.Y-3)+.08,root.Position.Z);reach.Visible=true
+end)
+local Crowd=require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Crowd"))
 Run.PreSimulation:Connect(function(dt)
  local now=workspace:GetServerTimeNow()
- for _,who in Players:GetPlayers() do
+ for _,who in Crowd.All() do -- (players and bots)
   local ch=who.Character;local root=ch and ch:FindFirstChild('HumanoidRootPart');local hand=ch and (ch:FindFirstChild('RightHand') or ch:FindFirstChild('Right Arm'))
   local data=characters[who]
   if data and data.ch~=ch then if data.shovel then data.shovel:Destroy() end;characters[who]=nil;data=nil end
@@ -166,4 +178,5 @@ Run.PreSimulation:Connect(function(dt)
  if os.clock()>=tickAt then tickAt=os.clock()+.12;range() end
 end)
 Players.PlayerRemoving:Connect(function(who) characters[who]=nil end)
+Crowd.OnRemoving(function(who) local data=characters[who];if data and data.shovel then data.shovel:Destroy() end;characters[who]=nil end)
 

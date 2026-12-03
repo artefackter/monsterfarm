@@ -6,6 +6,8 @@ local L = require(S.Locale)
 
 local lang = L.lang()
 local isRussian = string.sub(lang, 1, 2) == "ru"
+-- (the world is lego: what this client draws itself becomes stud plastic too - StudStyle)
+task.spawn(function() require(S.StudStyle).Watch(workspace) end)
 
 local function applyText(label)
 	label.AutoLocalize=false

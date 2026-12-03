@@ -24,6 +24,7 @@ local JOINTS = {
 -- emotes: what it does now and then (the rotation's outfits add their own: the Miner digs, the Knight salutes,
 -- the King waves like a king).
 local Collection = require(game.ReplicatedStorage.Shared.MonsterCollection)
+local Gaits = require(game.ReplicatedStorage.Shared.Gaits)
 local STYLE = {
 	Deer = { speed = 1.25, gait = 7, bob = 0.1, lean = -0.04, sway = 0.02, jitter = 0, emotes = { "rear", "rear", "spin" } },
 	Parasite = { speed = 1.9, gait = 11.5, bob = 0.12, lean = 0.12, sway = 0.05, jitter = 0.035, emotes = { "shiver", "shiver", "skitter" } },
@@ -45,6 +46,20 @@ local STYLE = {
 	AssimilatedAdventurer = { speed = 1.2, gait = 7, bob = 0.1, lean = 0.15, sway = 0.03, jitter = 0.02, emotes = { "shiver", "stretch", "spin" } },
 	Dredge = { speed = 1.1, gait = 6, bob = 0.05, lean = 0.05, sway = 0.06, jitter = 0, emotes = { "snap", "stretch", "spin" } },
 	PrimitiveSummoner = { speed = 1.6, gait = 9, bob = 0.08, lean = 0, sway = 0.04, jitter = 0.02, emotes = { "snap", "skitter", "snap" } },
+	-- the families of 2026-11-18
+	PaleWatcher = { speed = 0.9, gait = 4, bob = 0.03, lean = 0, sway = 0.01, jitter = 0, emotes = { "peek", "glitch", "peek" } },
+	PaleGrinner = { speed = 1.0, gait = 5.5, bob = 0.06, lean = 0.06, sway = 0.03, jitter = 0.02, emotes = { "glitch", "peek", "spin" } },
+	Longfinger = { speed = 1.2, gait = 6, bob = 0.08, lean = 0.2, sway = 0.02, jitter = 0, emotes = { "stretch", "peek", "snap" } },
+	BlindCrawler = { speed = 1.7, gait = 10, bob = 0.08, lean = 0.04, sway = 0.04, jitter = 0.01, emotes = { "snap", "skitter", "snap" } },
+	FloatingGrin = { speed = 1.1, gait = 5, bob = 0.05, lean = 0, sway = 0.04, jitter = 0, emotes = { "spin", "glitch", "spin" } },
+	-- the families of 2026-11-23
+	Shackler = { speed = 0.8, gait = 4.5, bob = 0.1, lean = 0.14, sway = 0.04, jitter = 0, emotes = { "stretch", "stretch", "spin" } },
+	Mannequin = { speed = 0.9, gait = 4, bob = 0.02, lean = 0, sway = 0.01, jitter = 0.01, emotes = { "glitch", "peek", "wave" } },
+	Doughboy = { speed = 1.0, gait = 7, bob = 0.14, lean = 0, sway = 0.06, jitter = 0, emotes = { "hop", "spin", "wave" } },
+	Twinfang = { speed = 1.6, gait = 9, bob = 0.08, lean = 0.04, sway = 0.04, jitter = 0.01, emotes = { "snap", "rear", "snap" } },
+	Riftling = { speed = 1.0, gait = 5, bob = 0.05, lean = 0, sway = 0.05, jitter = 0, emotes = { "glitch", "spin", "peek" } },
+	Hollownaut = { speed = 0.85, gait = 5, bob = 0.09, lean = 0.05, sway = 0.03, jitter = 0.01, emotes = { "wave", "stretch", "glitch" } },
+	Starmite = { speed = 1.7, gait = 11, bob = 0.05, lean = 0, sway = 0.03, jitter = 0.02, emotes = { "skitter", "skitter", "snap" } },
 }
 local DEFAULT_STYLE = { speed = 1.5, gait = 8.5, bob = 0.14, lean = 0, sway = 0, jitter = 0, emotes = { "hop", "spin" } }
 -- the old families' outfits, and the new families' looks of the same name (their Princess waves like a King)
@@ -55,6 +70,7 @@ local function styleOf(m, data)
 		local id = m:GetAttribute("Type") or ""
 		data.style = STYLE[Collection.Family(id)] or DEFAULT_STYLE
 		local family = Collection.Family(id)
+		data.gaitStyle = Gaits.Of(family) -- how this family walks (Gaits, 2026-11-18)
 		data.outfitEmote = OUTFIT_EMOTE[Collection.Outfits[id] or (STYLE[family] and family ~= id and id:sub(#family + 1)) or ""]
 	end
 	return data.style
@@ -97,14 +113,111 @@ local function around(point, rotation)
 	return CFrame.new(point) * rotation * CFrame.new(-point)
 end
 
+-- Climbing (ZombieConfig.Climb; owner, 2026-11-23: "the player must be able to climb onto a monster - move over it
+-- physically, as over any building"). A monster's own parts are not solid and move with every step of its idle walk,
+-- so the solid shape is a still one, made here and seen by nobody: a box where each of its larger parts rests, and
+-- a ladder on each of its four sides from the ground to its top - walk into a monster and you go up it. They stand
+-- for a monster on a farm (not in the crypt, in a hand or carried), within Range of the camera, and are made again
+-- when it grows. Each player's own character is moved by their own machine, so this is all it takes: the server
+-- knows nothing of it. No ray stops on them: clicks, shots and placing go through to what is behind.
+local climbFolder = Instance.new("Folder")
+climbFolder.Name = "MonsterClimb"
+climbFolder.Parent = workspace
+local function unclimb(data)
+	if data.climb then
+		data.climb:Destroy()
+		data.climb = nil
+	end
+	if data.clickArea then
+		data.clickArea:Destroy()
+		data.clickArea = nil
+	end
+end
+local function climb(m, data)
+	unclimb(data)
+	local K = ZC.Climb
+	local scale = m:GetScale()
+	local holder = Instance.new("Model")
+	holder.Name = "Climb"
+	local function shape(class, size, cf)
+		local q = Instance.new(class)
+		q.Anchored, q.CanCollide, q.CanQuery, q.CanTouch, q.CastShadow = true, true, false, false, false
+		q.Transparency = 1
+		q.Size = size
+		q.CFrame = cf
+		q.Parent = holder
+		return q
+	end
+	-- the largest parts, as they rest
+	local order = {}
+	for i, part in ipairs(data.parts) do
+		local size = part.Size
+		if math.max(size.X, size.Y, size.Z) >= K.MinSize * scale and part.Transparency < 1 then
+			table.insert(order, { i, size.X * size.Y * size.Z })
+		end
+	end
+	table.sort(order, function(a, b)
+		return a[2] > b[2]
+	end)
+	local lo, hi = Vector3.new(math.huge, math.huge, math.huge), Vector3.new(-math.huge, -math.huge, -math.huge)
+	for k = 1, math.min(#order, K.Boxes) do
+		local i = order[k][1]
+		local part = data.parts[i]
+		local offset = data.offsets[i]
+		shape("Part", part.Size, data.pivot * offset)
+		-- its reach in the monster's own frame (turned parts are taken by their corners)
+		local half = part.Size / 2
+		for _, sx in { -1, 1 } do
+			for _, sy in { -1, 1 } do
+				for _, sz in { -1, 1 } do
+					local corner = offset * Vector3.new(half.X * sx, half.Y * sy, half.Z * sz)
+					lo, hi = lo:Min(corner), hi:Max(corner)
+				end
+			end
+		end
+	end
+	if lo.X < hi.X then
+		-- a ladder up each side, a little into the body so that it is reached before the boxes stop you
+		local height = math.max(2, hi.Y - lo.Y)
+		local y = (lo.Y + hi.Y) / 2
+		local cx, cz = (lo.X + hi.X) / 2, (lo.Z + hi.Z) / 2
+		for _, q in { { cx, hi.Z + .6 }, { cx, lo.Z - .6 }, { hi.X + .6, cz }, { lo.X - .6, cz } } do
+			shape("TrussPart", Vector3.new(2, height, 2), data.pivot * CFrame.new(q[1], y, q[2]))
+		end
+	end
+	holder.Parent = climbFolder
+	data.climb = holder
+	-- Something to click (owner, 2026-11-23: "the monsters' hitbox is small, they are hard to pick up"): a young
+	-- monster is drawn a third of its size, and only its own thin parts took the click. For your own monsters an
+	-- unseen box round the whole of it, never smaller than a player, goes into the model, where the model's click
+	-- detector (Main) takes it for one of its parts. The placing ray passes it by (FarmInteraction).
+	if m.Parent and m.Parent:GetAttribute("Owner") == Players.LocalPlayer.UserId and lo.X < hi.X then
+		local size = hi - lo
+		local area = Instance.new("Model")
+		area.Name = "ClickArea"
+		local box = Instance.new("Part")
+		box.Name = "ClickBox"
+		box.Anchored, box.CanCollide, box.CanQuery, box.CanTouch, box.CastShadow = true, false, true, false, false
+		box.Transparency = 1
+		box.Size = Vector3.new(math.max(size.X * 1.1, 5), math.max(size.Y * 1.05, 6), math.max(size.Z * 1.1, 5))
+		box.CFrame = data.pivot * CFrame.new((lo.X + hi.X) / 2, lo.Y + box.Size.Y / 2, (lo.Z + hi.Z) / 2)
+		game:GetService("CollectionService"):AddTag(box, "MonsterClickBox")
+		box.Parent = area
+		area.Parent = m
+		data.clickArea = area
+	end
+end
+
 -- Small farm monsters (owner, 2026-11-16: "a setting that shrinks your monsters' models, to the size of pets - for
 -- you only"; the next day: "not miniature - just down to the player's size"). With the player's SmallMonsters
--- setting on, their own monsters standing on their farm are drawn about as tall as the player's own character
+-- setting on, their own monsters standing on their farm are drawn SMALL_FACTOR times as tall as the player's own character
 -- (playerHeight; SMALL_HEIGHT when there is none to measure), on this screen only: the server's models, and so what everyone else sees, stay as they
 -- are, and so do other players' monsters here. The model goes back to its rest pose, is scaled locally about its
 -- pivot and lowered so its feet stay on the ground (the pivot is ArtKit.PivotHeight above them at scale 1); the rig is
 -- then measured again, and the labels over it follow its new height (sizeOf).
 local SMALL_HEIGHT = 5.2
+-- (owner, 2026-11-17, on the player-sized ones: "you have shrunk them a lot again - make them a little bigger")
+local SMALL_FACTOR = 1.4 -- a small monster stands this many times the player's height
 -- How tall the local player's character stands: the soles to the top of the head (no hats, wings or hair).
 local heightAt, heightNow = 0, SMALL_HEIGHT
 local function playerHeight()
@@ -125,18 +238,43 @@ local smallEpoch = 0
 Players.LocalPlayer:GetAttributeChangedSignal("SmallMonsters"):Connect(function()
 	smallEpoch += 1
 end)
+-- Growth (ZombieConfig.Grow; owner, 2026-11-23: "monsters must now be able to grow"): the server's model is the
+-- monster fully grown; here it is drawn as big as its age says - Grow.Height studs tall at first, whatever its
+-- rarity (2026-11-27; a share of its full size before), the whole of it after GrowSeconds - in steps of Step, by
+-- the same local scaling as the small monsters (resize). Everyone sees the same: the age is counted from the
+-- server's clock.
+local ZC = require(game.ReplicatedStorage.Shared.Config.ZombieConfig)
+local function grownScale(m, base)
+	local born, seconds = m:GetAttribute("GrowBorn"), m:GetAttribute("GrowSeconds")
+	if not born or not seconds or m:GetAttribute("Held") then
+		return nil
+	end
+	local f = math.clamp((workspace:GetServerTimeNow() - born) / math.max(1, seconds), 0, 1)
+	if f >= 1 then
+		return nil -- full size: the server's own
+	end
+	local G = ZC.Grow
+	-- (MonsterHeight: how tall the model stands at scale 1)
+	local start = math.min(base, G.Height / math.max(1, m:GetAttribute("MonsterHeight") or 12))
+	local step = G.Step * base
+	return math.max(start, math.floor((start + (base - start) * f) / step) * step)
+end
 local function smallScale(m)
 	local me = Players.LocalPlayer
-	if me:GetAttribute("SmallMonsters") ~= true or m:GetAttribute("Held") or m:GetAttribute("Carried") then
-		return nil
-	end
-	local zone, plot = m:GetAttribute("Zone"), m.Parent
-	if zone == "Crypt" or zone == "Hand" or not plot or plot:GetAttribute("Owner") ~= me.UserId then
-		return nil
-	end
 	local base = m:GetAttribute("VisualSize") or 1
-	local k = playerHeight() * base ^ 0.25 / (m:GetAttribute("MonsterHeight") or 5) -- a rarer or merged one stays a little bigger
-	return k < base * 0.95 and k or nil -- (one that is no taller than that already is left alone)
+	local zone, plot = m:GetAttribute("Zone"), m.Parent
+	if zone == "Crypt" or zone == "Hand" then
+		return nil
+	end
+	local grown = grownScale(m, base)
+	if me:GetAttribute("SmallMonsters") ~= true or m:GetAttribute("Held") or m:GetAttribute("Carried") or not plot or plot:GetAttribute("Owner") ~= me.UserId then
+		return grown
+	end
+	local k = playerHeight() * SMALL_FACTOR * base ^ 0.25 / (m:GetAttribute("MonsterHeight") or 5) -- a rarer or merged one stays a little bigger
+	if k >= base * 0.95 then
+		return grown -- (one that is no taller than that already is left alone)
+	end
+	return grown and math.min(grown, k) or k
 end
 -- how big the monster is drawn here: the labels over it sit by this
 local function sizeOf(m, data)
@@ -176,6 +314,7 @@ local function resize(m, data, now)
 		data.home = nil
 	end
 	data.small = want
+	unclimb(data) -- (the climbing shapes are for the size it was)
 	data.pivot, data.known, data.parts = nil, nil, nil -- measured again, at this size (rig)
 	data.labelDirty = true
 	-- the server's star badge sits over the head by the size it knew
@@ -186,7 +325,7 @@ local function resize(m, data, now)
 end
 
 local function floatIncome(m, data, now)
-	if (m:GetAttribute("MutantBiting") or m:GetAttribute("MutantStunned") or m:GetAttribute("Carried")) or m:GetAttribute("Zone") ~= "Field" or now - data.last < 3 or not m.PrimaryPart then
+	if now - data.last < 3 or m:GetAttribute("Zone") ~= "Field" or (m:GetAttribute("MutantBiting") or m:GetAttribute("MutantStunned") or m:GetAttribute("Carried")) or not m.PrimaryPart then
 		return
 	end
 	data.last = now
@@ -341,7 +480,16 @@ end
 
 -- Performance (2026-11-15, phones ran hot): labels refill only on a change, the rig is re-checked once a second, and
 -- monsters farther than FAR_RANGE move every other frame (with twice the step, so at the same speed).
+-- 2026-11-28 (the owner's computer ran hot): a monster outside the camera's view is not moved at all - farther than
+-- VIEW_NEAR from the camera and more than about 75 degrees off where it looks (VIEW_COS; the screen's own corner is
+-- under 65). It picks its motion up when the camera turns back to it.
+-- The same day: beyond VERY_FAR a monster moves every fourth frame, and a big one is animated no farther than
+-- 1.5 times ANIMATE_RANGE (it was the range times its size - three times for the biggest, so every giant on every
+-- farm of the island moved all the time).
 local FAR_RANGE = 60
+local VERY_FAR = 130
+local SIZE_REACH = 1.5
+local VIEW_NEAR, VIEW_COS = 25, 0.26
 local frame = 0
 RunService.RenderStepped:Connect(function(dt)
 	dt = math.min(dt, 0.1)
@@ -349,15 +497,20 @@ RunService.RenderStepped:Connect(function(dt)
 	local labelLang = L.lang()
 	local now = os.clock()
 	local camera = workspace.CurrentCamera.CFrame.Position
+	local cameraLook = workspace.CurrentCamera.CFrame.LookVector
 	local me = Players.LocalPlayer.Character
 	local playerRoot = me and me:FindFirstChild("HumanoidRootPart")
 	local playerPos = playerRoot and playerRoot.Position
 	local bulkParts, bulkFrames = {}, {}
 	for m, data in pairs(models) do
 		if not m.Parent then
+			unclimb(data)
 			models[m] = nil
 		else
-			resize(m, data, now) -- the Small farm monsters setting
+			resize(m, data, now) -- the Small farm monsters setting, and growth
+		end
+		if m.Parent and m:GetAttribute("Carried") and data.climb then
+			unclimb(data) -- (picked up: nothing stands there to climb)
 		end
 		if m.Parent and not m:GetAttribute("Carried") then
 			local zone = m:GetAttribute("Zone")
@@ -379,9 +532,19 @@ RunService.RenderStepped:Connect(function(dt)
 			end
 			local dist = data.parts and data.pivot and (data.pivot.Position - camera).Magnitude or math.huge
 			local far = dist > FAR_RANGE
-			data.parity = data.parity or math.random(0, 1)
-			if zone ~= "Crypt" and data.parts and dist < ANIMATE_RANGE*math.max(1,m:GetAttribute("VisualSize") or 1) and (not far or (frame + data.parity) % 2 == 0) then
-				local dt = far and dt * 2 or dt
+			-- something to climb on (above), for a monster standing on a farm near enough
+			local solid = (zone == "Field" or zone == "Guards") and data.parts ~= nil and not m:GetAttribute("Held") and dist < ZC.Climb.Range
+			if solid and (not data.climb or data.climbParts ~= data.parts) then
+				climb(m, data)
+				data.climbParts = data.parts
+			elseif not solid and data.climb then
+				unclimb(data)
+			end
+			data.parity = data.parity or math.random(0, 3)
+			local stride = dist > VERY_FAR and 4 or far and 2 or 1
+			local seen = dist < VIEW_NEAR or (data.pivot ~= nil and (data.pivot.Position - camera):Dot(cameraLook) > dist * VIEW_COS)
+			if zone ~= "Crypt" and data.parts and seen and dist < ANIMATE_RANGE*math.clamp(m:GetAttribute("VisualSize") or 1,1,SIZE_REACH) and (frame + data.parity) % stride == 0 then
+				local dt = dt * stride
 				local t = now + data.phase
 				local body
 				local alive = false
@@ -425,9 +588,10 @@ RunService.RenderStepped:Connect(function(dt)
 					end
 					local spin = e == "spin" and math.clamp(emoteT / 1.0, 0, 1) * math.pi * 2 or 0
 					local twitch = st.jitter > 0 and math.noise(now * 1.5, data.phase) * st.jitter * 2 or 0
-					body = CFrame.new(data.x + ox, (math.abs(math.sin(data.gait)) * st.bob * w + math.sin(t * 1.8) * 0.035 * (1 - w) + jump) * m:GetScale(), data.z + oz)
+					local _, _, _, _, gBob, gRoll, gLean, gCrouch = Gaits.Sample(data.gaitStyle or "run", data.gait)
+					body = CFrame.new(data.x + ox, (gBob * st.bob * w - gCrouch * 0.22 * w + math.sin(t * 1.8) * 0.035 * (1 - w) + jump) * m:GetScale(), data.z + oz)
 						* CFrame.Angles(0, data.yaw + spin + turnBy, 0)
-						* CFrame.Angles(-(st.lean + 0.1 * w) + pitch + math.sin(t * 1.8) * 0.015 + twitch, 0, math.sin(data.gait) * 0.05 * w + math.sin(t * 0.9) * st.sway * (1 - w) + roll + twitch)
+						* CFrame.Angles(-(st.lean + (0.1 + gLean) * w) + pitch + math.sin(t * 1.8) * 0.015 + twitch, 0, (math.sin(data.gait) * 0.05 + gRoll) * w + math.sin(t * 0.9) * st.sway * (1 - w) + roll + twitch)
 				end
 				local floating=m:GetAttribute("Floating")==true
 				if floating and alive then
@@ -444,6 +608,7 @@ RunService.RenderStepped:Connect(function(dt)
                 local function joint(name,fallback) return m:GetAttribute("Joint_"..name) or fallback end
 				local w = alive and data.walk or 0
 				local gaitSwing = alive and math.sin(data.gait) or 0
+				local gLegL, gLegR, _, _, _, _, _, _, gArmL, gArmR = Gaits.Sample(alive and data.gaitStyle or "run", alive and data.gait or 0)
 				local headYaw = alive and (math.sin(t * 0.6) * 0.4 + math.sin(t * 1.7) * 0.1) * (1 - w) or math.sin(t * 1.3) * 0.12
 				-- the emote's head turn (a positive pitch throws the head back)
 				local e = alive and data.emote or nil
@@ -470,8 +635,8 @@ RunService.RenderStepped:Connect(function(dt)
 				local head = around(joint("Head",NECK) * k, CFrame.Angles(math.sin(t * 2.6) * 0.07 + 0.06 * w - hp, headYaw + hy, math.sin(t * 1.9) * 0.06 + hr))
 				local swing = zone == "Diggers" and 0.75 or 0.12
 				local jArmL, jArmR = joint("ArmL",JOINTS.ArmL), joint("ArmR",JOINTS.ArmR)
-				local armL = around(jArmL * k, CFrame.Angles(math.sin(t * (zone == "Diggers" and 6 or 1.6)) * swing * (1 - w) - gaitSwing * 0.6 * w, 0, 0))
-				local armR = around(jArmR * k, CFrame.Angles(math.sin(t * (zone == "Diggers" and 6 or 1.6) + 1.8) * swing * (1 - w) + gaitSwing * 0.6 * w, 0, 0))
+				local armL = around(jArmL * k, CFrame.Angles(math.sin(t * (zone == "Diggers" and 6 or 1.6)) * swing * (1 - w) + gArmL * 0.6 * w, 0, 0))
+				local armR = around(jArmR * k, CFrame.Angles(math.sin(t * (zone == "Diggers" and 6 or 1.6) + 1.8) * swing * (1 - w) + gArmR * 0.6 * w, 0, 0))
 				if zone=="Guards" then armR=around(JOINTS.ArmR*k,CFrame.Angles(-.55,0,0));armL=around(JOINTS.ArmL*k,CFrame.Angles(-.45,0,-.2)) end
 				if alive and data.emote == "wave" then
 					-- one arm up and out, wiggling hello
@@ -502,8 +667,8 @@ RunService.RenderStepped:Connect(function(dt)
 					armL=CFrame.new(.12*math.sin(t*1.4)*k,.18*math.sin(t*2+1)*k,0)*around(jArmL*k,CFrame.Angles(.08,0,.10))
 					armR=CFrame.new(-.12*math.sin(t*1.4+2)*k,.18*math.sin(t*2-1)*k,0)*around(jArmR*k,CFrame.Angles(.08,0,-.10))
 				end
-				local legL = alive and around(joint("LegL", Vector3.new(-0.35, -0.95, 0)) * k, CFrame.Angles(gaitSwing * 0.6 * w, 0, 0)) or nil
-				local legR = alive and around(joint("LegR", Vector3.new(0.35, -0.95, 0)) * k, CFrame.Angles(-gaitSwing * 0.6 * w, 0, 0)) or nil
+				local legL = alive and around(joint("LegL", Vector3.new(-0.35, -0.95, 0)) * k, CFrame.Angles(gLegL * 0.6 * w, 0, 0)) or nil
+				local legR = alive and around(joint("LegR", Vector3.new(0.35, -0.95, 0)) * k, CFrame.Angles(gLegR * 0.6 * w, 0, 0)) or nil
 				local wing = math.sin(t * 3.4) * 0.42
 				for i, part in ipairs(data.parts) do
 					local group = data.groups[i]
@@ -525,7 +690,11 @@ RunService.RenderStepped:Connect(function(dt)
 					end
 				end
 			end
-			floatIncome(m, data, now)
+			-- (only for monsters near enough to read it - 2026-11-23, performance: a label and two tweens were made every
+			-- three seconds for every monster of every farm in view)
+			if data.pivot and (data.pivot.Position - camera).Magnitude < 90 then
+				floatIncome(m, data, now)
+			end
 		end
 	end
 	if #bulkParts > 0 then

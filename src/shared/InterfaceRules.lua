@@ -3,6 +3,9 @@ local R={Version=10}
 function R.Migrate(d)
  d.settings=type(d.settings)=="table" and d.settings or {}
  for key,value in C.Settings do if type(d.settings[key])~=type(value) then d.settings[key]=value end end
+ -- The camera shake is off by default since 2026-11-29. It was on by default before, so "on" in a profile from then
+ -- is nobody's choice: it is turned off once (settingsVersion 2); whoever turns it on after that keeps it.
+ if (tonumber(d.settingsVersion) or 1)<2 then d.settings.CameraShake=false;d.settingsVersion=2 end
  for _,key in {"MusicVolume","SfxVolume"} do local v=d.settings[key];d.settings[key]=v==v and math.clamp(v,0,1) or C.Settings[key] end
  d.settings.ShowRanges=d.showRanges~=false
  d.receipts=type(d.receipts)=="table" and d.receipts or {};d.upgradeCredits=type(d.upgradeCredits)=="table" and d.upgradeCredits or {}

@@ -12,6 +12,8 @@ W_TreeC={
 {part="Trunk",id=121120583572809,offset=Vector3.new(-0.311,7.092,-0.359),size=Vector3.new(7.026,14.568,7.561),material="SmoothPlastic",transparency=0.0,cast=true,avg="B58B57"},
 {part="Canopy",id=104673111918812,offset=Vector3.new(-0.211,14.332,-0.615),size=Vector3.new(14.456,9.941,15.382),material="SmoothPlastic",transparency=0.0,cast=true,avg="80982B"},
 },
+-- (W_Fence and W_FencePost: since 2026-11-28 the place holds lighter models of the same name in ArtModels, which
+-- ArtKit takes instead - art/lite-v1; these meshes are the fallback.)
 W_Fence={
 {part="Main",id=100167695046295,offset=Vector3.new(0.305,1.54,0.0),size=Vector3.new(8.61,3.08,1.18),material="SmoothPlastic",transparency=0.0,cast=true,avg="B58B57"},
 },

@@ -54,10 +54,11 @@ C.Models.CaveDwellerAssassin="CaveDweller_Assassin_Passive"
 C.Forms.CaveDwellerAssassin={Passive="CaveDweller_Assassin_Passive",Aggressive="CaveDweller_Assassin_Aggressive"}
 table.insert(C.Catalog,{Id="CaveDwellerAssassin",Tier=5})
 C.FarmForms={RingMawFarmer="Aggressive",RingMawPunk="Aggressive",RingMawAssassin="Aggressive"}
-C.Floating={BuckshotDealer=true}
+C.Floating={BuckshotDealer=true,FloatingGrinFarmer=true,FloatingGrinMiner=true,FloatingGrinPunk=true,FloatingGrinKnight=true,FloatingGrinAssassin=true,FloatingGrinKing=true} -- (the Floating Grin: a head and two hands in the air, 2026-11-18)
 for _,row in {{"SirenHead",4},{"BuckshotDealer",5}} do
  local id,tier=table.unpack(row);C.Forms[id]={Passive=id.."_Passive",Aggressive=id.."_Aggressive"};C.Models[id]=id.."_Passive";table.insert(C.Catalog,{Id=id,Tier=tier})
 end
+for _,look in {"Farmer","Miner","Punk","Knight","Assassin","King"} do C.Floating["Riftling"..look]=true end -- (the Riftling hangs in the air too, 2026-11-23)
 -- The rotation (owner, 2026-11-13): the Miner wears the Farmer's body, the Knight the Punk's, the King the Assassin's,
 -- each with an outfit on top (ArtKit.Dress): a hard hat and a pickaxe; a helmet, a shield and a sword; a crown and a cape.
 C.Outfits={};C.Base={}

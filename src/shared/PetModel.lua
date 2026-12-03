@@ -107,13 +107,23 @@ local function cat(model)
  return body
 end
 
+-- The kinds of 2026-11-29 are the owner's models (PetConfig.Art): one mesh a pet, painted by its own vertex colours,
+-- kept in ReplicatedStorage standing on the ground over the origin and facing -Z.
+local function art(model,species)
+ local A=C.Art;local store=A and game:GetService("ReplicatedStorage"):FindFirstChild(A.Store)
+ local src=store and store:FindFirstChild(string.format(A.Name,species));local mesh=src and src:FindFirstChild("Body")
+ if not mesh then return nil end
+ local body=mesh:Clone();body.Anchored=true;body.CanCollide=false;body.CanQuery=false;body.CanTouch=false
+ if A.Scale and A.Scale~=1 then body.Size*=A.Scale;body.CFrame=body.CFrame.Rotation+body.Position*A.Scale end
+ body.Parent=model;return body
+end
 local BUILD={DragonHead=dragon,BedBanker=bed,FacepalmCat=cat}
 function M.Build(pet,parent)
  local model=Instance.new("Model");model.Name=pet.id or pet.species;model:SetAttribute("Species",pet.species)
  local build=BUILD[pet.species]
  local body
- if build then body=build(model)
- else -- an unknown kind: a plain round placeholder
+ if build then body=build(model) else body=art(model,pet.species) end
+ if not body then -- an unknown kind, or its model is not in the place: a plain round placeholder
   body=Instance.new("Part");body.Name="Body";body.Shape=Enum.PartType.Ball;body.Size=Vector3.new(1.4,1.4,1.4);body.CFrame=CFrame.new(0,.7,0);body.Color=Pal.Common;body.Anchored=true;body.CanCollide=false;body.CanQuery=false;body.CanTouch=false;body.Parent=model
  end
  model.PrimaryPart=body;body.PivotOffset=body.CFrame:ToObjectSpace(CFrame.new(0,1,0))

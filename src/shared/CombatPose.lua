@@ -105,9 +105,16 @@ function Pose:GunArms(aiming,tilt,reload)
  local ahead=chest:Dot(f)+(long and .3 or held.rear+.5)+(aiming and .2 or 0)-self.recoil*(long and .05 or .12)-tilt*.15
  local height=math.min(torso.Position.Y+(aiming and (long and .35 or .45) or (long and 0 or .15)),long and math.huge or head.Position.Y-headPart.Size.Y/2-held.top-.05)-tilt*.18
  local side=long and chestPart.Size.X/2+.2 or .45 -- a long gun rides beside the ribs, stock under the arm
+ if held.second then side=math.max(side,.75) end -- a pair: one out to each side
  local grip=CFrame.new(Vector3.new(root.Position.X,height,root.Position.Z)+f*ahead+r*side)*turn
  local hand=self:SolveArm('Right',torso,grip,turn:VectorToWorldSpace(Vector3.new(1,-1.6,.3)))
  if not hand then return false end
+ if held.second then
+  -- a pair (WeaponConfig.Dual, 2026-11-18): the left hand holds its own gun, a mirror of the right
+  local other=CFrame.new(Vector3.new(root.Position.X,height,root.Position.Z)+f*ahead-r*side)*turn
+  self.gunLeft=self:SolveArm('Left',torso,other,turn:VectorToWorldSpace(Vector3.new(-1,-1.6,.3)))~=nil
+  return true
+ end
  local mainFrame=hand*held.grip.C0
  local support=main:FindFirstChild('SupportHand');local magazine=held.model:FindFirstChild('Magazine')
  local point
@@ -181,7 +188,7 @@ function Pose:Step(dt,aim,id,reloading,batLeft,training,drawWeight)
  dt=math.min(dt,.1)
  local ch=self.character;local root=ch:FindFirstChild('HumanoidRootPart');local h=ch:FindFirstChildOfClass('Humanoid')
  if not root or not h then self:Restore();return end
- local player=game.Players:GetPlayerFromCharacter(ch);local now=workspace:GetServerTimeNow()
+ local player=require(script.Parent.Crowd).FromCharacter(ch);local now=workspace:GetServerTimeNow() -- (a player, or a bot: Crowd)
  local function attr(key) return player and player:GetAttribute(key) end
  local digging=attr('DiggingGrave');local koUntil=attr('KnockedOutUntil') or 0;local knocked=now<koUntil
  local equipped=attr('ActiveSlot')==2 and not attr('WeaponHolstered') and not training
@@ -235,7 +242,7 @@ function Pose:Step(dt,aim,id,reloading,batLeft,training,drawWeight)
  local reloadUntil=attr('WeaponReloadUntil') or 0
  local reload=reloading and math.clamp(1-(reloadUntil-now)/require(script.Parent.Config.WeaponConfig)[id].Reload,0,1) or nil
  local tilt=reload and math.sin(reload*math.pi) or 0
- local ready=aim and 1 or 0;local twoHand=id~='Deagle'
+ local ready=aim and 1 or 0;local twoHand=id~='Deagle' and id~='Magnum'
  local lift=(aim and 1.43 or .82)+pitch+self.recoil*.14-tilt*.35
  self:Apply('RightShoulder',CFrame.Angles(lift,self.yaw*.45,-.12-tilt*.25),w)
  self:Apply('LeftShoulder',CFrame.Angles(lift+(twoHand and .1 or -.12)-tilt*.7,self.yaw*.45,(twoHand and .32 or .5)+tilt*.15),w)

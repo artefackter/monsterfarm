@@ -6,8 +6,8 @@ local U={
  Stats={"Damage","FireRate","Magazine","Crit","Reload","Range"},Max=10,
  Step={Damage=.12,FireRate=.06,Magazine=.15,Reload=.05,Range=.04}, -- share of the base value added per level (Reload: taken off)
  Crit={BaseChance=.05,ChancePerLevel=.03,BaseMult=2,MultPerLevel=.2},
- CoinBase={Deagle=500,Double=1000,AK=2500,MP5=6000,M4=12000,Pump=22000,M249=40000,AWP=60000},CoinGrowth=1.7,
- Drop={Chance={.10,.12,.14,.16,.18,.20},Amount={1,1,2,2,3,3},Boss=15},
+ CoinBase={Deagle=500,Uzi=1000,AK=2500,MP5=6000,M4=12000,Pump=22000,M249=40000,AWP=60000,Double=80000,Magnum=110000,Groza=150000,SCAR=200000,Minigun=280000},CoinGrowth=1.7,
+ Drop={Chance={.10,.12,.14,.16,.18,.20,.22,.24,.26,.28,.30,.32},Amount={1,1,2,2,3,3,4,4,5,5,6,6},Boss=15},
 }
 local function number(v) return type(v)=="number" and v==v and v~=math.huge and v~=-math.huge end
 function U.Migrate(d)

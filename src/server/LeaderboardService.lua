@@ -40,6 +40,11 @@ function B.Flush(p)
  local d=D.Profiles[p];if d then publish(p.UserId,d.peakIncome) end
 end
 function B.Forget(userId) B.Published[userId]=nil end
+-- A player whose progress was reset (PetDebug "reset", 2026-11-29) leaves the top: their best income is no more.
+function B.Remove(userId)
+ B.Published[userId]=nil
+ if ordered then local ok,err=pcall(function() ordered:RemoveAsync(tostring(userId)) end);if not ok then warn("Leaderboard remove failed",err) end end
+end
 -- ---- World board ---------------------------------------------------------------------------------
 local function text(parent,size,pos,color,align)
  local l=Instance.new("TextLabel");l.Size=size;l.Position=pos;l.BackgroundTransparency=1;l.TextColor3=color or Pal.Ink
@@ -111,11 +116,16 @@ local function buildFigure(z)
  local m=Instance.new("Model");m.Name="Figure"
  local body=Art.BuildZombie(m,feet,{id="statue",type=z.type,tier=z.tier,mutation="None"})
  local ring=m:FindFirstChild("Ring");if ring then ring:Destroy() end
- m.Parent=statue;m:ScaleTo(SC.Scale);m:PivotTo(feet*CFrame.new(0,Art.PivotHeight*SC.Scale,0));gild(m)
+ m.Parent=statue
+ local scale=math.min(SC.Scale,(SC.Tall or 15)/math.max(m:GetExtentsSize().Y,1)) -- (a giant's best monster lay across the plaza)
+ m:ScaleTo(scale);m:PivotTo(feet*CFrame.new(0,Art.PivotHeight*scale,0));gild(m)
  local e=Instance.new("ParticleEmitter");e.Rate=5;e.Lifetime=NumberRange.new(.7,1.4);e.Speed=NumberRange.new(.5,1.5);e.SpreadAngle=Vector2.new(180,180)
  e.Size=NumberSequence.new({NumberSequenceKeypoint.new(0,.6),NumberSequenceKeypoint.new(1,0)});e.LightEmission=.6;e.Color=ColorSequence.new(Pal.Accent);e.Parent=body
  local light=Instance.new("PointLight");light.Color=Color3.fromHex(SC.Gold);light.Brightness=1;light.Range=16;light.Parent=body;require(S.WorldArt).NightLight(light)
 end
+-- The statue stands in the plaza's middle since 2026-11-28 (owner: "in the centre, in place of the deer, the top
+-- player now stands" - and, when his avatar was put there: "the best monster must stand in the middle, not the
+-- player"): the top player's best monster, gilded, as it always was, now never taller than SC.Tall.
 local function setChampion(entry,z)
  if not statue then return end
  if not z then clearFigure();plaque:SetAttribute("ChampName",nil);plaque:SetAttribute("ChampType",nil);return end

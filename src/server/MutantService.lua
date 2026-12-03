@@ -66,7 +66,8 @@ function M.Damage(a,damage,killer,crit)
     if (a.road or a.giant) and M.OnRoadKill then M.OnRoadKill(who,a,pos) end -- mutagen
    end
   end
-  if a.road and a.boss and killer and D.Profiles[killer] and M.OnBossDefeated then M.OnBossDefeated(killer,pos,a) end
+  -- (a guest of the road - a bot, RoadService.Guests - beats a boss as a player does: the arena opens)
+  if a.road and a.boss and killer and (D.Profiles[killer] or typeof(killer)~="Instance") and M.OnBossDefeated then M.OnBossDefeated(killer,pos,a) end
   if a.giant and M.OnGiantDefeated then M.OnGiantDefeated(killer,pos,a) end
  end
  return true
@@ -160,7 +161,14 @@ function M.Tick(dt,now,night)
   local localPos=plot.Base:PointToObjectSpace(root.Position)
   local half=require(S.Config.ZoneConfig).FarmHalf;if not a.alarmed and math.abs(localPos.X)<=half and math.abs(localPos.Z)<=half then
    a.alarmed=true;fx("Intrusion",a.id,root.Position,a.owner.UserId)
-   if Pets.GetBonuses(a.owner).hasAlarm and now-(M.AlarmTimes[a.owner] or -math.huge)>=C.AlarmGap then
+   -- (the honk twins, PetConfig - 2026-11-29: the raider that steps in stands stunned, as under the shovel's
+   -- knockout, and the geese are seen honking - PetVisuals, "PetHonk")
+   local pets=Pets.GetBonuses(a.owner)
+   if pets.stunSeconds>0 and a.state~="Fleeing" then
+    a.stunnedUntil=now+pets.stunSeconds;a.model:SetAttribute("StunnedUntil",workspace:GetServerTimeNow()+pets.stunSeconds);M.State(a,"Stunned",now)
+    fx("PetHonk",a.id,root.Position,a.owner.UserId)
+   end
+   if pets.hasAlarm and now-(M.AlarmTimes[a.owner] or -math.huge)>=C.AlarmGap then
     M.AlarmTimes[a.owner]=now;rem.PetAlarm:FireClient(a.owner,nil,"mutant")
    end
   end

@@ -9,6 +9,9 @@ function N.Init()
  local world=workspace:WaitForChild('DigAZombie')
  local function track(v)
   if not v:IsA('BasePart') or N.Parts[v] then return end
+  -- (a farm monster's or a grave's parts never stop a raider - and every one of them, as it was made and its
+  -- CanQuery set, had the whole map's list built again: 2026-11-23, performance)
+  if v:FindFirstAncestor('Zombie') or v:FindFirstAncestor('Grave') then return end
   N.Parts[v]=true;N.Dirty=true
   local function changed() N.Dirty=true end
   N.Connections[v]={v:GetPropertyChangedSignal('CanCollide'):Connect(changed),v:GetPropertyChangedSignal('CanQuery'):Connect(changed)}
@@ -24,7 +27,7 @@ end
 function N.Params()
  if N.Dirty then
   local include={};for p in N.Parts do if p.Parent and p.CanCollide and p.CanQuery then table.insert(include,p) end end
-  params.FilterDescendantsInstances=include;N.Dirty=false;N.Rebuilds+=1
+  params.FilterDescendantsInstances=include;N.Include=include;N.Dirty=false;N.Rebuilds+=1
  end
  return params
 end
@@ -33,7 +36,7 @@ function N.ClearSpawn(ground,radius)
  if not hit or hit.Normal.Y<.7 or math.abs(hit.Position.Y-ground.Y)>2 then return false end
  local probe=Instance.new('Part');probe.Name='MonsterSpawnProbe';probe.Anchored=true;probe.Transparency=1;probe.CanCollide=false;probe.CanTouch=false;probe.CanQuery=false
  probe.Size=Vector3.new(radius*2,math.max(6,radius*1.7),radius*2);probe.CFrame=CFrame.new(hit.Position+Vector3.new(0,probe.Size.Y*.5+.1,0));probe.Parent=workspace
- local overlap=OverlapParams.new();overlap.FilterType=Enum.RaycastFilterType.Include;overlap.FilterDescendantsInstances=N.Params().FilterDescendantsInstances;overlap.RespectCanCollide=true;overlap.MaxParts=1
+ local overlap=OverlapParams.new();overlap.FilterType=Enum.RaycastFilterType.Include;N.Params();overlap.FilterDescendantsInstances=N.Include;overlap.RespectCanCollide=true;overlap.MaxParts=1
  local clear=#workspace:GetPartsInPart(probe,overlap)==0;probe:Destroy();return clear
 end
 function N.Visible(a,b) return workspace:Raycast(a,b-a,N.Params())==nil end

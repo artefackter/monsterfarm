@@ -6,7 +6,8 @@ function A.State(p) local s=A.States[p];if not s then s={};A.States[p]=s end;ret
 function A.Blocked(p) return os.clock()<(A.State(p).knockout or 0) end
 function A.CanAct(p)
  local h=p.Character and p.Character:FindFirstChildOfClass('Humanoid')
- return D.Profiles[p]~=nil and h and h.Health>0 and not A.Blocked(p)
+ -- (a bot acts too: its profile is among PlotService.Guests, not the players' - BotService)
+ return (D.Profiles[p] or P.Guests[p])~=nil and h and h.Health>0 and not A.Blocked(p)
 end
 function A.Ready(p) return A.CanAct(p) and os.clock()>=(A.State(p).switch or 0) and not A.State(p).dig end
 function A.Push(p)
@@ -22,7 +23,9 @@ function A.Dig(p,duration)
 end
 function A.CancelDig(p) A.State(p).dig=nil;p:SetAttribute('DiggingGrave',false) end
 function A.Slow(p)
- local s=A.State(p);local c=require(S.Config.RoadConfig);s.slow=os.clock()+c.HitSlowDuration
+ -- (not renewed: nothing slows a runner again until HitSlowRest after the last slow ended - RoadConfig, 2026-11-23)
+ local s=A.State(p);local c=require(S.Config.RoadConfig);if os.clock()<(s.slow or 0)+c.HitSlowRest then return end
+ s.slow=os.clock()+c.HitSlowDuration
  p:SetAttribute('MutantSlowUntil',workspace:GetServerTimeNow()+c.HitSlowDuration)
 end
 function A.Knockout(p,duration,direction,distance)

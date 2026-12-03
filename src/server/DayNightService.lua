@@ -7,11 +7,16 @@ local RunService = game:GetService("RunService")
 local D = {}
 
 local LOOK = {
+	-- The day is the day of the map the owner imported as the look he wants (2026-11-28: "it does not look as it
+	-- does in the library I connected" - the ground came out pale and neon, the wall dark): that map's own numbers
+	-- from its script - clock 14, brightness 3, its two ambients - with no haze, no tint and no exposure of ours on
+	-- top. (Ours were: clock 14.2, brightness 1.7, exposure 0.05, ambient 132,132,148, outdoor 145,144,162, shift
+	-- 255,244,228, density 0.08, haze 0.3, tint 252,250,246, saturation and contrast 0.06.)
 	day = {
-		Clock = 14.2, Brightness = 1.7, Exposure = 0.05,
-		Ambient = Color3.fromRGB(132, 132, 148), Outdoor = Color3.fromRGB(145, 144, 162), Shift = Color3.fromRGB(255, 244, 228),
-		Fog = Color3.fromRGB(195, 225, 240), Density = 0.08, Haze = 0.3, AtmosphereColor = Color3.fromRGB(205, 228, 240),
-		Tint = Color3.fromRGB(252, 250, 246), Saturation = 0.06, Contrast = 0.06,
+		Clock = 14, Brightness = 3, Exposure = 0,
+		Ambient = Color3.fromRGB(110, 110, 120), Outdoor = Color3.fromRGB(150, 150, 160), Shift = Color3.fromRGB(0, 0, 0),
+		Fog = Color3.fromRGB(195, 225, 240), Density = 0, Haze = 0, AtmosphereColor = Color3.fromRGB(205, 228, 240),
+		Tint = Color3.fromRGB(255, 255, 255), Saturation = 0, Contrast = 0,
 	},
 	night = {
 		Clock = 23.6, Brightness = 1.25, Exposure = 0.12,
@@ -45,6 +50,10 @@ local atmosphere, correction, bloom, sky
 
 local function setup()
 	atmosphere, correction, bloom, sky = ensure("Atmosphere"), ensure("ColorCorrectionEffect"), ensure("BloomEffect"), ensure("Sky")
+	-- (the place carries a ColorGradingEffect on the "Retro" tone curve, which clips bright colours - the lawn went
+	-- neon under it: off, so the engine's own curve draws the world as it draws that map)
+	local grading = Lighting:FindFirstChildOfClass("ColorGradingEffect")
+	if grading then grading.Enabled = false end
 	Lighting.GlobalShadows = true
 	Lighting.ShadowSoftness = 0.35
 	Lighting.EnvironmentDiffuseScale = 0.5

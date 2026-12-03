@@ -579,3 +579,1069 @@ return {}
 -- the grave onto the carrier's back (the head rides there too), into a dropped grave, into the bag and onto the
 -- farm. The farm's graves keep their marks. The Small farm monsters setting now draws them about as tall as the
 -- player's own character (it was 2.4 studs, a pet's), a rarer or merged one a little taller.
+-- The same day the owner added painted icons for the two pets and the seven melee weapons
+-- (art/pets-melee-icons-optimized-v1). They replace the 3D pictures wherever those were drawn: the melee shop and
+-- its header, the hotbar slot, the stats line, quest cards; the pets menu, a pumpkin's case and the reveal. One
+-- picture per pet for every rarity - the card's colour tells the rarity. Facepalm Cat has no picture and stays 3D.
+-- Also 2026-11-17: the pumpkins became pet cases (owner: "let us change the pumpkins to pet cases") - Pet Case, Big
+-- Case, Golden Case, Lunar Case; prices, odds and ids (Pumpkin..., PumpkinConfig) are as they were, only the names,
+-- the words "hatch"/"pumpkin" in texts and the pictures changed (art/roblox-import-v1/tools/build_cases.py builds
+-- and renders the cases). And a weapon skin case (owner: "skin cases are needed too"; inside "only the three
+-- Kalash skins" for now; "for Zombucks, a duplicate gives half back"): Config.SkinCaseConfig, bought at the weapon
+-- stall from the skins menu for $50K, the pet case's window and spin. The Kalash skins are no longer free with the
+-- gun: a skin has to be owned (WeaponSkins.Owned); one a player already wore stays theirs.
+-- The Small farm monsters setting draws them 1.4 times the player's height now (owner: "you have shrunk them a lot
+-- again - a little bigger").
+-- Later that day (owner: "Slendrina one-shots the player at any distance"; a reference game's screenshots - "I would
+-- like a Monsterdex like this", "look how big the money mountain should be", "at a million speed I cross this in
+-- 2.17 seconds; here with a big speed I still run like a turtle"; "money may drip only for 3 hours after leaving"):
+--  * No blow takes more than RoadConfig.MaxBlow hearts (3 of 5): from the fourth location blows were doubled twice
+--    and Slendrina's charge took 6. Her scream reaches 20 studs, not 28. Measured: her charge now leaves 2 hearts.
+--  * Speed: 16 + 25*log10(1+points/400), at most 160 (RoadConfig); monsters follow it; lunges, wind-ups, pauses and cooldowns by Pace.
+--  * The money heap is a mountain of stacked balls, up to 12 studs across the foot and 29 tall (BankService).
+--  * The Monsterdex shows the tapped monster beside the list (picture, rarity, income, reward, the button) and one
+--    "Claim all" along the bottom (InterfaceService "dexAll" with "all").
+--  * Offline income already ran for three hours at most (RewardConfig.OfflineCap=10800): nothing to change.
+-- 2026-11-17, evening. Three bosses a location (owner: "three bosses a location, not one" - asked how: "three arenas
+-- a location; lengthen the short locations"; who: "the families of the same location"). The road is 5500 studs
+-- (it was 3900; the locations are 780 to 1160 long), and every location has three pockets on alternate sides
+-- (RoadProgression.Arenas, 18 in all). An arena's number is no longer its location's: Progression.Location(k) gives
+-- that, and BossCfg, Fights, Guard, Arena and the "Boss" attribute speak in arena numbers. A location's first two
+-- arenas hold bosses of its other families (plain road forms, named as the families: Verity, Stalker; Longmaw,
+-- Siren Head; Slenderman, Mimic; Granny, Slendrina's Mom; Dredge, Viscera; Summoner, Dealer), its third the boss it
+-- had. Each arena has its hoard and its main grave; the cemetery stays by the last. Obstructions keep their places
+-- as fractions of a location (RoadConfig.Walls).
+-- The same day monsters' clocks follow the speed (RoadConfig.Pace): wind-ups and the pause after a blow shorten by
+-- the location's pace, the waits between a boss's attacks by its square root; legs may step up to 30 rad/s.
+-- 2026-11-18 (owner: "the damage registration problem again - bosses from Granny on hit from some unreal range";
+-- "all the humanoid mobs have the same movement animation - I would like variety"; "if a monster catches the player
+-- stealing a grave it should not kill - it takes 1 HP and hits, the player flies off as from the players' melee
+-- weapons; the stronger the monster, the further").
+--  * Measured at Granny's: a charging boss was drawn up to 27 studs behind where it was (the picture followed at
+--    no more than twice its usual pace, a charge goes three times it since the speed rebalance) - MutantVisuals now
+--    follows a lunge at once. And a boss with its pack took 7 to 9 hearts in one instant: hits are RoadConfig.HitGrace
+--    apart now (after: 2-3 hearts every 0.6 s), and a boss's own bite reaches three quarters as far.
+--  * Gaits (shared/Gaits): a family walks its own way - prowl, scuttle, shamble, limp, lope, bound, stalk, glide,
+--    stomp, sprint - on the road (MutantAnimation) and on the farm (ZombieVisuals).
+--  * A boss catching the thief of its grave: one heart, a knock-down and a flight of 16 to 40 studs by location
+--    (RoadConfig.Boss.Chase.Hit); the grave stays on the thief's back until the hearts run out.
+--    Corrected the same day (owner: "the grave must fall - the boss knocks it out, it stays where the boss hit the
+--    player"): the blow drops the grave on the spot and the boss goes back to bed; the grave keeps its boss, so
+--    lifting it again wakes it.
+--  * Out of hearts, the game hung with a connection icon (owner): the place streams and pauses the client when what
+--    is around it has not arrived, and the runner was put by the gate with none of the island loaded (measured: a
+--    0.5 s pause in Studio, seconds on a phone). The gate is sent to the client first, the runner held meanwhile
+--    and moved after (RoadService send; the Blood Moon's evacuation too). After: no pause.
+-- 2026-11-18, later (owner: "new enemies, new location concepts, new weapons, new skins are in the assets; and a
+-- feature to take 2 weapons - cyclic: first the main list of guns, then the paired gun"):
+--  * Five guns - Uzi, Magnum, Groza, SCAR, Minigun (WeaponConfig; ArtModels Gun<Id>), earned by kills in locations
+--    7-10 and 12 - and 33 skins, three a gun (WeaponSkins.Sets; ArtModels Skin_<Weapon>_<Skin>, painted pictures
+--    Icons modal_skin_<Skin>), in three more skin cases of eleven (SkinCaseConfig). The skins page lists every gun.
+--  * Paired guns (WeaponConfig.Dual, WeaponRules.EarnedDual): with the whole list owned it starts over as pairs -
+--    the starting gun's at once, the others by their Unlock kills counted anew (d.dualKills). A pair is the gun in
+--    each hand firing in turn: twice the rate and the magazine. Measured: the 25th second-lap kill in location 2
+--    gave the Kalash pair, magazine 60 for 30.
+--  * Five families - Pale Watcher, Pale Grinner, Longfinger, Blind Crawler, Floating Grin (MonsterFamilies; six
+--    looks each on the farm, the aggressive form on the road). The animatronic models in the art folder were left
+--    out: they are the characters of an existing game.
+--  * Twelve locations: SCP prison, shopping mall, pizzeria, zoo, distorted reality, dark space after the cave
+--    (RoadProgression: the road is 12800 studs, 36 arenas), built from art/road-expansion-kit-v1 (WorldConfig theme
+--    .Kit, RoadArt KITS). Owner: "only the new families" there - one or two kinds a location, bosses of the same
+--    families coming back (RoadMonsterRules). MaxSpeed 190; recommended speeds 6M to 600M.
+--  * MonsterSize.Heights: the low, long Crawler and the all-head Grin stand 8 studs, not 12 (the Crawler was 20
+--    studs long and wide).
+--  * Balance of locations 7-12 (owner: "balance of locations 7-12"): they carry on the curve of the first six -
+--    with the location's own gun, no upgrades, a plain monster takes 1.8 to 2.8 s (the cave: 1.5), a boss 83 to 142 s
+--    (the cave: 75); the first draft had 2 to 5 s and 94 to 258 s. Two hearts a bite, wind-ups as long as the
+--    cave's, speeds doubling 5M to 160M (RoadConfig.BiomeHealth, BiomeDamage, Pace, Boss.Level; RoadProgression).
+--  * The five guns' shop pictures are drawn flat like the older ones (owner: "proper 2D icons - they are 3D in
+--    the shop"): art/roblox-import-v1/tools/gun_icons.py, a toon side view with ink lines and a thick outline.
+--  * "At high speed the mobs eat as if from afar": a bite that needs 6 to 7 studs landed with the monster 13 to
+--    26 studs behind a runner at 72 studs a second, and drawn 16 to 36 behind. The monsters judge by where the
+--    runner has got to (RoadConfig.Lead) and a fast monster's picture is carried on between the server's updates
+--    (MutantVisuals). After: 8 to 14 studs, drawn 8 to 13 for most.
+--  * The backrooms' doorways are open (one solid block ran each partition's whole width).
+-- 2026-11-20 (owner: "let the treadmill train the player's HP besides the speed - playing became hard at once, the
+-- mobs one-shot"): hearts are trained with the speed (d.healthPoints, RoadRules.Hearts, RoadConfig.HeartLog) - 5 at
+-- the start, 8 at 10K points, 11 at 170K, 15 at 2.5M, 20 at 160M, at most 25; an older profile's health points start
+-- as its speed points. A new heart rises over the head on the treadmill. Measured at the fourth location with 170K:
+-- 11 hearts, five bites before the gate (it was three).
+-- 2026-11-22 (owner: "in a boss fight it may simply stop taking damage"): a ray shot from inside a part does not
+-- find it, and a late boss's hitbox is 7 studs across and 28 tall - with it standing over the shooter the gun found
+-- no target (CombatController.aimPoint) and the server's pellets flew through it (WeaponService.Fire). Measured: 0
+-- damage in 9 s from inside the hitbox, 370 to 430 after; in a free fight the boss was unaimable for a fifth to a
+-- quarter of the samples. Also the far side of the last arena, past the road's end, was not "the road": a
+-- fighter there was no runner, the boss ignored them and healed (RoadService within / IsOnRoad).
+-- 2026-11-22/23 (owner: "let us start bringing in donations for Robux"; the list, prices and words agreed): the
+-- Robux store - Config.StoreConfig, StoreRules, StoreService. Two passes (x2 Zombucks through ZombieService.Bonus,
+-- x2 Training through RoadRules.Rate), three coin packs worth 30 minutes, 3 and 12 hours of income, a rising in a
+-- boss fight (Road.Down: the fallen fighter lies held for 10 s and may get up with full hearts), and the upgrade
+-- boards' credits at 49 R$. The store opens from the "+" on the cash in the corner. Nothing is sold until its
+-- Roblox id is set: a thing with Id 0 is not shown. Measured with the debug commands: a pack 6.48M at 3600 a
+-- second and 12.96M with the pass; a treadmill step 3, then 6; down, risen with full hearts, the fight going on.
+-- The same day the two passes and eleven products were created through Open Cloud and their ids set.
+-- 2026-11-23 (owner: "reset all progress of all players"): profiles moved to the store GrowAMonster_v3 and the income
+-- board to its v3, as on 2026-11-14 - the old stores are left as they are, so naming them again restores everything;
+-- game passes are Roblox's and stay. It takes effect when the place is published.
+-- The same day (owner: "bring the skins icon out as an attractive button on the interface"): a skins button at the
+-- hotbar's end (CombatController) opens the skins page from anywhere; a skin case no longer needs the stall.
+-- 2026-11-23 (owner: "the mobs seem to attack the air and the damage comes to me", "they hit you when you are on
+-- the other side of the arena", "very strong desyncs"): who says a blow landed - RoadConfig.Judge, RoadService
+-- Road.Offer / Road.Answer, MutantVisuals. The guess of where a runner is (Lead, 2026-11-18) stood up to 43 studs
+-- off the moment a fast runner turned, and the blow landed there. Now a moving runner's own client answers
+-- whether they were in the blow as their screen shows it; the server only offers it. Measured at 107 studs a
+-- second in the village: every heart lost with a monster drawn within 5 to 8 studs, 0 to 2 bites in 30 s of
+-- running; in a boss fight 31 blows in 40 s, each with a monster at the runner's side or its marked ground under
+-- them, none from across the arena.
+-- The same day ("with monsters close 30 to 50 percent of the bullets go nowhere, or it does not shoot at all"):
+-- the server threw shots away by when they arrived (WeaponConfig.RateSlack) - 58 of 145 in Studio; after, none.
+-- A shot is now also counted as its shooter saw it (WeaponConfig.Lag), the gun fires at arm's length whichever
+-- way the body faces (CloseAim), and a monster standing in front of the one aimed at is shot instead of nobody.
+-- The same day ("you need 3 to 4 times the recommended speed", "the backrooms cannot be passed"): a location's
+-- plain monsters run at .85 of its recommended runner, one that has bitten stands .8 s over its bite, and the
+-- slow of a bite is not renewed (RoadConfig.MonsterSpeed, BitePause, HitSlowRest). Bites in 30 s of running
+-- without a shot, before and after: the city at 40K 20 and 2, at 233K 12 and 2; the backrooms at 10K 20 to 28 and
+-- 3 to 6, at 40K none.
+-- The same day ("in the pets, show the pet's stats and rarity plates of different colours"): a pet's card has its
+-- rarity on a plate and a rim of the rarity's colour, what it gives on its picture, and a tap says it in words.
+-- The same day (owner: "a donation for faster grave growth?", "add an obvious donation button?", "sell donation
+-- packs - offers limited in time"; forms, names, prices and words agreed): StoreConfig, StoreRules, StoreService.
+--    x2 Grave Growth, a pass for R$ 149 (GraveService.Time: a Golden grave 240 s instead of 480), and Grow All Now
+--    for R$ 29: every planted grave ripens; not offered while nothing grows, and a receipt that finds nothing
+--    growing ripens the next grave planted instead (d.growCredit).
+--    Starter Pack, R$ 99, for 48 hours from a profile's first visit, once: zombucks worth 6 hours of income (at
+--    least 60K), 3 risings and a skin case that opens by itself. Weekend Pack, R$ 149, on Saturday and Sunday
+--    (UTC), once a weekend: 12 hours of income (at least 150K) and 5 risings. Roblox has neither timers nor
+--    discounts: each pack is its own product, on offer by our clock (the player's Offer_<Key>), and off its offer
+--    it is neither shown nor prompted. In the store they lead the page in gold with the time left under the price.
+--    The store's button: a second tile beside the skins button (above it where the day clock leaves no room), with
+--    the soonest offer's time left along its foot; the "+" by the cash stays.
+--    Checked in Studio with the debug stand-ins (/buy, /storetime, /firstjoin): the offers begin and end on time,
+--    each purchase gives what it says once. Roblox's own purchase window was not gone through.
+--    And at the graves themselves (owner, to "a Grow All Now button right by the graves on the farm?": "yes, add
+--    it"): over the grave of yours with the longest still to grow, just above its timer, a button with the
+--    product's name and price (UIController, GrowAllOffer); only its owner sees it, and only while a grave grows.
+-- 2026-11-23, a list of ten from the owner.
+-- 1 ("the windows are not adaptive, they smear; all of them must adapt and look good; the design may change"):
+--    every window is fitted by UIStyle.FitModal - scaled as a whole, never below a readable scale (.66; .74 on a
+--    touch screen), shorter instead with its contents scrolling, and only then smaller. The smear was the canopy,
+--    one painted picture stretched to the window's width: the weapon workshop was a 1600x900 poster with it at twice
+--    its width and five of thirteen gun tabs off the right edge - now a 900-wide window like the rest
+--    (WeaponUpgradeView). Quests and rewards scroll too. In Studio a phone's screen is stood in for by the PlayerGui
+--    attributes FakeScreen and FakeTouch. Looked at for 1096x636 and a pretend 800x360; no real phone.
+-- 5, 6, 7: the Uzi is the second gun and the double barrel the ninth (their strength swapped with their places);
+--    a gun's pair comes with the gun five places on (WeaponRules.DualNeed) - it lay behind all thirteen guns; the
+--    three Kalash skins and their case are gone, the other cases moved up a name.
+-- 4: the admin commands work in the live game for Config.AdminConfig ("/a ..." in chat; PetDebug.server).
+-- 10, 2, 9: the island is a square (ZoneConfig.Island), the wall along its sides, the ruins gate in the middle of
+--    one and the Blood Moon bridge across from it; the plaza a square of lilac paving with the stalls along its
+--    sides; six farms, three either side of the avenue, each 144 x 144 with eight soil beds either side of a grass
+--    path (PlacementConfig.Soil) - monsters stand on the beds only - and no stepping stones. Monsters grow
+--    (ZombieConfig.Grow): from .3 of their size to all of it in 45 s to 25 min by rarity, the rarest to three times
+--    the commonest; and can be climbed (ZombieConfig.Climb): unseen boxes and a ladder on each side, made on each
+--    client. Measured: a 13.6-stud ladder climbed, the character stood 12 studs up on the monster.
+-- 8: the audit's worst were two lists of every solid part of the map built anew for every pellet (server) and
+--    twelve times a second with a gun out (client): both are kept now (WeaponService.Walls, CombatController walls).
+--    Also: the weapon state is sent when it changes, not four times a second; no label is made for a far monster's
+--    income; nothing is compared on the client while no window is open; one click detector a monster, not one a
+--    part; a monster's parts no longer make the raiders' map be listed again. Not measured in frames: Studio in the
+--    background is held at 15 a second.
+-- 3 (more monsters on the locations, some repeat): not done - locations 7 to 12 share five families and a new
+--    family is new art (a road form and six looks) and new names; put to the owner.
+-- The same day, after the owner looked at the square island ("increase the distance between the farms, and a little
+-- more room in the centre - everything has become too close; the walls must be made bigger"): the island is 620
+-- across (Island.Half 310), the farms 60 studs apart in their rows (were 22) and 46 from the plaza, the plaza 104
+-- across (was 88) with a 48-stud lawn, the wall 58 high and 6 thick with larger stones (was 42 and 4).
+-- ("The monsters put on the beds are spread unevenly, close to the centre; their hitbox is small, they are hard to
+-- pick up"): "Place best" seats each monster where it has the most room (PlacementConfig.Auto, PlacementRules.
+-- FindFree) - twelve came out over all eight beds; and each of your own monsters carries an unseen box to click, never
+-- smaller than a player (ZombieVisuals). Not clicked in a test: the tools here cannot click.
+-- 3, the monsters ("yes, do it"; "the names you propose - I will agree"): seven original families, built by
+-- art/roblox-import-v1/tools/build_monsters_v3.py - Shackler (the prison), Mannequin (the mall), Doughboy (the
+-- pizzeria), Twinfang (the zoo), Riftling (the rift), Hollownaut and Starmite (space) - a road form and six looks
+-- each, 49 models in ReplicatedStorage.ArtModels. Every location 7-12 now has two families of its own (the five of
+-- 2026-11-18 one each, space the two new ones): road monsters, the middle arena's boss, and the graves. An eye on
+-- stalks was drawn first for the rift and dropped as too close to a well-known creature. Run in locations 9, 11
+-- and 12: they spawn, are shot and named; no painted portraits yet (the 3D one is shown).
+-- Their portraits (owner: "yes, draw them"): 42 pictures, 512 square, rendered from the models themselves in the
+-- painted ones' manner - the whole figure, three-quarter view, a dark outline grown round it
+-- (art/roblox-import-v1/tools/monster_icons_v3.py -> monster-icons-v3, Icons modal_monster_<Id>). Seen in the
+-- crypt's cards: every one painted, no 3D stand-in left.
+--
+-- 2026-11-24. The windows' look, and the lists at the screen's edge. Owner, with three pictures of another game's
+-- plain dark list panels: "can we adapt the modals to this? ... We can drop this bulky header, just bring the
+-- modals' UI to a more modern look. 1. Let the crypt icon we have answer only for a mini list of the graves growing
+-- on the plot, with a handy way to open them. 2. Move the Auto-fire icon to the level of the reload icon, as its
+-- continuation, so that it looks right on a phone too. 3. In place of the Auto-fire icon a Plot icon must appear:
+-- the monsters planted, where the best can be put out and so on; a monster's income must be shown here too."
+-- Taken from the pictures: the layout (a slim title bar, compact rows with one button each, a foot of bulk
+-- actions). Not taken: their look - the studded bricks and colours are that game's own; ours is the game's violet,
+-- cream and gold.
+--  * UIStyle: a window is a flat dark-violet panel, its title a slim violet bar (58 pixels where the painted canopy
+--    took 108 and overhung the frame), what lies in it flat cream cards; no pictures in the chrome (art/ui/market is
+--    no longer shown). Text on the window's dark is light (UIStyle.OnDark). Every window is built through the same
+--    functions, so all of them changed at once; the main ones are 30 pixels lower. FitModal keeps a margin of the
+--    screen now that nothing overhangs.
+--  * The side list (UIController, More.sideSetup): one small window by the right-hand icons, not a modal. The
+--    crypt's icon opens Graves - the graves in the bag (Choose), those planted with their clocks and a Dig button on
+--    each ripe one, Dig all and the store's Grow All Now with its price; a dot on the icon counts the ripe ones. The
+--    Plot icon (its own picture: art/roblox-import-v1/tools/ui_icon_plot.py) opens Plot - the monsters out, best
+--    earners first, each with its income and a To crypt button; Place best, Store all, and Crypt for the whole
+--    window (which also still opens at the crypt's building). The card of a monster just dug steps in front and the
+--    list comes back after it. On a phone the list takes the screen's height. No new words: all are the crypt's.
+--  * Auto-fire's switch is a round button beside Reload, by the hotbar (CombatController); Reload stays in place
+--    while the gun is out, pale when there is nothing to reload, so that the pair does not come apart. The store's
+--    tile, where the day clock leaves it no room in the row, stands over the hotbar's end (it stood where the round
+--    buttons are).
+--  * The tutorial's "put a monster out" flashes the Plot icon, and its Place best counts for the step (Main).
+-- Seen in Studio at 1096x636 and on a pretend 800x360 touch screen: the crypt, gunsmith, Monsterdex, store, quests,
+-- workshop, settings, pets, the pet case and the dug monster's card; both lists pressed through (dig, dig all,
+-- choose, to crypt, place best, store all, crypt). Not seen: a real phone, the Roblox purchase window from Grow All
+-- Now, the prestige question (only its text colour changed).
+--
+-- 2026-11-24, a list of eight from the owner.
+-- 1 ("the quests are very weak, in rewards"): a quest paid 1, 3 and 5 minutes of the farm's income and never more
+--    than 5M. Now 5, 10 and 20 minutes (QuestConfig.Rewards; the store's smallest bag is 30), least 1K, 3K and 8K,
+--    no ceiling a farm reaches. All three done: Stone x3, Marble x2, Golden x2 or Lunar x1 by the farm's income
+--    (were Stone x2, Marble x1, Golden x1), and 2 to 8 mutagen with them. Quests picked before are picked again.
+-- 2 ("the daily rewards are very weak too, there is no point in coming in"): the week was 500, Stone, 3K, Marble,
+--    20K, Marble x2, Golden. Now 10 minutes of income (least 2K), Marble, 3 mutagen, half an hour (least 10K),
+--    Golden, 6 mutagen, and two hours on the seventh day (least 75K) - RewardConfig.Daily, RewardConfig.Coins.
+--    The numbers are mine; the owner may want others.
+-- 3 ("in the pets, show the pet's stats and rarity plates of different colours"): both were there since 2026-11-23
+--    and small; the plate and the number in the picture's corner are larger. The cat has no number: it gives nothing.
+-- 4 ("add a 2D icon for the facepalm cat"): its picture, shot from the same blocks as its model
+--    (art/roblox-import-v1/tools/pet_icon_cat.py, Icons.modal_pet_FacepalmCat).
+-- 5 ("the crypt on the player's farm has stayed round. Adapt"): the cemetery is a square yard in the back-right
+--    corner, 44 across, paved in the old lilacs; two of its sides are the farm's fence, the opening faces the heap
+--    (PlacementConfig.Cemetery, PlacementRules.InCemetery; layout 51 moves a grave that no longer fits).
+-- 6 ("move the workbench" - not said where): from the front corner, where it was wedged between a bed and the fence
+--    behind whatever grew there, to the back fence between the treadmill and the cemetery, facing the farm.
+-- 7 ("the corner farms have very little room between the wall and the farm"): 27 studs to the island's end walls
+--    against 61 to its sides. The island is longer along the road (ZoneConfig.Island.HalfZ 344, across it 310 as
+--    before): 61 both ways. The ruins gate and the arena's bridge moved out with the walls.
+-- 8 ("make the wall one colour, without the teeth"): each stretch is one smooth dark-grey block, flat on top; the
+--    brickwork, coping, battlements and tufts are gone (about 1,500 parts with them).
+-- Seen in Studio: the farm from above, the cemetery with six graves placed by the server, both ends of the island,
+-- a run in the first location, the three windows, a daily gift taken (the zombucks came). Not seen: a Blood Moon
+-- fight on the moved arena, the night raid's way round the square yard, a real phone.
+--
+-- 2026-11-27, three things from the owner.
+-- "You changed the ground at the crypt. Bring the previous ground back, please": the square yard of 2026-11-24 was
+--    paved with plain slabs in two lilacs. The previous ground is the purple patch (checker tiles, pale rim stones,
+--    bones, tufts - cemetery_round.py); the same ground is built as a square for the yard
+--    (art/roblox-import-v1/tools/cemetery_square.py -> Cemetery_Square.glb, PlotService takes
+--    ArtModels.Cemetery_Square when it is there, the round patch in the square yard when it is not). The upload
+--    waited for the owner: Studio had been restarted and its MCP refused it - "Scope 'asset:read' has not been
+--    granted"; granted the same evening, the model went up (asset 98188979157729) and into ArtModels. The yard
+--    stays a square: only the ground was asked for. Seen in Studio: the yard from above and from the ground, the
+--    crypt on it, four graves planted, no stones across the opening.
+-- "Making the world square was a mistake. Let us bring the round centre back" ("the centre" is the owner's word
+--    for the whole island with the farms: "the centre's walls", 2026-11-15; the square was "change the central
+--    location from a circle to a square", 2026-11-23): the island is round again (ZoneConfig.Island.Radius 380, the
+--    old island mesh), the wall a circle of 96 flat stretches - still one smooth dark grey, 58 high, as asked on
+--    2026-11-24 - the plaza the old round promenade with its stalls in a ring (InterfaceConfig.Zones and
+--    SocialConfig as they were), and the six farms stand on a ring 240 from the middle, every gate to the plaza
+--    (ZoneConfig.Farms; 60 degrees apart, the road between the first two, the Blood Moon bridge between the last
+--    two). The farms keep their size, beds and yard of 2026-11-23, so the ring is wider than the old one (167): 43
+--    studs between neighbours' front corners, 56 from a farm's back corners to the wall. The plaza's lilac paving
+--    of 2026-11-23 went with the square; the paths to the arena's bridge stayed. The arena's banners no longer
+--    hang over its name (they had since the towers grew with the wall).
+-- "Reduce the number of beds by one, the monsters' growing must start from the very smallest": three beds either
+--    side of the path, not four - the row nearest the house and the cemetery is gone (read as one row: seven beds
+--    would leave the two sides unequal; put to the owner); layout 52 moves a monster that stood there to a free seat.
+--    A monster starts 2 studs tall whatever its rarity (ZombieConfig.Grow.Height; it started at .3 of its full
+--    size: 3.6 studs for a common one, 11 for a mythic) and grows to its full size in the same time as before.
+--    The debug "give" seats monsters on the beds like "Place best" (its fixed grid no longer met a bed).
+-- Seen in Studio: the plaza and the farms from above, a farm from above, the ruins gate and the arena's arch in the
+-- round wall, the plaza from the ground, five monsters of four rarities half a minute old (2.1 to 8.9 studs),
+-- the migration on made-up profiles. Not seen: the whole island in one picture (nothing is drawn from that
+-- height in Studio), a night raid, a Blood Moon fight, the road beyond its gate, a real phone.
+-- The same evening ("reduce the centre to its previous size, it has become too big"): the island is 640 across
+-- (ZoneConfig.Island.Radius 320; it had come back 760 across), the farms' ring 218 from the middle, the farms turned a
+-- little towards one another so that the wider gaps are the road's and the bridge's (Farms.Angles). The measure is
+-- the round island of before the square, which was 490 across with farms of 100: the same 15 studs or so between
+-- neighbours' front corners, 17 from a farm's back corners to the wall and 26 from the middle of its back; 31
+-- between the two farms the road passes (it was 61 then). With farms of 144 the island cannot be as small as it
+-- was: at a ring of 197 their corners touch. Seen in Studio: the plaza and farms from above, the ruins gate from
+-- between the first two farms, the wall behind a farm.
+-- Later the same evening ("no, the centre does have to be made smaller: it is huge now and the distance between the
+-- farms is large. Take the tiles from the centre towards the players' farms away. Take the mini bushes in the centre
+-- away too"): the island is 544 across (ZoneConfig.Island.Radius 272) and the farms 120 x 120 (FarmHalf 60; 144
+-- since the beds came) - six farms of 144 cannot stand on a smaller ring than they did. The farm keeps everything
+-- it had, closer together (PlacementConfig: beds 44 by 15, the cemetery a yard of 40, the heap, the treadmill and
+-- the workbench between the house and the cemetery); layout 53 gives every grave and monster a spot anew. No path
+-- tiles from the plaza to the farms' gates (the two to the ruins gate and the arena's bridge stay), no small bushes
+-- or tufts on the lawn. Seen in Studio: the whole island from above - at this size it fits one picture - and a farm
+-- with eight monsters and five graves placed by the server.
+--
+-- 2026-11-27, "the most important update" - the owner, with a picture of another game's bright stud baseplate and
+-- chunky interface, and two free kits put in kits/ (.rbxm): "1. I want the ground as in the reference; the open kits
+-- have it already; it must be lego ground. 2. I have added free UI kits for the game to kits/. Let us replace our UI
+-- with what is there, replace everything - the windows and the icons, absolutely all of it."
+-- The kits: "UIverse Ready to Use HUD Kit Free" (UI by UIverse, icons by @gvesster) and its "Roll Animation & Reward
+-- Reveal Kit". Their README: free to use in games, paid ones too; credit appreciated; not to be resold, the icons
+-- not to be repacked. No credit line is shown in the game: any new words are the owner's to agree.
+-- Looked at by loading the two files into Studio with their scripts taken out (a copy in Studio's content folder for
+-- the moment of GetObjects, then removed) and putting the kit's HUD on a test screen. Only the picture's ideas that
+-- the kits themselves carry were used; nothing was copied from the other game.
+--  * The ground (GardenEnvironment): the island's lawn and the plaza's are a plain bright green under the kit's stud
+--    tile, a stud a stud (it was a painted grass texture). The road's locations keep their own floors.
+--  * The interface (shared/UIKit, new: the kit's recipe; UIStyle calls it, so every window changed at once): stud
+--    faces with a gradient, a black outline and a white inner ring; 3D buttons with a dark lip; windows with a dark
+--    tiled body and a coloured stud title bar across their top, the kit's stripes, an icon and a red X; heavy white
+--    Montserrat letters in a black outline everywhere (FontKeeper; it has Cyrillic). A text object given a face
+--    keeps its Text and shows it through a label over the face (UIKit.Mirror) - so old code that writes .Text or
+--    .BackgroundColor3 into a button still works, and a colour written that way goes through UIStyle.Pair.
+--  * Icons: the kit's sheet of 64 and a few single pictures (UIKit.Sheet, Images; UIStyle.KitIcons names which of
+--    this game's icons they replace): zombucks, speed, hearts, damage, mutagen, the menu buttons, the windows'
+--    title icons, reload, auto-fire, the messages' pictures. Monsters, graves, guns, melee weapons, pets, cases,
+--    skins and the sun and moon are the game's own things and keep their own pictures: the kit has none for them.
+--  * Done through the kit: every window of UIController (crypt, gunsmith, melee stall, pet cases, pets, Monsterdex,
+--    quests, daily rewards, store, settings, house, leaderboard, info, the dug monster's card, the pet card), the
+--    weapon workshop, the night and boss-arena help (kit windows now, not painted pictures), both side lists, the
+--    menu buttons, the stats, the hotbar and its round buttons, the messages (the kit's toast: a picture and
+--    outlined letters, no strip).
+--  * Not done yet: the kit's roll animation for the cases (they still open with the game's own spinner), settings
+--    as switches (they are the kit's buttons), the boss bars, the 3D upgrade boards on the farms and the prestige
+--    question (they have their own drawing code), a hover effect on buttons. The kit's own screens that this game
+--    has no use for (codes, wheel, trade, skill tree) were not brought in.
+-- Seen in Studio at 1096x636: the HUD, and the windows named above, each opened; the console clean. Not seen: a
+-- phone-sized screen with the new look, the road's HUD in a fight, a real phone.
+--
+-- 2026-11-28, "change the dark grey background of the windows, please" - the owner, the day after the kit. The dark
+-- grey was the kit's own body colour, taken as it was. It is violet now (UIKit.Body 76, 48, 142 with a lilac line
+-- inside the outline; the wells in it - UIKit.P.card and dark - deeper violets): the owner named no colour, and
+-- violet is this game's own (its windows before the kit, the cemetery's ground). Everything built on K.Window
+-- follows: the menu windows, the workshop, the night and arena help, and the two side lists - they are the same
+-- body, left grey they would have been the odd ones out. The workshop's unlit level pips went from grey to a deep
+-- violet with it. Not changed: the head-up display (the hotbar's navy slots, the slow-mode switch's grey track).
+-- Tried on the live pets window before choosing: an indigo blue (44, 56, 134) and a bright blue (38, 104, 208) -
+-- both read well too; the bright one sits close to the "rare" tiles. Changing it again is the four lines in UIKit.
+-- Seen in Studio: crypt, pets, pet cases, quests, daily rewards, store, settings, gunsmith, Monsterdex, house,
+-- leaderboard, workshop, a side list; the console clean.
+-- Later the same day ("no, let us try several variants", then "pumpkin"): the owner did not take the violet. Nine
+-- bodies were shown on the live pets and store windows, repainted on the client and laid out as two numbered
+-- sheets - violet, indigo, blue, sky, teal, night blue, plum, pumpkin, light - and the owner chose pumpkin:
+-- UIKit.Body 156, 86, 38 with a 240, 170, 100 line, the wells (UIKit.P.card, dark) deeper browns. The workshop's
+-- chips that have no colour of their own (prices, the balance) were the kit's navy, a cold patch on the new body:
+-- they are wells now (P.dark), and its unlit level pips a deep brown. The head-up display is as it was.
+-- Seen in Studio with the pumpkin body: crypt, pets, pet cases, quests, daily rewards, store, settings, gunsmith,
+-- Monsterdex, house, leaderboard, workshop, a side list; the console clean. Not seen: a phone-sized screen.
+--
+-- 2026-11-28, evening: "finish what is left of the kit: the case roulette and the switches, and for the windows let
+-- us choose the sky blue after all" - the owner.
+--  * The windows' body is sky blue (UIKit.Body 84, 160, 236 with a pale line; the wells - P.card, P.dark - deeper
+--    blues): number 4 of the nine shown that day, taken instead of the pumpkin. The "rare" tiles and the blue title
+--    bars (gunsmith, Monsterdex) are close to it in tone and stand apart by their black outlines only.
+--  * The case roulette is the kit's roll ("Roll Animation & Reward Reveal Kit", the second file in kits/):
+--    UIKit.RollCard and the reel's furniture, run by UIController's caseSpin for both the pet cases and the weapon
+--    skin cases. Fifty cards roll from left to right under two pointers that jump at every card, the middle card
+--    bigger, a divider each side of it and an arrow at each end, all glowing and breathing; five seconds, slowing,
+--    to stop on the 44th - what the server gave - which swells under a burst in its rarity's colour. A card is its
+--    rarity's colour with the picture on it and no words. Then the prize is shown as before, now with the kit's
+--    rays turning behind it and a pop. The kit's numbers are kept (50 cards, the 44th wins, 5 s, the ease, the
+--    sizes of the middle and side cards); its own screen - a ROLL button over a blurred world and a "YOU GOT ..."
+--    line - is not used: the roll lies in the case's window, in a well, and the prize's own card says what came.
+--    Not the kit's way: no canvas groups (the strip's ends fade under two gradients of the well's colour, a card's
+--    slanted glints are one gradient) - pets without a painted icon are 3D pictures, and the look is the same.
+--    Sounds (SoundConfig RollTick, RollWin, RollRolling): the tick and the win are the kit's own - the only sounds
+--    in the game that are not from Roblox's licensed library (the rule of the first notes); the kit's licence
+--    lets a game use them. The roll's pictures are fetched as a case's window opens: on the very first spin the
+--    pointers arrived late.
+--  * Settings are the kit's rows (UIKit.Switch, Slider): the name on the left, a switch on the right (a green knob
+--    to the right is on, a red one to the left is off; a press anywhere on the row turns it), the two volumes
+--    sliders in steps of 5% with the percent beside them, sent when the finger lets go. The kit writes ON / OFF
+--    beside a switch: not added - new words are the owner's to agree. The language buttons are as they were.
+-- Seen in Studio: the settings (a switch pressed and read back from the player's attribute, a volume set to 35%),
+-- a pet case and a skin case spun - the strip in its middle, the stop, the prize; a logged spin: 50 cards, 36 ticks
+-- (the first cards pass faster than a tick can repeat), one win sound, the burst at 5.4 s, the prize at 6.7 s - and
+-- every window again in the sky blue; the console clean. Not seen: a phone-sized screen, a real phone, the slider
+-- dragged by a finger (a test's mouse does not reach the interface: its value was set through the same function).
+--
+-- 2026-11-28, night. Owner, with pictures of the kit's own screens (Store, Rebirth, Index, the Lucky Wheel) and of
+-- our HUD: "Can we take this into our game? And a very big task: can we do EVERYTHING in the game in a lego style?
+-- Enemy models, locations and so on ... like the floor in the centre now. Bring back the old icons of mutagen, of
+-- zombucks, of the plot, of quests, of pets, of the crypt [and, a message later, of the heart]. The game icons came
+-- out not great: some unclear lego background with a darkening. The crypt, the players' houses, the beds, the floor
+-- of the crypt's cemetery - absolutely everything towards lego. Centre the active HUD, it is shifted now; move
+-- zombucks and cases to the right, to the day's countdown."
+--  * Icons: those seven are the game's own pictures again (they are simply out of UIStyle.KitIcons).
+--  * "A lego background with a darkening" was a fault of mine, not a look: UIController's buttons carry a UIPadding
+--    (8 pixels at the sides) and it squeezed the kit's face, so the dark lip showed round it as a frame - on every
+--    button, plainest on the HUD's square ones. UIKit's pieces now reach back out over a frame's padding (`fit`).
+--  * The hotbar was centred already; the two shop tiles (skins, the store) hanging on its right end made it look
+--    pushed left. They stand in a tray by the day clock now (CombatController `placeTray`): in a row to the clock's
+--    left where that leaves a clear gap after the bar, else above the clock if the right column of buttons ends
+--    higher, else in the row with the bar a little smaller.
+--  * Lego: one material, not a picture per thing - StudStyle. A MaterialVariant of studs (maps drawn by
+--    art/roblox-import-v1/tools/stud_material.py; the colour map is clear but for the studs' light and shade, so a
+--    part keeps its colour) stands in for every solid material. The ground, the crypt and its cemetery, the houses,
+--    the beds, fences, trees, the plaza, the road, monsters, pets and guns are all studded by it, with nothing added
+--    to the world. Neon and glass stay; so do the players' own bodies and clothes (the world's Plastic parts are
+--    turned to SmoothPlastic instead of standing Plastic in). The lawn's own stud tile is gone with it; the road's
+--    painted grass stays (without it that floor is its dark base colour).
+--    A game script may not make a MaterialVariant ("cannot write BaseMaterial, lacking capability Plugin" - it had
+--    worked from Studio's test console, which has more rights): the 18 variants live in the place, put there by
+--    art/roblox-import-v1/tools/stud_variants.lua, and the game only says which stands in for what.
+--    What it is not: the monsters are their own shapes in stud plastic, not figures built of bricks - that would
+--    be new art for each of them. Meshes with a painted texture get the studs as relief only.
+--  * The kit's screens are one script of the kit that builds them (UIPackClient): our windows already use its
+--    recipe. Its Rebirth is our prestige, its Index our Monsterdex, its Store our Robux store laid out as packs; the
+--    Lucky Wheel is a feature we do not have (prizes, how a spin is earned, a price and words to agree). Not begun.
+-- Seen in Studio (1096 x 576): the HUD before and after, the farm, the cemetery, the house, the plaza, the road's
+-- start, the player beside the gate; the console clean. Not seen: a wide screen (the tray's place there is by
+-- arithmetic), a phone, low graphics (there the studs are the colour map alone), the further locations and bosses.
+--
+-- 2026-11-28, later that night. Owner: "yes, carry them over" (the kit's Rebirth, Index and Store onto our prestige,
+-- Monsterdex and store), and while that was being done: "the grey wall round the world does not fit, let us pick a
+-- wall of a better colour; and in the ruins the walls are low"; "take the lego effect off the windows' background
+-- and off the icons, please".
+--  * Prestige (InterfaceController prestigeConfirm) is the kit's Rebirth screen: a pink bar with the level it takes
+--    you to, the income multiplier now and after as two plates with an arrow, a card with what goes and what stays
+--    and the price in a bar, the green and the red button. It stands on a screen of its own (PrestigeLayer, over the
+--    windows' shade) and the HUD steps aside for it (PlayerGui's PrestigeOpen). Only words that were there.
+--  * The store is the kit's Store screen: a pack on offer is a banner (its picture in rays, what is inside as tiles,
+--    the time left, the price), the passes coloured cards two abreast, the rest cards three abreast. No captions
+--    over the groups - the kit's are words we do not have.
+--  * The Monsterdex was this layout already; from the kit's Index it took the count of all found at the bar's right
+--    end and a tick on a location found in full. Not its All / Found / Missing tabs (new words).
+--  * Studs are off the windows' body and wells (UIKit.BodyStuds, the dull pairs) and off the buttons that only hold
+--    a picture - the HUD's, the hotbar's slots and round buttons (UIKit.Plain, studs = false). Bars, text buttons and
+--    coloured cards keep theirs.
+--  * The stud material turned the WHOLE WORLD WHITE at graphics levels of 5 and below (seen when Studio's automatic
+--    level dropped; the same at 1 and 3, fine at 10 and 21): a colour map with alpha shows the part's colour only on
+--    the higher levels. The map is grey without alpha now - the engine multiplies it by the part's colour on every
+--    level (seen at 1, 3, 5, 10 and 21 on test plates and at 1 and 21 in the world after a fresh start). Colours are
+--    a tenth darker for it: the plate is 0.90 so that the studs' lit edges can be lighter than it.
+--  * The ruins' walls are 40 studs to the coping (two courses of 20 x 20; they were two of 10), with the pillars at
+--    the arenas' openings six over them as before; no more parts, and the wall you cannot pass was 44 already.
+--  * The island wall's colour is the owner's to choose: nine numbered colours were shown on the live world (repainted
+--    on the client for the picture, nothing kept). PlotService's STONE is the line to change.
+-- Seen in Studio: the prestige window, the store from top to bottom, the Monsterdex with four monsters found, the
+-- settings and the crypt without studs on the body, the HUD, the taller walls from above and from the path; the
+-- console clean. Not seen: a phone, a real device's low graphics (only Studio's own levels), the further locations.
+--
+-- 2026-11-28, the wall's colour. Owner, of the nine shown: "Sand. Do not forget the gate: it will have to be fitted
+-- to the new colour too."
+--  * The island wall is sand, E0C48A (PlotService STONE; it was the dark stone 5B5760).
+--  * The gate to the ruins (RoadArt.BuildEntrance) is sandstone with it: its blocks four sands round the wall's own,
+--    copings, battlements and the cores behind the blocks a darker sandstone, the spires red-brown tile (they were
+--    dark slate), the brass brighter so that it reads against sand, the threshold's paving sand too. Iron, the dark
+--    windows, the wood of the sign and the shutters, the red banners and the skulls are as they were.
+--  * Not touched: the Blood Moon arena's arch on the far side of the island (dark violet towers under red caps - its
+--    own ominous look, not the wall's stone) and the farms' wooden gates.
+-- Checked by reading the colours back from the running world (the 90 wall stretches, the gate's blocks, copings,
+-- spires, finials and threshold). NOT seen: Studio's 3D view drew plain white in every capture that evening - in
+-- Edit mode too, and with the stud material switched off - so there is no picture of the sand wall with its gate;
+-- the wall alone was seen in sand on the sheet of nine.
+--
+-- 2026-11-28, evening: the look after another place of the owner's. Owner, with pictures of it: "honestly, the lego
+-- wrapping makes the eyes ripple. Look at the picture again, it is a little different there. Also attached what
+-- colour I want the walls and the gate, how the decorations should look"; then: "I have imported it into the place,
+-- those components are already there"; and, when I began drawing a texture like its own: "why repeat it? Can we not
+-- simply use it? There must be no lego effect on the money heap."
+--  * What that map does (read from the import, the model UnGroup): only the ground and the walls carry studs - one
+--    dark, mostly clear texture (6372755229: a soft checker with small studs) over the part's colour - and whatever
+--    stands on the ground is plain blocks. StudStyle does exactly that now, with that map's own numbers: the lawn
+--    and the road's floors 6ADE5C / as they were under the texture 8 studs to a tile, the island wall 965C34 with
+--    it 16 to a tile and a green slab 4 studs tall along the top. The stud MATERIAL no longer stands in for anything
+--    (Studs.Everything = false): monsters, the houses, the crypt, the beds and the money heap are smooth plastic.
+--    That takes back the "absolutely everything in lego" of the day before, on the owner's own second thought.
+--  * Trees are that map's models, cloned (ReplicatedStorage.StudKit: Tree, DeadTree - copied from the import in
+--    Studio; ArtKit kitTree): every Trunk-and-Canopy tree and every twisted or dead tree. The four "friendly"
+--    trees between the farms had faces: they are plain kit trees now. No grass tufts - the owner took the small
+--    plants out of the centre on 2026-11-27.
+--  * The gate to the ruins: its blocks four browns round the wall's, copings darker earth, spires dark slate again.
+--  * The road's own walls keep their locations' colours, without the texture (their blocks are two-tone already).
+--  * The import itself: it lay in Workspace with a server script of its own switched on (GameServer: data, plots,
+--    trade, leaderboards) - that would have run inside this game. I moved the whole model to ServerStorage, where
+--    nothing in it runs or is drawn; nothing in it was deleted or changed.
+-- Checked by reading the running world: no material stands in for another; the lawn, 90 wall stretches and their
+-- 90 tops and 12 road floors carry the texture with those numbers; the trees are kit parts; the money heap has no
+-- variant and no texture; the gate's colours; the console clean. NOT seen: every capture of the 3D view came back
+-- plain white again (the scene itself was in order: lights, sky, no screen over it, 60 frames a second).
+--
+-- 2026-11-28, later: "No. It does not look as it does in the library I connected." Seen at last (the owner had the
+-- game running, so captures drew): the ground came out pale and neon and the wall dark - the import's pieces under
+-- OUR light - and the checker on the round wall began anew on each of its 90 stretches.
+--  * The day is that map's day (DayNightService LOOK.day: its script's clock 14, brightness 3 and two ambients;
+--    no haze, tint, exposure or warm shift of ours), and the place's ColorGradingEffect on the "Retro" curve is
+--    switched off as the game starts - it clipped bright colours. Night and Blood Moon keep their own numbers.
+--  * Along a stretch of the island wall the texture's tile is cut to fit a whole number of times (StudStyle), so
+--    the checker runs across the joins as on one long wall.
+-- Seen in Studio beside a picture of the import: the island by day from above, the wall behind a farm, the gate, the
+-- ground up close (the "studs" of that texture are a fine grid inside each square), and the night. Left as they
+-- are, and now showing the engine's own rough stone since no stud material covers them: the Blood Moon bridge's
+-- dark walls and floor.
+--
+-- 2026-11-28, the ruins in that look. Owner: "bring the bridge and the ruins' walls, the boss arenas to the same
+-- look" (the island's had just been agreed: "yes, it matches").
+--  * As that map's own zones are - each in its own colours, the same texture on floor and walls, a slab along a
+--    wall's top. The road's wall is now RoadService's own wall shown (it was unseen, with RoadArt's two courses of
+--    blocks, a coping and buttresses in front of it - those are no longer built): one plain wall a stretch, in the
+--    location's first wall colour, the slab in its cap colour; the wall across the road's far end the same.
+--  * A boss arena keeps its shape: the floor (ArenaSand, ArenaSandInner) and its ring of stands carry the texture.
+--    Arenas of the kit locations are models and stay as they are.
+--  * The Blood Moon: the bridge's floor and the arena's floor carry the texture, the stands too; its colours are
+--    its own (dark violet and blood red - as that map's own dark zone keeps its colours).
+--  * The engine's rough stone, sand and concrete are gone from the whole world: such parts are smooth plastic
+--    (StudStyle ROUGH). Metal, wood and cloth are as they were.
+-- Seen in Studio: the road's start with its walls, the first boss arena from the road, the bridge, the Blood Moon
+-- arena; read back: 48 road walls with 49 slabs, 1,062 stands textured, no wall blocks, no rough material left; the
+-- console clean. Not seen: the other eleven locations and their arenas, a phone.
+--
+-- 2026-11-28, the plaza, the paths, the road's graves, the pets' list - and the studs, a fourth time.
+--  * Owner, with a picture of a block-built round plaza: "can we change the centre? Redo it fully after the
+--    reference; take away the tiles that lead to the ruins and the players' farms - delete them altogether; and all
+--    the roads inside the centre, to the players' farms and so on, are to be the one that lies in the ruins' first
+--    location." The plaza (PlotService decoratePlaza): peach paving with a purple ten-sided ring, a statue in the
+--    middle in place of the slime fountain (a golden antlered monster climbing out by its gravestone, built of
+--    blocks), a low fence of purple-capped posts with lanterns and bunting, open where a path arrives. The paths:
+--    the first location's earth path - its colour and darker edges - from the plaza to the ruins gate, to the Blood
+--    Moon bridge and to every farm's gate (eight ways; the picture has four). Kept: the stalls and boards where
+--    they stood, and there are three stalls, not the picture's four - a skins stall would be a new thing with new
+--    words. Not taken from the picture: flowers and loose rocks (the owner took the small plants out on 11-27).
+--  * Owner, with a picture of a location's fenced mini cemetery: "take this off the roads; back to graves simply
+--    lying at random on the road, not in these places." RoadConfig: the same number of graves a location, each at
+--    a place of its own across the road's width (a fixed seed), no cemetery built. This takes back 2026-11-15.
+--  * Owner, with pictures of the Plot list and the pets window: "the pets too must move to the same interface as the
+--    crypt and the plot, not a window like this." The pets' button opens a side list (UIController More.side
+--    "pets"): a row a pet - picture, name, rarity in its colour and what it gives, Equip / Take off, the small
+--    cross that lets it go - and "Equip the best" along the foot. The window's words, no new ones.
+--  * Owner, with close pictures of his other game running: "we have lost the lego effect on the tiles ... look how
+--    the mobs and everything round them look. This we have lost, and it is very, very much needed." The imported
+--    map's texture is a plain grid in a checker with no studs in it; the running game has studs on the ground, the
+--    walls and the mobs. StudStyle, fourth look: the stud material stands in for every solid material again, its
+--    colour map redrawn as that game's stud - a rounded square with a dark outline, flat, grey without alpha; the
+--    ground and the walls carry the same studs on the checker as a texture drawn here (its tile fits a stretch of
+--    the round wall) over a plain variant; the money heap alone has none (Plastic).
+-- Seen in Studio: the plaza from above and from the ground, the eight paths, the ground with studs up close, monsters
+-- on the beds, the road with its wall and no cemetery, the pets' list open (a pet equipped from it: 0/2 -> 1/2);
+-- read back: no graveyards, the heap's 147 parts Plastic, the console clean. Not seen: the statue from every side,
+-- the further locations, a phone, low graphics for this map (the grey-map rule was proved on the earlier one).
+--
+-- 2026-11-28, the centre once more. Owner, with a picture of the plaza from above: "the distance between the roads
+-- is uneven, I would like it even after all. The centre must be bigger; in the centre, in place of the deer, the top
+-- player now stands. And again: I want to refactor the centre fully, including the models of the stalls, the chest
+-- and the rest. Not one of the centre's things may stand in a road's way." And: "replace the little zombies behind
+-- the counters with stylised R15 avatars."
+--  * Even roads: the farms stand every 45 degrees (ZoneConfig Farms.Angles -45, 45, -90, 90, -135, 135), so the eight
+--    paths out of the plaza are 45 degrees apart. For that the farm ring grew from 184 to 224 (at 45 degrees their
+--    inner corners met) and the island from 272 to 304; the plaza from 41 to 56.
+--  * The middle: the top player's statue (LeaderboardService; SocialConfig.Statue.At is the plaza's middle) - his
+--    avatar as an R15 figure, stripped and gilded, 15 studs tall; his best monster stands in if the avatar cannot be
+--    fetched, and it too is held to that height (a giant's lay across the plaza). The block-built deer monster went.
+--    The plaque's words are as they were (they name the best monster and its owner): new words are the owner's.
+--  * The stands are built of blocks (server PlazaStands): four stalls with striped roofs, a counter and a sign with a
+--    picture on its front; the quest board; the information board; the reward chest; the gift box. Eight of them,
+--    one in the middle of each gap between two paths (InterfaceConfig.Zones: 22.5 degrees off a path, 39.5 out) -
+--    nothing stands where a path comes in. The fourth stall is the skins' (the picture has it): it opens the skins
+--    page under the page's own name.
+--  * A stall's keeper is a block-bodied R15 figure in the stall's colour under a purple cap, made by the engine from
+--    a description with colours only.
+-- Seen in Studio: the island from above (eight paths evenly), the plaza, a stall with its keeper, the statue with
+-- the top player's golden figure; the console clean. Studio had no place open when this was to be tried: the place
+-- was opened from the shell and the helpers pointed at the new session.
+--
+-- 2026-11-28, the statue again. I had read "in the centre, in place of the deer, the top player now stands" as the
+-- player's own avatar and put a gilded R15 figure of him there; the owner, twice: "the best monster must stand in
+-- the middle, not the player." So the statue is what it always was - the top player's best monster, gilded, with his
+-- name on the plaque ("Best monster: ... Owner: ...", the old words; a plaque naming the player alone was agreed and
+-- taken back within the hour) - only moved to the plaza's middle and never taller than SocialConfig.Statue.Tall.
+-- Seen in Studio: a golden Deer King on the plinth in the middle, the plaque with its old words.
+--
+-- 2026-11-28, night: studs on surfaces only. Owner: "take the lego effect off everything except the surfaces (the
+-- floor, the beds, the roads and so on)", and at once: "the walls too must stay with the lego effect." StudStyle:
+-- the stud material stands in for nothing (the place's stand-ins were cleared in Studio as well); the checker
+-- texture stays on the ground, the plaza's floor, the road's and the arenas' floors and on every wall; beds with
+-- their borders, the hub's paths and the road's, house and stall floors, the plaza's kerb and ring, the gate's
+-- threshold and the arenas' rims ask for the stud variant by name; a farm cemetery's floor - a painted model - has
+-- the checker texture on its top. Monsters, pets, guns, houses, the crypt, stalls, fences, trees, the statue and
+-- the money heap are smooth.
+-- Seen in Studio: a farm (beds and ground studded, monsters, fence and house smooth), the plaza, the road's start,
+-- a cemetery up close; read back: no stand-in, 6 cemetery floors textured, the named surfaces on the variant; the
+-- console clean. Not seen: the kit locations' painted floors (models with their own texture: the variant does not
+-- show on them), a phone.
+--
+-- 2026-11-28, late night: no studs, and the owner's own models for the centre.
+--  * Owner: "all in all, take this lego effect out completely, we did not manage to make it. Let there be none of
+--    these lego bumps then." StudStyle lays no studs anywhere: the ground and the walls carry the imported map's own
+--    texture again (a soft checker with a fine grid - the look agreed that afternoon as matching it), every thing is
+--    smooth plastic, nothing asks for a stud variant (they stay in the place, unused).
+--  * Owner: "new models for the centre have appeared in the project's root. Apply them, please" - art/center-review-v2
+--    (eleven GLBs with a comparison picture beside the reference). Uploaded through Open Cloud (upcenter ids), put
+--    into ArtImportV5, normalised into ArtModels under their own names. On the plaza now: PlazaPaving (scaled from
+--    its 52 studs to the plaza's 60), FenceBunting stretches between the paths' mouths, a LanternPost either side of
+--    each mouth; the stands are Gunsmith, Brawler, PetNursery, Skinner, QuestBoard, InformationBook (the tips' book
+--    in place of the information board and its text on a sheet) and RewardChest. The gift box has no model and stays
+--    the block one. InteractionRing is not used: the client already draws each stand's ring. The stalls are 16.6
+--    wide, so the plaza grew to 60 and each stall stands 11.4 behind its entry circle, clear of the paths either
+--    side. The keepers (R15 figures) stand inside behind the counters.
+--  * The top farmers' board stood at (-49,0,-16) - right where the pets' stall came. It stands now by the fence in
+--    the one gap between two paths that has no stall (SocialConfig.Board.At = 20.3,0,-49; the group gift's box,
+--    when a group is set, will stand in front of it). It is still the old painted board model: the owner's set
+--    has none for it.
+-- Seen in Studio: the plaza from above (eight paths, nothing in any of them), each of the four stalls with its
+-- keeper behind the counter, the chest and the quest board, the book of tips, the board, the statue with the best
+-- monster on it; the farm, the plaza and the road without studs; the console clean. Not seen: night (whether the
+-- models' lantern glass glows), a phone. The paving's fine dots are the owner's own texture on that model.
+--
+-- 2026-11-28, night: the farm laid out after the owner's picture.
+-- Owner, with a picture of a farm seen from above its gate: "can you change where things stand on the farm like
+-- this?" On it: four beds in one column down the left half, the house in the back-right corner, under it at the side
+-- fence the workbench, then the treadmill lying across, and the cemetery in the front-right corner by the gate; the
+-- heap, the boards of the house and the scarecrow where they are now. Done so (PlacementConfig, RoadConfig.
+-- TreadmillSpot with a Yaw, InterfaceConfig.Boards.Treadmill): beds 52 by 19 (the same soil as six of 44 by 15), the
+-- cemetery the same yard turned half round about the farm's middle - so PlotService counts its inner fences from
+-- whichever corner it fills, and saved graves keep their places about the crypt (PlacementRules.Migrate, layout 54:
+-- x, z -> -x, -z; monsters take seats on the new beds). One thing is not as in the picture: there the crypt's door
+-- looked at the side fence; here the yard's opening and the door look at the farm's middle, so that one can walk in.
+-- Seen in Studio: the farm from above its gate beside the picture, the right side from the middle; the treadmill
+-- counts training on its belt and not beside it or at its old spot; the console clean. Not seen: a profile with
+-- many graves and monsters going through the migration (the test one has three graves and eight monsters), night.
+--
+-- 2026-11-28, night: performance - lighter fence and plaza models, less work every frame.
+-- Owner: "let us take up optimisation. The device has started to run hot. What can we do?" - then "yes, begin" to
+-- the first three measures: the farms' fence, the plaza's models, monsters far away.
+-- Measured first (one player, 8 monsters, the widest view of the island): about 370 thousand triangles, of them 37%
+-- the farms' fence (372 stretches) and 30% the plaza's new models; scripts no more than about 2 ms a frame; the
+-- ground's checker textures and the screen interface cost nothing measurable.
+--  * The fence and the plaza models are built of small boxes with bevelled edges - 44 to 108 triangles each where a
+--    plain box has 12, the bevel 0.01 to 0.08 of a stud wide. art/roblox-import-v1/tools/debevel.py rebuilds every
+--    such box plain, keeping its place, material, picture and vertex colours, and leaves whatever is not a box (and
+--    any bevel wider than 0.12) as it is. Lighter copies in art/lite-v1/models (asset ids in its README): W_Fence 784
+--    -> 208 triangles, W_FencePost 272 -> 48, the four stalls about 14 thousand -> 3.7 to 5.3, FenceBunting 576 ->
+--    192, LanternPost 728 -> 168, QuestBoard 2728 -> 1256. They stand in ReplicatedStorage.ArtModels under the same
+--    names (W_Fence and W_FencePost there override the old meshes of ArtManifestEnvironment, which stay as the
+--    fallback); the heavy plaza models are kept in ServerStorage.ArtHeavyV1.
+--    The same scene with either set, graphics fixed at level 15: the island from above 486 -> 346 thousand
+--    triangles, the plaza 358 -> 256, standing by a stall 172 -> 88, one's farm from its middle 276 -> 198.
+--    (On automatic quality the total hardly moved: Studio spent what was saved on finer distant models.)
+--  * Every frame, for nothing: both leaves of every farm's gate were moved though they stood still (72 parts); the
+--    treadmill's stripes and arrows were placed whether it ran or not. Now a leaf at rest is put in place once, the
+--    belt is laid out only while it runs within range.
+--  * Monsters and the stands' circles outside the camera's view are not moved (more than about 75 degrees off where
+--    it looks and farther than 25 studs). Beyond 130 studs a monster moves every fourth frame; a big monster is
+--    animated no farther than 1.5 times the range (it was the range times its size, 390 studs for the biggest).
+-- Seen in Studio: heavy and lighter models side by side (fence, stall, bunting, lantern, quest board) - no
+-- difference to the eye from 14 studs and farther; the old and the new fence stretch in one place coincide; the farm
+-- and the plaza as before; gates no longer among the moving parts; the console clean. Not measured: the graphics
+-- card's time (Studio runs in the background here), a phone, the owner's own device.
+--
+-- 2026-11-28, late evening: the run sound, the admin panel, speed without a ceiling, the Dredge's tail.
+--  * Owner: "bring the character's running sound back, just make it quieter". It had been silenced on 2026-11-15
+--    ("remove the walking sounds"). EffectsController holds Roblox's own "Running" loop at 0.2 (it comes at 0.65),
+--    times the player's sound-effects volume. Seen: it plays while the character runs, stops with it, follows the
+--    slider.
+--  * Owner: "let us make an Admin Panel - I have put an admin kit into the project's folder - so that one can test in
+--    the game". The kit (UIverse Admin V1) is a panel over a third-party command engine, HD Admin: about a thousand
+--    scripts that by default fetch their newest version from the internet at start, with roles, bans and its own
+--    shop pages. The game already has its admin commands (PetDebug.server, "/a ..." since 2026-11-23), so the engine
+--    is NOT installed: only the kit's interface is used, with no script of the kit's in it
+--    (ServerStorage.AdminPanelKit, art/ui/admin-kit). The server puts a copy into an admin's PlayerGui (in Studio -
+--    anyone's); AdminPanel.client runs it: the crown button or F2, cards for the commands by group, a search, a
+--    Players page to pick whom a command is for, the command bar and RUN; the answer comes as the kit's toast and as
+--    the chat line it always was. The line goes through Remotes.AdminRun into the very function the chat uses, with
+--    the same check. The captions are the kit's English ones (Commands, Players, RUN, SUCCESS, ERROR, the role
+--    badge); the group names on the chips - Resources, Farm, Weapons, World, Road, Store, Tutorial - are mine and
+--    wait for the owner's word. Seen: the panel opens, 50 cards, a command changes the profile, an unknown one
+--    answers ERROR, a command for a named player works. Not done by hand: the clicks themselves.
+--    (Putting the kit's file into Studio's own content folder to load it was refused by the permission check; the
+--    interface went in as an uploaded model instead.)
+--  * Owner: "a friend who is playing now has 20M speed, and still the mobs of a location that recommends 2M catch him.
+--    The speed configuration must be reworked so that this does not happen - as in Steal an Egg. The speed limit
+--    must be taken off altogether." See RoadConfig (CarryFair, HitSlowEase) for the reasoning and the numbers: no
+--    ceiling on the run; whoever chases a runner with a grave is slowed by the grave's share too; a bite slows the
+--    less, the further the runner has outgrown the location. Measured, 20M points, a Lunar grave, night, 30 s for
+--    the gate from the cave: 4 bites before, 1 after, the monsters near the runner 5.4 -> 1.8 at a look. With exactly
+--    the recommended 2.5M the same run is still 4 bites - the location stays dangerous for one who has just reached
+--    it. 5 billion points run 193 studs a second, a trillion 251.
+--  * Owner, with a picture: "the Dredge has a problem in its model, the scales on its tail flicker". Faces of
+--    different pieces lay in one plane on top of one another (192 triangles in the body of every Dredge, more in the
+--    full models). art/roblox-import-v1/tools/unflicker.py lifts the smaller piece's face by 0.02; the seven models
+--    are fixed, uploaded again, and only their meshes are swapped in the art library. The other families have the
+--    same flaw to a lesser degree - not touched.
+-- Not seen: any of this on a phone or in the published game; a boss's chase of a thief after the change was only
+-- run for errors, not measured.
+--
+-- 2026-11-28, night: the flicker taken out of every monster, and the plaza's dead glow masks.
+-- Owner, asked whether to take the same flicker out of the other families: "yes, fix it". All three sets the game
+-- uses - monsters-lite, monsters-v2-lite, monsters-v3, 168 models - went through
+-- art/roblox-import-v1/tools/unflicker.py (three passes; the tool now moves a face away from the plane on the side it
+-- already was, so nothing that lay under a surface comes up). No faces of different pieces lie in one plane any
+-- more; about 80 triangles in 20 files are still within 12 mm of another. Every model was rendered before and after
+-- from five sides (tools/flicker_check.py): no more than 0.45% of the pixels differ, the Dredges' scale stripes
+-- aside. 142 models were uploaded again and only their meshes swapped into the art library (the seven Dredges were
+-- done before); each part kept its place, attributes, picture, box collision and automatic detail.
+-- Seen in Studio: monsters of ten families on the farm, whole; the first sixty models checked part by part against
+-- the uploads (417 parts carry the new meshes), the other 82 reported no failure.
+-- By the way: the plaza models' glow masks (the stalls' lanterns, the lantern posts, the quest board) pointed at
+-- pictures that do not exist ("rbxassetid://6") - the upload did not carry them - and wrote an error at every start.
+-- Cleared, with the glow's strength at 0: they look as they did (they never glowed), the console is clean. To make
+-- the lantern glass glow, the mask pictures have to be uploaded and set - not done, not asked.
+--
+-- 2026-11-29: "1B does not feel like 1B", the monsters' jerky run, the camera shake, bigger beds.
+-- Speed (owner: "the speed problem is still there, 1B does not feel like 1B"). Measured first: with 1B points the
+-- character runs 176 studs a second (123 with a Lunar grave), the whole road in 73 s, and 30 s for the gate from the
+-- cave or from the last location at night cost 0 to 1 bites - the curve and the chase do what was agreed on
+-- 2026-11-28. But on the screenshot sent with the complaint the slow mode's switch is ON, and in that mode the
+-- character walks at 10 studs a second whatever the points. Shift switched it on ANY press - Cmd+Shift+4, the Mac's
+-- screenshot, included - and the mode is kept in the profile. Now only Shift alone, tapped, switches it
+-- (CombatController). Whether that was the whole complaint is the owner's to say; the curve itself was not touched
+-- (ten times the points is 25 studs a second more - at 1B one is 1.2 to 1.9 times faster than a location's monsters).
+-- Not tested with real key presses: Studio does not let a script press keys.
+-- The monsters' run (owner: "the monsters' animation in the ruins is jerky now when they move, smoother please").
+-- The picture of a road monster used to walk to the newest position the server sent and wait there; with updates
+-- arriving unevenly it slowed and lurched, and the stride and the lean into speeding up pulsed with it. Now it keeps
+-- the monster's own measured speed and is drawn towards its place gently (MutantVisuals follow, the comment there).
+-- Measured in a night chase from the cave at 60 frames a second: frames below 0.6 of the monster's pace 9.3% -> 1.9%,
+-- above double 2.0% -> 0, the spread of the drawn speed 41% -> 16%. A standing monster settles exactly on its place;
+-- running, its picture is 5.5 studs from the server's last word on average, as before. And monsters further than
+-- 130 studs (not animated) used to hop by the server's steps, ten a second: they glide now, out to 320 studs - their
+-- bodies stood still in 86% of the frames, now in 2%.
+-- The camera shake is off by default (owner: "let the camera shake be off by default"): for new players, and once
+-- for everybody who has a profile (it was on by default, so nobody had chosen it); the switch in the settings works
+-- as before. The boss finisher's own shots are not this setting and were left alone.
+-- The beds are 54 by 23, a quarter more soil than 52 by 19 (owner: "the beds on the players' farms must be bigger"):
+-- each keeps its edge on the gate's side and grows towards the back fence and the farm's middle, so it covers the
+-- old one and no monster is moved; 3 studs of lawn between two beds, not 7. (First tried grown both ways, 56 long:
+-- the first bed lay under the open gate leaf.) Larger still needs the way in from the gate, the heap or the fence.
+-- Asked to think about: bots that look like players. Not built - the answer and its conditions went to the owner.
+--
+-- 2026-11-29, later: bots on the farms nobody has taken.
+-- Owner: "I want the illusion of a populated obby... the free farms settled by bots that behave like an ordinary
+-- player: level up, buy weapons, place monsters, grow graves, run on the treadmill, upgrade the house, run to the
+-- ruins, fight bosses - so that the world seems alive. Their model must be a real one. By default the obby is
+-- settled by (farms) - (players); when a new player comes in, a bot and its activity disappear." Agreed first: no
+-- behaviour around purchases; the names are the two lists mixed (BotConfig.Names); the look is an ordinary Roblox
+-- avatar put together from the catalogue's free Roblox-made things, nobody's own avatar copied.
+-- How: BotService. A bot is a table that stands where the game takes a player (the farm's owner, a road runner)
+-- with a profile of its own that is never saved and is not in DataService.Profiles; its farm is built and run by
+-- the game's own services and rules; its avatar is an R15 Humanoid the server walks (paths on the island, straight
+-- runs round the walls on the road). On clients the scripts that draw other players walk Crowd.All() - players and
+-- bots - so a bot has its gun in the hands, the treadmill's numbers, the shovel, the income and speed over the head.
+-- In the ruins it is a runner (RoadService.Guests): chased and bitten, it shoots (no faster than its gun), fights by
+-- a grave before it digs, carries the grave home and plants it; out of hearts it is back at the gate.
+-- Seen in Studio: five bots settled the five free farms at once (monsters on the beds, graves, houses), trained,
+-- opened graves and put the monsters out, went to the plaza; one trip traced from the farm to the fifth location
+-- and back with a grave; "a player came in" (the test hook ServerStorage.BotDebug) - the bot furthest from the
+-- players and its whole farm were gone at once. The server kept 60 frames a second with five bots.
+-- Bugs met on the way: graves given to a new profile had no spot (the layout migration had already run) - the bots
+-- stood "at the graves" for good; a grave behind the crypt could not be walked to; a bot dug with monsters at its
+-- back and lost nine hearts in a second and a half; it fired three times faster than a pump gun can; a farm that
+-- fell free was taken the same second.
+-- Not done, said to the owner: boss fights and the bosses' hoards (a bot keeps out of the arenas), night raids on
+-- a bot's farm, pets, the house's inside. Roblox's own players list (People / Speed / Income) shows players only -
+-- a bot cannot be put in it; what to do about it is the owner's to decide. The name over a bot's head is the
+-- engine's own (Humanoid.DisplayName) and does not show in Studio's screenshots: not seen, to be checked in play.
+--
+-- 2026-11-29, afternoon: bots against bosses and in melee, the arenas' walls, our own players list, giving admin.
+-- Owner: "yes, make our own [players list], and let the bots attack the bosses"; then "the bots cannot be hit and
+-- do not attack the player... a blow of a melee weapon on a bot must have the reaction it has on a player, one can
+-- take the grave and so on"; "the boss arenas do not match the walls in height"; "add a way to give admin to
+-- another player".
+-- Bosses (BotConfig.Boss, BotService bossFight). A bot runs to an arena of the location before its own, deals with
+-- what followed it down the road, goes in and starts the fight as the target button does for a player; the arena
+-- shuts on it; it circles the boss at its gun's range and shoots - the boss's helpers first when they are close.
+-- It gets up once when its hearts run out (a rising); out of them again, or out of time, it is back at the gate and
+-- the boss goes to bed. A boss it beats opens its arena like any other and its own grave is the bot's to take home.
+-- Seen: a beginner bot fought the second arena's boss for 32 s, took a third of its health, rose once and lost.
+-- NOT seen: a bot winning (the code after a win ran in no test). What it took to get there: a boss stands in its
+-- bed only while somebody is near (the first version looked for a sleeping boss and found none); the first bot in
+-- brought ten road monsters with it and was down in six seconds; a bot at 0.8 of a location's asked speed gathers a
+-- pack there and never arrives - bots have 1.2 to 4 times the asked speed now, as players do; a bot that stands to
+-- fight is bitten down, so it circles (by a grave too).
+-- Melee (BotConfig.Melee). The game's own rule holds: a blow lands on people only on the road, never on or from a
+-- newcomer in their first hour. A bot is found by a player's swing like a player (RoadGearService: the guests of
+-- the road), knocked down the same way (ActionService.CanAct knows a bot's profile), its grave falls where a
+-- player's would (RoadService.Drop) and anybody may pick it up. Once up, the bot hits back whoever hit it; and a
+-- bot carrying nothing goes for a player who carries a grave past it, a third of the time. Seen, step by step: the
+-- player's blow - the bot down, its grave on the ground; a second and a half later it is up; at three seconds its
+-- own blow - the player down; then it picked its grave up again and ran home.
+-- The arenas' walls. The road's wall grew to 44 on 2026-11-28 and an arena's ring stayed its stands, 20 high. Every
+-- arena has an outer wall of the road wall's own height, colour, texture and slab now, behind the stands, the
+-- columns and the name board (RoadArt buildPocket; drawn only).
+-- The players list (client PeopleList). Roblox's own list is off; ours stands in its place - a dark see-through
+-- panel, a name and two numbers a row, players and bots together, the richest first, one's own row yellow; Tab
+-- hides it; hidden on a phone. No words in it: the columns are headed by the HUD's speed and money pictures.
+-- Giving admin (PetDebug, AdminConfig.Granted): "/a admin nick", "/a unadmin nick", "/a admins"; only an owner
+-- gives and takes; kept in the DataStore GrowAMonsterAdmins_v1. Tried in Studio (memory mode: nothing is stored
+-- there): given, listed, taken back, by nick and by user id. Not tried with a second player or a real DataStore.
+-- For tests a profile can be aged: "/a played 7200" (the newcomer's hour over) - melee cannot be tried without it.
+--
+-- 2026-11-29, later: the house is a model.
+-- Owner: "I have added new assets for the players' house to the folder. Update the house" - seven farmhouse models,
+-- a level each, with a sheet that names them (the first house with an open terrace; the laboratory - a glass
+-- extension with a podium; the gallery - three showcases over the door; the named house - the owner's name on the
+-- roof; the house with a beacon; the upper gallery; the master's house with a gold crown). They take the same seven
+-- steps the house built of parts took, on the same 32 x 27 footprint with the door the same way, so everything the
+-- house does stayed: one walks in through the door (it stands open) to the merge table, the best monsters stand in
+-- the showcases - and one more on the laboratory's podium, which the old house had no place for - the owner's name
+-- is on the roof sign from level 4 and now also on the plaque by the door from level 1 (the name alone: the old
+-- billboard said "BASE"), and whatever is over the ground floor fades for the one inside. The room is the main
+-- block now (HouseConfig RoomOffX): the laboratory beside it is glass and shut.
+-- Two things the upload did to the models, both found by looking at the grey house it gave:
+--  * texture coordinates kept as normalized shorts are fine glTF, and the upload's meshes had them (rewritten as
+--    floats all the same - art/roblox-import-v1/tools/uv_float.py - before the real cause was found);
+--  * the real cause: the house is painted from a palette picture, every face's coordinates one point of it, and
+--    under a SurfaceAppearance Roblox loads only the smallest version of the picture for such faces - one average
+--    grey. With the picture as the MeshPart's own TextureID the colours are right. (The roof turned blue the moment
+--    one part was switched.)
+-- Seen in Studio: all seven levels from outside; a bot's house of level 4 with three monsters in the showcases and
+-- a fourth on the podium, its name on the sign and the plaque; from inside - walls, floor, the merge table, the
+-- floors above faded, InHouse true. Not walked through by hand: the test player was put inside, not led in.
+--
+-- 2026-11-29, evening: giving admin from the panel. Asked whether to add a card for it, the owner: "yes, add". The
+-- panel's World page has "admin", "unadmin" and "admins" (and "played", the test profile's age) - a card's words are
+-- the command itself, as on every other card. With a player picked on the Players page the bar reads "@nick admin",
+-- and the server takes that form too. Tried in Studio: the cards are there; "@nick admin" gives, "admins" lists,
+-- "@nick unadmin" takes back.
+--
+-- 2026-11-29, evening: nine new pets, and every pet where its owner puts it.
+-- Owner: "we have added the pets' models and icons to the sources. Add this to the game. Think up their effects and
+-- bonuses yourself. It must be possible to place pets anywhere on the farm at will, but not on the beds (in the
+-- cemetery one may)".
+-- Thirteen models came; nine are in. The other four are each a well-known character of somebody else's game or
+-- author under a new name - the blue monster with red lips and yellow hands, the grinning black cat in white gloves,
+-- the visored crewmates one inside another, the blue one in a crown with a button eye - and were left out, as the
+-- animatronics set was on 2026-11-18; the owner was told which and why. (All thirteen had been uploaded before the
+-- sheet was looked at properly; the four lie in Roblox unused. art/new-pets-optimized-v1/README.txt.)
+-- What the nine do (PetConfig: Effect, Power by rarity) - each bonus sits where the thing it changes is counted:
+--   Honk Twins     a raider stepping onto the farm stands stunned 1.5 - 4 s        MutantService (the alarm's place)
+--   Tendril Hound  opens a ripe grave into the crypt every 50 - 10 s               PetService.Tick -> Main dig("pet")
+--   Ruler Giraffe  the treadmill's steps come 10 - 45% faster                      RoadRules.Train
+--   Fish Cabin     a carried grave slows 3 - 11 points less                        RoadService setSpeed (was there)
+--   Burger Knight  1 - 4 hearts more                                               RoadRules.Hearts
+--   Zip Shark      guns and melee hit 6 - 25% harder                               WeaponService, RoadGearService
+--   Spider Gran    graves ripen 6 - 25% faster                                     GraveService.Boost (was there)
+--   Winged Molar   the chance of a mutation x1.1 - x1.45                           Main dig (was there)
+--   Ribbon Mimic   10 - 45% more mutagen from the ruins' monsters                  WeaponService OnRoadKill
+-- Four of these are what the pets removed on 2026-11-12 did, and say it in those pets' own words (dig, graves,
+-- mutation, carry); the hooks for them had stayed in the code. Five lines of text are new (stun, training, hearts,
+-- damage, mutagen) and the nine English names - listed to the owner, who answered "yes, keep them".
+-- A case gives the dragon and the bed 14% each and every new kind 8% (it was 55 / 45). Its window listed every
+-- kind at every rarity in a plain frame: thirty-three cards ran over the window - the list scrolls now.
+-- Places. A pet out on the farm has pet.pos, farm-local. One's own pet is pressed (an unseen box with a click
+-- detector, PetVisuals), it rises, a ghost follows the pointer - green where it may stand - and a press on the
+-- ground sends it there (PetService "PetPlace"; PlacementRules kind "Pet": inside the fence, off every bed, and not
+-- inside the house or the crypt's building, where it could not be seen; the cemetery's yard is fine). Pressed
+-- again, it stays where it was. No new words: the hint is the monsters' "tap the ground to put it down", a refusal
+-- is "not there: put it inside your yard". A new kind stands at the first free of PetConfig.Place.Spots when it is
+-- put out; the dragon, the bed and the cat keep their old ways until they are given a place, and then stay at it
+-- (the dragon still runs out to breathe and comes back).
+-- Seen in Studio: all nine models built by the game beside the dragon and the cat, facing the right way; put out
+-- and taken in through the game's remotes; hearts 5 -> 7 with a rare knight and back; ten spots asked of the
+-- server (lawn, beside a bed, the gap between beds, the cemetery - taken; a bed, a bed's edge, the crypt, the
+-- house, outside the fence - refused, the client's rule agreeing every time); the hound opening three ripe graves
+-- 28 s apart; five raiders each stunned 2.5 s as they came in (at the fence's corner already: the farm's square is
+-- the alarm's own measure); a Deagle shot of 23 with a rare shark and 20 without; the training rule on a made-up
+-- profile (600 -> 660 -> 870 a hundred seconds); the pets window, the side list and the case's list.
+-- NOT seen: a real press on a pet (the test mouse does not reach the world - the picked state was set by hand and
+-- the lift, the ghost and the hint looked at); the mimic's mutagen (three lines; needs many road kills to show);
+-- the geese's and the hound's little signs over their heads; a phone.
+--
+-- 2026-11-29, night: a given admin broke a server; the commands check their words; a full reset.
+-- Owner: "the player I gave admin to handed out graves, planted graves, grew them, pressed these buttons [pass,
+-- pass off, buy, buy pack] - in the end question marks appeared for him, the money vanished, no currency was
+-- credited any more and the game became unplayable for him"; later: "for him the cage does not even open after a
+-- boss and he is not taken out of the arena. Let us add a full reset of a player's progress from the admin panel.
+-- Right down to 0".
+-- Found by doing the same in Studio. The four Store cards do nothing wrong. "bag" and "graves" took any word for a
+-- grave's kind ("bag Diamond", "bag stone" - the panel's bar is typed into), and made a grave no rule can read.
+-- Main's push asks every grave of a profile whose family it is: it threw, on every call, for that player - and it is
+-- called from the once-a-second loop that runs everybody (income, the day's clock, the state, the houses, the
+-- quests), which ended there for good. So one such grave stopped the game for the whole server, and - saved with
+-- the profile - for every server that player joined afterwards. (The player's own live profile could not be read
+-- from here: that the grave is what spoiled it is what the same steps do in Studio, not a thing seen in his data.)
+-- Done:
+--  * Main: the second runs under a guard, every player's part of it under its own (and the raids' tick too) - what
+--    one profile throws is a warning in the log, once a minute, and nobody else's business.
+--  * ProfileRepair, on every load: graves of an unknown kind out, an unknown family forgotten, numbers that are
+--    not numbers back to their start. What it did is in the server's log ("Profile repaired <id> ...").
+--  * PetDebug: bag, graves, carry - only GraveConfig's kinds and MonsterCollection's families, all the words
+--    checked before anything is given; dex - only the catalog's monsters; traps, tutorial, kills, hearts, played,
+--    giant, poke, hold, storetime, firstjoin - "nan" refused, numbers whole and in bounds; ripe passes by what it
+--    cannot read. storetime and trapself change the game for the whole server and are the owners' alone now.
+--  * "reset" (PetDebug, DataService.Reset, the panel's card): the profile becomes a new player's and is saved, the
+--    line in the top is removed, and the player is sent out to come back new. An owner resets anybody, a given
+--    admin only themself; nothing happens without the word "yes" - the first answer shows the line to send. The
+--    kick carries no words of ours (a line for it waits for the owner's word). Kept: purchase receipts; the passes
+--    come from Roblox on every join.
+-- Seen in Studio: the wrong words refused and nothing made; the right ones as before; the loop alive after them;
+-- "reset" asking, "reset yes" leaving a new player's profile (100 zombucks, speed 900, the starter grave, the cat)
+-- and the player sent out. NOT seen: a reset written to a real DataStore and the top's line removed (Studio has no
+-- store), the owners-only refusal (in Studio everybody is one), the repair on the player's real profile.
+-- The house, the same message: "there is only one floor in the house and nothing else". Looked at, level 7: from
+-- outside three storeys; for the one inside everything over the ground floor fades (HouseRoofFade, as the house of
+-- parts did) - one room with the rug and the merge table, and the sky for a ceiling. The owner's models have no
+-- rooms upstairs and no stairs: the upper storeys are showcases. What he wants there was asked, not guessed.
+--
+-- 2026-11-29, last: the house - stairs back, wider, its boards by the door, no lights; fewer monsters that earn more;
+-- quests and daily gifts by progress.
+-- Owner, one message after another: "there is only one floor in the house and nothing else" -> "stairs and floors";
+-- "can you make the house itself wider, and put the two boards - prestige and the house's upgrade - left and right of
+-- the entrance?"; "take the light out of the house and from round it too. There are very many light elements";
+-- "the quests and the daily rewards must be redone. They are not interesting now and do not match the player's
+-- progress. The number of monsters possible on the farm must be cut, there are many now. 28. Cut the multiplier. And
+-- raise the monsters' income rating, let it be bigger, up to millions".
+-- The stairs were MY loss: the house of parts has had them since 2026-11-13 and the models of that morning took its
+-- place without them. A thing replaced by new art keeps everything it did - read the old builder to its end.
+-- House (HouseService artBuilding, HouseConfig.Art):
+--  * Wide 1.33: every part moved and grown along the house's width at build time (42.6 by 27); the house stands
+--    3.73 further out of its corner so its back corners still touch the fences; the fence's cut, the room, the
+--    placement block, the cart and the pets' board moved with it.
+--  * The two boards stand before the front wall either side of the door (InterfaceConfig.Boards, worked out in the
+--    house's frame); the name plaque went 3.3 up the wall, over the right one.
+--  * Floors and stairs: a flight to the gallery floor from level 3, another to the top floor from level 6; the models'
+--    own slabs upstairs are hidden and laid anew from boxes round the stairwell; the showcases are shut off at their
+--    back; the roof slab under the top floor is HouseCover - not drawn for whoever is inside.
+--  * What cost an hour: MainWalls collides by a shape computed from its mesh, and that shape cuts every corner of the
+--    room off, about seven studs along each wall, at every height (it always did - nobody stood in a corner). The
+--    first flight ended in the back corner and stopped two studs short of the floor. Measured with rays from the
+--    room's middle; the flight runs along the middle of the side wall now. The top storey's walls (UpperWalls, made
+--    solid the same day) have clean corners.
+--  * No lights: the porch lamp, the beacon, the galleries' lamps and the room's two are gone, the workbench's lantern
+--    and two fence lamps by the house with them.
+-- Balance: the house lets 5-16 monsters out (8-28); a monster earns 5 / 20 / 80 / 320 / 1,300 / 6,500 a second by
+-- rarity (1 / 4 / 15 / 60 / 250 / 1,200), merged ones 4 and 25 times (3.5 and 12): a farm of the same kinds about
+-- three times what it earned, the best possible 2.6 million a second before multipliers. A farm over its limit
+-- keeps its best out, the rest go to the crypt as the profile loads (HouseRules.Fit). PRICES WERE NOT TOUCHED - the
+-- house, the treadmill and the rest are bought about three times sooner; a table five times steeper again was
+-- weighed and left, because it needs every price moved with it. The raid's kill reward bounds went up five times.
+-- Quests and daily gifts: what they ask and give goes by the player's stage - the last location of the ruins their
+-- speed is enough for (RewardConfig.Stage): goals of dig / bring / shoot grow with it, the all-three bonus and the
+-- gift days give that location's good graves and its worth of mutagen. New KINDS of quest (kills in the ruins, a
+-- boss, merging, training, a monster of a named rarity) were written up for the owner with their texts and wait for
+-- his word: not built.
+-- Seen in Studio: the house at levels 1, 3 and 7 from outside; the whole route walked by the humanoid - door, first
+-- stairs, second floor, second stairs, third floor, the showcase's back stopping it, and down again; the three floors
+-- from inside; no light left in the house; the daily and quest windows at stage 1; the rules on made-up profiles
+-- (rates, limits, who stays out, weeks and bonuses at stages 1, 4, 7, 12). NOT seen: a real over-limit profile
+-- loading; the house with another player in it; stages above 1 in the windows.
+--
+-- 2026-11-29, after the owner's "yes, add": five kinds of quest more, three fewer.
+-- The texts were put to him first and agreed as written (Locale quest_ruins, quest_boss, quest_merge, quest_train,
+-- quest_tier). ruins - kills in the ruins, 15 to 125 by stage (WeaponService OnRoadKill); boss - a boss beaten, to
+-- everybody who had a hand in it (RoadService OnBossDefeated); merge - 1 or 2, offered only while three of a kind
+-- are there (QuestService context, Main's Merge remote); train - seconds on the treadmill, shown in minutes
+-- (RoadService's training tick); tier - a monster of a named rarity or better, the rarity by stage
+-- (QuestConfig.StageTier; the quest carries it as item.arg and QuestRules.Advance compares). No longer offered:
+-- time, dawn, rare - nothing to do but wait, and rare is what tier now asks properly.
+-- One thing changed from what he read: the treadmill quest is five minutes, not three - its words end in "минут",
+-- which is wrong after 3. Told to him.
+-- Seen in Studio: thirty days of quests at stages 1, 6 and 12 on the rules alone - every kind turns up, the goals
+-- grow; the counting of each new event; the five cards drawn by the game's own view with their pictures (a gun, the
+-- boss fight, a monster, the shoe, a golden grave) and words, the long line shrinking into two rows; in Play a day
+-- that picked "boss", training and digging counted with no error. NOT seen in Play: a kill in the ruins, a boss
+-- beaten and a merge counted (their hooks are one line each).
+--
+-- 2026-11-29, the workbench. Owner, with a picture of his character standing before the house's terrace: "move the
+-- workbench to where the player stands". It stands there now - before the terrace (the laboratory from level 2),
+-- right of the prestige board as one comes up, its back to the house, facing the yard, its menu circle before it
+-- (PlacementConfig.Workbench; it stood at the side fence under the house's corner). The spot was read off his
+-- picture - about a third of the terrace's front from the wall - not measured. A bot goes to stand before its
+-- front, whichever way it is turned (BotService Do.Bench: it used to step 5 along the farm's x).
+--
+-- 2026-11-29, the phone: windows, the admin button, hiding the admin panel, the pets list.
+-- Owner, with eight pictures of the game on a phone (folder refac): "1. the admin button covers everything, let it
+-- be at the top, after the daily reward. 2. add a way to hide the admin logs, and that there is an admin panel at
+-- all. 3. the modals are very large, out of proportion on a mobile device, so what is in them is unreally huge. It is
+-- very important to adapt the interface"; then: "the pets' modal must be a little wider, their stats cannot be seen,
+-- the button covers them".
+-- Windows (UIStyle.FitModal). On a touch screen a window was never drawn under .74 of its design size and became
+-- shorter instead, scrolling (2026-11-23, so that letters stay readable): on his phone - 853 by 394 by the size of
+-- Roblox's own buttons in the pictures - a dex showed two rows and a half, the gifts four days of seven. The floor
+-- of a touch screen is .55 and its margin 12 pixels: a window up to 690 high is drawn whole there. (.5 was tried
+-- first: everything whole, the smallest letters under two millimetres.) The toasts are a fifth smaller on touch.
+-- The admin button: the kit's crown tile hung mid-right at DisplayOrder 25, over the side buttons and over every
+-- window. It is an icon of the top row now, second after the gifts (UIController Nav_admin; the row counts one icon
+-- more - TopRight's attribute Extra); it tells the panel to open through AdminPanel's attribute Toggle.
+-- Hiding: "/a hide" / "/a show" (PetDebug; the profile's adminHidden, the player's attribute AdminHidden) - no
+-- button, the panel shut, no answer to any command shown (the server does not send them). F2 opens the hidden panel
+-- on a keyboard; on a phone the way back is "/a show" in the chat.
+-- The pets list is 110 wider than the other side lists: a row had 122 pixels for the name and the rarity with its
+-- number beside 236 of buttons.
+-- Seen in Studio, with the screen pretended a phone's (PlayerGui's FakeScreen 853 x 394 and FakeTouch - only the
+-- windows' fitting reads them - and that screen's outline drawn): the dex, the quests, the gifts, the crypt and the
+-- skins whole inside the outline; the pets list with every name, rarity and number clear of the buttons; the crown
+-- in the top row, pressed open and shut; hide - no button, no answers; show - back. NOT seen: a real phone (the HUD,
+-- the toasts and the admin panel itself do not follow the pretend screen), a hidden admin coming back in.
+--
+-- 2026-11-29, the players list. Owner: "move the players' top more to the right and up, by the way". It was meant to
+-- hang under the top row at the screen's edge and stood a row lower and a hand to the left: its placing counted a
+-- button as soon as the button itself was Visible - the close cross of the shut main window, the shut admin panel's
+-- buttons - though the frames round them were not. Only what is really drawn counts now (PeopleList: drawn). Seen in
+-- Studio: with the newcomer's banner up - under the banner, against the side tiles (98 pixels further right); with
+-- the newcomer's hour over - in the corner right under the top row's icons. There a long toast or the tutorial's line
+-- runs across it while it shows (they are drawn over the list).
+--
+-- 2026-11-29, the ruins' monsters. Owner: "let us try cutting the number of enemies in the ruins 1.3 times. But speed
+-- their coming back up". One monster every 71.5 studs of a location's stretch, not every 55 (RoadMonsterRules.Every):
+-- 9, 10, 10, 11, 12, 15, 15, 15, 15, 15, 15, 17 by location - 159, it was 207. A killed one is back in 8 to 15
+-- seconds, not 12 to 22 (RoadConfig.Population) - how much faster was left to me: half as fast again, so that about
+-- as many can be killed in a minute as before. Seen in Studio on the first location: nine alive at once, and nine
+-- shot down in turn each replaced 9 to 14 seconds later. The bosses, their helpers and the night's raiders on the
+-- farms are as they were.
+--
+-- 2026-12-02, blows without a grave. Owner: "players must be able to hit one another even with no grave in their
+-- hands. And the bots too".
+-- What the rules already were, tried in Studio before anything was changed: on the road a blow lands on a player or
+-- a bot whether they carry a grave or not (RoadGearService.CanHitPlayer asks only that both are on the road and
+-- neither is a newcomer in their first hour) - a bot with empty hands went down under the test player's blow, got up
+-- and hit back, twice over. (One earlier run showed seven swings land on nothing; it did not repeat, and its cause
+-- was not found.) Off the road - farms, the plaza - a blow lands only on a thief carrying a stolen grave at night.
+-- What was changed: the bots. A bot went only for a player carrying a grave; it goes for one with empty hands too -
+-- BotConfig.Melee.Empty, a chance of 0.2 against 0.35 for a carrier. Seen: a bot swung first at a player who stood
+-- on the road with empty hands and never swung, and knocked them down (the test switch BotDebug "melee" set the
+-- chance to 1).
+-- Where between players it had not worked for him was asked, not guessed: the road already allows it, so it was
+-- either the newcomer's hour or off the road - and each is a rule of his own that only he lifts.
+--
+-- 2026-12-02, later: "on the road" - his answer to where the blow without a grave had not landed.
+-- Looked for with the swing's own diagnostics (put in, read, taken out again): ten swings at an empty-handed bot at
+-- places down the road. Three of three that were what they seemed landed - CanHitPlayer true, the bot able to act,
+-- not immune, 5 studs off, nothing between. The seven "misses", and the seven of the first run, were the test's:
+-- after three knock-downs the bot's road trip was over, it was no guest of the road any more (only those are asked
+-- by a swing), and the test went on carrying its model to the player's side.
+-- So on the road the rule holds, with or without a grave. What stops a blow there without a word to anybody:
+--  * the newcomer's first hour of PLAY - and a reset profile is a newcomer again (both testers had been reset three
+--    days before);
+--  * reach against legs: a blow reaches 8 to 12 studs a tenth of a second after the press, by the server's picture
+--    of where people are, and people run 29 to 170 studs a second - one who runs is as good as never there, and one
+--    who carries a grave is the slower by a tenth to a third: "only with a grave" may be how that looks.
+-- Which of the two he met he was asked; neither was changed - the first is his own rule, the second a new design.
+-- Added: "/a @nick pvp" (PetDebug) - would my blow land on that player, on the road or not for each, minutes of the
+-- newcomer's hour left for each, how far apart. Read-only; an admin's own answer line.
+--
+-- 2026-12-02, a blow at one who runs, and the reach ring. Owner: "can we fix that one who runs can hardly be hit? And
+-- I would like the radius of a possible bat strike shown under me".
+-- Measured in Studio, no network: a bot seen 12 studs off on the client was 39 off for the server when the blow was
+-- weighed (73 studs a second), 46 further at 123 - the screen is about 0.26 s behind the server, and the windup adds
+-- 0.1 s. With a ping on top, a blow by the server's picture alone lands on a runner by luck only.
+-- Now (ShovelConfig.Lag): the client names whoever stood inside Range+1 on its own screen at the press
+-- (CombatController.roadAction: user ids, the bots' are negative); RoadGearService.Bat weighs them as the press comes
+-- in - held for the blow if within Range + 2 + their pace x 0.5 s + the swinger's x 0.1 s (90 at most; a pace is the
+-- flat velocity, never above 1.25 x the server's WalkSpeed) - and the blow falls after the windup on the held and on
+-- whoever is within plain Range then. Line of sight is still asked at the blow.
+-- The first try did not work, and why: (1) the remote's guard threw away any swing that came with an argument (only a
+-- trap might bring one) - every press of every player would have been lost; (2) the allowance was 0.3 s of both paces
+-- weighed after the windup, too little: 1 claim of 5 landed. After: 3 of 3 claims landed on a bot running off at 85 to
+-- 112 studs a second, seen 16 to 22 studs off; the same band with nobody named, and one named but far beyond the
+-- allowance, missed every time.
+-- Not changed: a bot's own blow (the server's picture), blows at monsters. The one hit may see the swinger further off
+-- on their own screen than the swinger saw them - the price of believing the swinger; there is no third way at these
+-- speeds.
+-- The ring: one CylinderHandleAdornment (Radius = Range, 0.3 thick) on an unseen anchor that a ray sets on the ground
+-- under the feet each frame (ActionVisuals). On the road, and on a farm at night; slot 1 only; not in the house, not
+-- knocked down. The settings' ShowRanges is not asked: its switch left the settings window with the old arcs
+-- (2026-11-08), and a ring nobody can turn back on would be a trap - whether the switch returns is the owner's word.
+-- Not seen: two real players with a real ping; a real key press (the lines that build the list were run on the client
+-- by hand and named the bot beside the player); the ring on a farm at night.
+--
+-- 2026-12-02, later: the switch. Asked whether the settings' "Action ranges" switch should come back for the reach
+-- ring, the owner: "yes, bring it back". It is the second row of the settings window again (UIController
+-- renderSettings, key ShowRanges - the name it always had, Locale); the server side had never left (InterfaceService
+-- Settings, the ShowRanges attribute), and the ring asks the attribute. Seen in Studio: one press - attribute false,
+-- ring gone; another - back. On by default; whoever had turned the old arcs off before 2026-11-08 finds it off and
+-- can turn it on.

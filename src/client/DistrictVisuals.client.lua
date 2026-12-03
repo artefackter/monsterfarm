@@ -21,7 +21,7 @@ Run.Heartbeat:Connect(function(dt)
  local v=root and base:PointToObjectSpace(root.Position);local selected
  if v and math.abs(v.X)<C.Width/2 and -v.Z>=0 and -v.Z<=C.Length then for _,d in districts do if -v.Z>=d.From and -v.Z<d.To then selected=d;break end end end
  -- a boss arena (and its corridor) belongs to its location: stepping back out is not a new arrival (2026-11-14)
- if v and not selected then local i=Progression.PocketAt(-v.Z,v.X,4);if i then selected=districts[i] end end
+ if v and not selected then local i=Progression.Location(Progression.PocketAt(-v.Z,v.X,4));if i then selected=districts[i] end end
  local goal=selected and Color3.new(1,1,1):Lerp(Color3.fromHex(selected.Fog),.18) or Color3.new(1,1,1)
  tint.TintColor=tint.TintColor:Lerp(goal,1-math.exp(-dt*2));tint.Saturation=selected and .06 or 0
  -- off the road the tint is plain white: switch the pass off (2026-11-15, performance) once it has faded out

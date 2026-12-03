@@ -10,7 +10,19 @@ local F = {}
 F.Order = {
 	"Granny", "Grandfather", "Slenderman", "Slendrina", "SpiderMom", "Longmaw", "HoodedStranger", "Mimic",
 	"AdaptedViscera", "AssimilatedAdventurer", "Dredge", "PrimitiveSummoner",
+	-- 2026-11-18 (owner: "new enemies"; the five families of the six new locations - art/blind-crawler-, longfinger-,
+	-- pale-watcher-, pale-grinner- and floating-grin-optimized-v1, made rigid into art/roblox-import-v1/monsters-v2)
+	"PaleWatcher", "PaleGrinner", "Longfinger", "BlindCrawler", "FloatingGrin",
+	-- 2026-11-23 (owner: "there are not enough monsters on the locations, some repeat - add some to your taste";
+	-- then "yes, do it" to new families with art of their own): seven original families, one or two for each of the
+	-- locations 7-12, so that no family is met in two of them. Built by art/roblox-import-v1/tools/
+	-- build_monsters_v3.py (monsters-v3): a road form and six looks each. Their names: the owner, the same day -
+	-- "the names you propose - I will agree".
+	"Shackler", "Mannequin", "Doughboy", "Twinfang", "Riftling", "Hollownaut", "Starmite",
 }
+-- named family first, as the owner agreed them ("Longfinger Farmer" / "Длиннопалый Фермер")
+F.FamilyFirst = { PaleWatcher = true, PaleGrinner = true, Longfinger = true, BlindCrawler = true, FloatingGrin = true,
+	Shackler = true, Mannequin = true, Doughboy = true, Twinfang = true, Riftling = true, Hollownaut = true, Starmite = true }
 
 -- one look per rarity, Common .. Mythic; the Mythic look is a Princess for the women
 F.Looks = { "Farmer", "Miner", "Punk", "Knight", "Assassin", "King" }
@@ -30,6 +42,19 @@ F.Names = {
 	AssimilatedAdventurer = { "Assimilant", "Ассимилянт" },
 	Dredge = { "Dredge", "Дредж" },
 	PrimitiveSummoner = { "Summoner", "Призыватель" },
+	PaleWatcher = { "Pale Watcher", "Бледный наблюдатель" },
+	PaleGrinner = { "Pale Grinner", "Бледный оскал" },
+	Longfinger = { "Longfinger", "Длиннопалый" },
+	BlindCrawler = { "Blind Crawler", "Слепой ползун" },
+	FloatingGrin = { "Floating Grin", "Парящий оскал" },
+	-- (2026-11-23, agreed beforehand: "the names you propose - I will agree")
+	Shackler = { "Shackler", "Кандальник" },
+	Mannequin = { "Mannequin", "Манекен" },
+	Doughboy = { "Doughboy", "Тестяк" },
+	Twinfang = { "Twinfang", "Двуглав" },
+	Riftling = { "Riftling", "Разломник" },
+	Hollownaut = { "Hollownaut", "Пустонавт" },
+	Starmite = { "Starmite", "Звёздный клещ" },
 }
 F.LookNames = {
 	Farmer = { "Farmer", "Фермер" },

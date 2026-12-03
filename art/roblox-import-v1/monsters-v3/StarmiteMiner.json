@@ -1,0 +1,69 @@
+{
+ "name": "StarmiteMiner",
+ "pose": "rest",
+ "groups": {
+  "Body": {
+   "tris": 708,
+   "textured": false
+  },
+  "Head": {
+   "tris": 464,
+   "textured": false
+  },
+  "ArmR": {
+   "tris": 108,
+   "textured": false
+  },
+  "LegR": {
+   "tris": 216,
+   "textured": false
+  },
+  "ArmL": {
+   "tris": 108,
+   "textured": false
+  },
+  "LegL": {
+   "tris": 216,
+   "textured": false
+  }
+ },
+ "pivots": {
+  "Head": [
+   0,
+   1.6,
+   1.0
+  ],
+  "ArmR": [
+   -1.15,
+   1.5,
+   0.6
+  ],
+  "LegR": [
+   -1.15,
+   1.5,
+   -0.4
+  ],
+  "ArmL": [
+   1.15,
+   1.5,
+   0.6
+  ],
+  "LegL": [
+   1.15,
+   1.5,
+   -0.4
+  ]
+ },
+ "bounds": [
+  [
+   -3.047426223754883,
+   0.10818519443273544,
+   -2.5999999046325684
+  ],
+  [
+   3.047426223754883,
+   4.350782871246338,
+   3.0323376655578613
+  ]
+ ]
+}

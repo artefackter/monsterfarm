@@ -29,9 +29,11 @@ local function surface(parent,name,x,y,w,h)
  local f=Style.ModalSurface(Instance.new('Frame'));f.Name=name;rect(f,x,y,w,h);f.ZIndex=3;f.MarketSkin.ZIndex=4;f.Parent=parent;return f
 end
 local function chip(parent,name,x,y,w,h,color)
- local f=frame(parent,name,x,y,w,h,color or Cream,4,14);stroke(f,Color3.fromRGB(190,123,59),2)
- gradient(f,color or Color3.fromRGB(255,238,207),color and color:Lerp(Ink,.23) or Color3.fromRGB(216,180,153))
- local rim=frame(f,'Rim',3,3,w-6,h-6,Cream,5,11);rim.BackgroundTransparency=1;stroke(rim,Cream,1.4);return f
+ -- (2026-11-27: the UI kit's stud face - UIKit; a cream chip with a sandy rim before)
+ local f=frame(parent,name,x,y,w,h,color or Cream,4)
+ -- (a chip with no colour of its own is a well of the window's body: UIKit.P.dark; it was navy on the kit's grey)
+ Style.Kit.Panel(f,color and Style.Pair(color,false) or 'dark',{stroke=2.5,ring=false})
+ local rim=frame(f,'Rim',3,3,w-6,h-6,Cream,5,11);rim.BackgroundTransparency=1;rim.Visible=false;return f
 end
 local function art(parent,kind,id,x,y,w,h,finish)
  local a=Style.ModalArt(parent,kind,id,UDim2.fromOffset(w,h),UDim2.fromOffset(x,y),finish);a.ZIndex=5;return a
@@ -108,34 +110,39 @@ end
 function V.Create(parent,callbacks)
  callbacks=callbacks or {}
  local view={selected=nil,snapshot=nil,pending=nil}
- local root=Style.ModalWindow(Instance.new('Frame'));root.Name='UpgradeBench';root.AnchorPoint=Vector2.new(.5,.5);root.Position=UDim2.fromScale(.5,.5);root.Size=UDim2.fromOffset(1600,900);root.ZIndex=20;root.Visible=false;root.Active=true;root.Parent=parent
+ -- The window (2026-11-23, owner: "the windows smear, they are not adaptive"). It was a 1600x900 poster scaled to
+ -- the screen's width: the canopy stretched to twice its painted width, and the gun tabs ran off the right edge
+ -- (thirteen guns, room for eight). Now it is a window like the others - 900 wide under the same header, fitted by
+ -- UIStyle.FitModal - with everything below the header on one scrolling sheet: the tabs in rows of seven, the
+ -- gun's card on the left, the six upgrades in two columns. The cards keep their old drawing (380x578 and
+ -- 350x274) and are scaled down as a piece (Shrink).
+ local W=900;local PER=7;local tabRows=math.ceil(#C.Order/PER);local tabsH=tabRows*62
+ local top=tabsH+6;local sheet=top+3*227;local H=78+sheet+40
+ local root=Style.ModalWindow(Instance.new('Frame'));root.Name='UpgradeBench';root.AnchorPoint=Vector2.new(.5,.5);root.Position=UDim2.fromScale(.5,.5);root.Size=UDim2.fromOffset(W,H);root.ZIndex=20;root.Visible=false;root.Active=true;root.Parent=parent
  view.Root=root
  local fit=Instance.new('UIScale');fit.Name='Fit';fit.Parent=root
  local shade=Instance.new('TextButton');shade.Name='Shade';shade.Text='';shade.AutoButtonColor=false;shade.Active=true;shade.Modal=true;shade.BackgroundColor3=Color3.fromRGB(14,8,25);shade.BackgroundTransparency=1;shade.Size=UDim2.fromScale(1,1);shade.ZIndex=19;shade.Visible=false;shade.Parent=parent
  root:GetPropertyChangedSignal('Visible'):Connect(function() shade.Visible=root.Visible end)
- local header=Instance.new('ImageLabel');header.Name='Canopy';header.BackgroundTransparency=1;header.Image=Icons.market_canopy or '';rect(header,0,-12,1600,170);header.ZIndex=3;header.Parent=root
- local title=label(root,'Title','',270,71,1060,68,51,true)
- for _,side in {-1,1} do
-  local branch=frame(root,'Laurel',800+side*367,94,54,3,Gold,6,2);branch.Rotation=side*24
-  for i=0,3 do
-   local leaf=frame(root,'LaurelLeaf',800+side*(370+i*11),83-i*5,9,23,Gold,6,7);leaf.Rotation=side*(28+i*8)
-   gradient(leaf,Color3.fromRGB(255,236,104),Color3.fromRGB(222,143,0))
-  end
- end
- local close=Instance.new('TextButton');close.Name='Close';close.Text='';close.Font=Style.Font();close.TextScaled=true;rect(close,1489,78,65,60);close.ZIndex=8;close.Parent=root;Style.ModalButton(close,Style.ModalColors.Red);Style.ModalClose(close)
+ local header=Style.ModalHeader(Instance.new('Frame'));header.Name='ModalHeader';header.Size=UDim2.new(1,-20,0,58);header.Position=UDim2.fromOffset(10,10);header.ZIndex=3;header.Parent=root
+ local icon=Instance.new('ImageLabel');icon.Name='Icon';icon.BackgroundTransparency=1;icon.ScaleType=Enum.ScaleType.Fit;icon.Image=Icons.modal_mutagen or '';rect(icon,8,3,52,52);icon.ZIndex=5;icon.Parent=header
+ local title=label(header,'Title','',70,2,W-20-70-70,54,38,true);title.TextXAlignment=Enum.TextXAlignment.Left
+ local close=Instance.new('TextButton');close.Name='Close';close.Text='';close.Font=Style.Font();close.TextScaled=true;close.Size=UDim2.fromOffset(44,44);close.Position=UDim2.new(1,-51,0,7);close.ZIndex=8;close.Parent=header;Style.ModalButton(close,Style.ModalColors.Red);Style.ModalClose(close)
  local function dismiss() root.Visible=false;if callbacks.close then callbacks.close() end end
  close.Activated:Connect(dismiss);shade.Activated:Connect(dismiss)
+ local body=Instance.new('ScrollingFrame');body.Name='Body';body.BackgroundTransparency=1;body.BorderSizePixel=0;body.Position=UDim2.fromOffset(24,78);body.Size=UDim2.new(1,-48,1,-116)
+ body.ScrollBarThickness=8;body.ScrollBarImageColor3=Purple;body.ScrollingDirection=Enum.ScrollingDirection.Y;body.CanvasSize=UDim2.fromOffset(0,sheet);body.ZIndex=3;body.Parent=root
  local tabs={}
  for i,id in C.Order do
-  local b=Instance.new('TextButton');b.Name='Gun_'..id;b.Text='';b.AutoButtonColor=false;b.ZIndex=4;rect(b,44+(i-1)*189.5,169,184.5,77);b.Parent=root
+  local b=Instance.new('TextButton');b.Name='Gun_'..id;b.Text='';b.AutoButtonColor=false;b.ZIndex=4;rect(b,((i-1)%PER)*120,math.floor((i-1)/PER)*62,116,58);b.Parent=body
   Style.ModalButton(b,Cream)
-  local picture=art(b,'weapon',id,22,1,140,48)
-  local name=label(b,'Label','',5,48,174,25,23)
-  local lock=Instance.new('ImageLabel');lock.Name='Lock';lock.BackgroundTransparency=1;lock.Image=Icons.lock or '';rect(lock,158,6,18,21);lock.ZIndex=7;lock.Parent=b
+  local picture=art(b,'weapon',id,15,1,86,36)
+  local name=label(b,'Label','',3,36,110,20,17)
+  local lock=Instance.new('ImageLabel');lock.Name='Lock';lock.BackgroundTransparency=1;lock.Image=Icons.lock or '';rect(lock,97,4,14,16);lock.ZIndex=7;lock.Parent=b
   tabs[id]={button=b,picture=picture,name=name,lock=lock}
   b.Activated:Connect(function() view.selected=id;view.pending=nil;if callbacks.select then callbacks.select(id) end;if view.snapshot then view:Update(view.snapshot) end end)
  end
- local summary=surface(root,'Summary',44,263,380,578)
+ local function shrink(o,k) local sc=Instance.new('UIScale');sc.Name='Shrink';sc.Scale=k;sc.Parent=o;return o end
+ local summary=shrink(surface(body,'Summary',0,top,380,578),.69)
  local ribbon=chip(summary,'WeaponRibbon',28,34,324,62,Purple)
  local gunName=label(ribbon,'WeaponName','',10,3,304,56,32,true)
  local weaponArt
@@ -144,8 +151,8 @@ function V.Create(parent,callbacks)
  local mutagen=currency(summary,'Mutagen','mutagen','',25,489,330,64,40)
  local cards={}
  for i,stat in Up.Stats do
-  local col=(i-1)%3;local row=math.floor((i-1)/3)
-  local tile=surface(root,'Stat_'..stat,450+col*368,266+row*286,350,274)
+  local col=(i-1)%2;local row=math.floor((i-1)/2)
+  local tile=shrink(surface(body,'Stat_'..stat,270+col*285,top+row*227,350,274),.8)
   illustration(tile,stat)
   local heading=label(tile,'Heading','',146,15,194,35,29)
   local levelChip=chip(tile,'LevelChip',184,55,104,30,Color3.fromRGB(228,184,202))
@@ -156,22 +163,22 @@ function V.Create(parent,callbacks)
   end
   local before=label(tile,'Current','',16,130,139,37,28)
   local arrow=Style.ModalArrow(tile,UDim2.fromOffset(34,28),UDim2.fromOffset(158,134));arrow.ZIndex=6
-  local after=label(tile,'Next','',196,130,139,37,28);after.TextColor3=Color3.fromRGB(20,121,17)
+  local after=label(tile,'Next','',196,130,139,37,28);after.TextColor3=Color3.fromRGB(150,255,110)
   local price=chip(tile,'Cost',18,173,314,44)
   art(price,'cash',nil,12,3,45,38)
   local cost=label(price,'Coins','',59,2,117,40,25)
-  frame(price,'Divider',180,1,1,42,Color3.fromRGB(178,113,68),6)
+  frame(price,'Divider',180,1,1,42,Color3.new(0,0,0),6)
   art(price,'mutagen',nil,200,1,33,42)
   local need=label(price,'Mutagen','',237,2,69,40,25)
   local buy=Instance.new('TextButton');buy.Name='Buy';buy.Font=Style.Font();buy.TextScaled=true;buy.AutoLocalize=false;buy.ZIndex=6;rect(buy,19,225,312,39);buy.Parent=tile;Style.ModalButton(buy,Green)
-  local pop=Instance.new('UIScale');pop.Parent=buy
+  local pop=Instance.new('UIScale');pop.Name='Pop';pop.Parent=buy
   cards[stat]={tile=tile,heading=heading,level=levelText,pips=pips,before=before,after=after,arrow=arrow,price=price,cost=cost,need=need,buy=buy}
   buy.Activated:Connect(function() view:Purchase(stat,pop) end)
-
  end
- local hint=label(root,'MutagenHint','',350,851,900,28,23)
- function view:Fit(size)
-  fit.Scale=math.max(.1,math.min(1.25,(size.X-16)/1600,(size.Y-16)/900))
+ local hint=label(root,'MutagenHint','',24,0,W-48,24,19,true);hint.Position=UDim2.new(0,24,1,-34)
+ function view:Fit()
+  local k,h=Style.FitModal(parent,W,H,{floor=.8,min=430})
+  root.Size=UDim2.fromOffset(W,h);root.Position=UDim2.fromScale(.5,.5);fit.Scale=k
  end
  function view:Update(s)
   self.snapshot=s;self.selected=C[self.selected] and self.selected or s.equipped or C.Order[1]
@@ -190,13 +197,13 @@ function V.Create(parent,callbacks)
    tab.name.Text=t(gun);tab.lock.Visible=not d.weapons[gun]
    if tab.picture:IsA('ImageLabel') then tab.picture.ImageTransparency=d.weapons[gun] and 0 or .45 end
    tab.button.BackgroundColor3=gun==id and Color3.fromRGB(255,215,112) or Cream
-   tab.button.UIStroke.Color=gun==id and Gold or Color3.fromRGB(190,123,59);tab.button.UIStroke.Thickness=gun==id and 3 or 2
+   tab.button.UIStroke.Color=gun==id and Color3.new(1,1,1) or Color3.new(0,0,0);tab.button.UIStroke.Thickness=gun==id and 3.5 or 2.5
   end
   for stat,card in cards do
    local level=Up.Level(d,id,stat);local why=Up.Check(d,id,stat);local max=level>=Up.Max
    card.heading.Text=t('up_'..stat);card.level.Text=level..'/'..Up.Max
    for n,p in card.pips do
-    local on=n<=level;p.BackgroundColor3=on and Green or Color3.fromRGB(208,177,195)
+    local on=n<=level;p.BackgroundColor3=on and Green or Color3.fromRGB(24,62,128)
     p.UIGradient.Enabled=on
    end
    local a,b=Up.Value(id,stat,level);card.before.Text=value(stat,a,b,lang)
@@ -225,8 +232,8 @@ function V.Create(parent,callbacks)
   end)
   return true
  end
- function view:Open(s) if s then self.selected=s.equipped;self:Update(s) end;root.Visible=true end
- local function fitWindow() view:Fit(parent.AbsoluteSize) end
+ function view:Open(s) if s then self.selected=s.equipped;self:Update(s) end;self:Fit();body.CanvasPosition=Vector2.zero;root.Visible=true end
+ local function fitWindow() view:Fit() end
  -- UIStyle's decorative children start at layer 1. Lift the entire workshop together
  -- so the modal's background cannot cover its own painted skins.
  for _,o in root:GetDescendants() do

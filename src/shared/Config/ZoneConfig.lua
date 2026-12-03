@@ -1,1 +1,21 @@
-return {Field={Start=999,Max=999},Graves={Start=999,Max=999},Guards={Start=2,Max=4},Crypt={Start=20,Max=60},DiggerBoost=.04,MaxBoost=.6,GuardChance=.08,MaxGuardChance=.85,PlotRadius=167,PlotAngles={-7,67,120,173,247,300},IslandScale=1.44,FarmHalf=50,Boundary={Height=42,Thickness=4,Inset=4,Segments=96},PlotSize=64,GateRadius=10,IncomeTick=1,FloatInterval=3,WalkSpeed=16}
+-- The island is round (again since 2026-11-27 - owner: "making the world square was a mistake, let us bring the round
+-- centre back"; it was a square from 2026-11-23): Island.Radius from its middle to its edge, the wall Boundary.Inset
+-- inside that, Boundary.Segments flat stretches all the way round; the plaza a circle of Plaza.Radius in the middle;
+-- six farms (FarmHalf: 144 x 144) on a ring Farms.Radius from the middle, at Farms.Angles degrees from the road's
+-- line, every gate looking at the plaza. The road to the ruins leaves between the first two farms, the bridge to the
+-- Blood Moon arena between the last two.
+-- The sizes. The round island came back 760 across; the owner, the same evening: "reduce the centre to its previous
+-- size, it has become too big" (640 across, as tight as six farms of 144 allow), and after a look at that: "no, the
+-- centre does have to be made smaller - it is huge now, and the distance between the farms is large". Six farms of
+-- 144 cannot stand on a smaller ring (at 197 their front corners touch), so the farms are smaller too: 120 x 120
+-- (FarmHalf 60; they were 100 x 100 before the beds came, 144 with them - PlacementConfig lays the farm out).
+-- The ring: 184 from the middle, a gate 124 from it (83 from the plaza's edge; 76 on the old round island), about 15
+-- studs between two neighbours' front corners and 30 where the road and the arena's bridge pass (Farms.Angles), 17
+-- from a farm's back corners to the wall. The island is 544 across (the old round one was 490 with farms of 100).
+-- 2026-11-28 (owner: "the distance between the roads is uneven, I would like it even after all; the centre must be
+-- bigger"): the farms stand every 45 degrees from the road's line, so the eight paths out of the plaza - the ruins
+-- gate, the bridge and the six farm gates - are evenly spread. At 45 degrees apart their inner corners met on the
+-- old ring of 184, so the ring is 224 (a gap of about 15 studs between neighbours) and the island 304 to hold their
+-- outer corners (290 from the middle); the plaza 56 - and 60 that night, when the modelled stalls came
+-- (art/center-review-v2: they are 16.6 wide, and their front corners must stay clear of the paths' lines). They were 272 / 184 / 41 at -32.1, 32.1, -90, 90, -147.9, 147.9.
+return {Field={Start=999,Max=999},Graves={Start=999,Max=999},Guards={Start=2,Max=4},Crypt={Start=20,Max=60},DiggerBoost=.04,MaxBoost=.6,GuardChance=.08,MaxGuardChance=.85,Island={Radius=304},Plaza={Radius=60},Farms={Radius=224,Angles={-45,45,-90,90,-135,135}},FarmHalf=60,Boundary={Height=58,Thickness=6,Inset=4,Segments=96},GateRadius=10,IncomeTick=1,FloatInterval=3,WalkSpeed=16}

@@ -37,6 +37,16 @@ return {
  EmptyDouble={Id=9117396156,Volume=.3,Speed=1.15},
  EmptyPump={Id=9117396156,Volume=.3,Speed=1.15},
  EmptyAWP={Id=9117396156,Volume=.3,Speed=1.1},
+ -- the five guns of 2026-11-18, from the same library
+ FireUzi={Id=9114728793,Volume=.3,Speed=1.12}, -- Gun Single Shots 1: Mini Uzi
+ FireMagnum={Id=9117397964,Volume=.6,Speed=.85}, -- the .45 pistol, lower
+ FireGroza={Id=9114727865,Volume=.34,Speed=1.08}, -- the AK-47, sharper
+ FireSCAR={Id=9113177553,Volume=.36,Speed=.92}, -- the Steyr AUG, heavier
+ FireMinigun={Id=9114727742,Volume=.28,Speed=1.25}, -- the AK-47 take, fast
+ ReloadUzi={Id=9116344412,Volume=.45,Speed=1.3},ReloadMagnum={Id=9113104509,Volume=.45,Speed=1},ReloadGroza={Id=9116347811,Volume=.45,Speed=1.05},
+ ReloadSCAR={Id=9116347422,Volume=.45,Speed=.95},ReloadMinigun={Id=9116361515,Volume=.45,Speed=.85},
+ EmptyUzi={Id=9117396156,Volume=.3,Speed=1.35},EmptyMagnum={Id=9117396156,Volume=.3,Speed=1.2},EmptyGroza={Id=9117396156,Volume=.3,Speed=1.2},
+ EmptySCAR={Id=9117396156,Volume=.3,Speed=1.2},EmptyMinigun={Id=9117396156,Volume=.3,Speed=1.05},
  WeaponReload={Id=9116347811,Volume=.45,Speed=1}, -- Machine Gun 15
  WeaponEmpty={Id=9117396156,Volume=.3,Speed=1.3}, -- Pistol Clip 2
  -- Monsters: real creature recordings in place of the squeeze toy and the chimp.
@@ -62,6 +72,12 @@ return {
 	PetHatchSound = { Id = 9116385087, Volume = 0.7 }, -- Magic Burst, 2.3 s
 	PetDigSound = { Id = 9114083746, Volume = 0.6, Speed = 1.3 }, -- Dirt Dig, 0.8 s, pitched up for a small pet
 	PetAlarmSound = { Id = 9113956178, Volume = 0.7 }, -- Coyotes, gruff barking, 1.1 s (no licensed dog bark found)
+	-- The case roulette (2026-11-28, UIKit's roll): the tick and the win are the UI kit's own sounds, at the kit's
+	-- own volumes (kits/, "Roll Animation & Reward Reveal Kit": free to use in games) - the only sounds here that
+	-- are not from Roblox's licensed library; the rolling one is the library's.
+	RollTick = { Id = 122966251252708, Volume = 0.25 }, -- 0.1 s
+	RollWin = { Id = 91714740388595, Volume = 0.5 }, -- 1.5 s
+	RollRolling = { Id = 9120657954, Volume = 0.6 }, -- 5.2 s: played at the spin's own length
 	-- Music: looped and cross-faded by EffectsController
 	-- Half as loud since 2026-11-15 (owner: "turn the music down"); was 0.035.
 	DayMusic = { Id = 1836295994, Volume = 0.018 }, -- Quiet spooky background; country track removed.

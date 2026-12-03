@@ -22,22 +22,51 @@ function A.Build(world, at, C, districts, P)
 	root:SetAttribute("Revision", 6)
 	root.Parent = world
 	local rng = Random.new(9032)
+	-- The six locations of 2026-11-18 are built from a kit (art/road-expansion-kit-v1; WorldConfig theme .Kit is the
+	-- prefix of its pieces in ArtModels): depth of its facades, the props for the side lanes, what hangs on the
+	-- walls (asset, height, how often in studs), what stands at the far edge of its arenas (asset, studs along,
+	-- studs from the arena's middle away from the road), the colour of its lamps.
+	local KITS = {
+		SC = { depth = 6.4, props = { "SC_Barrier" }, mounts = { { "SC_Beacon", 14.5, 100 }, { "SC_Camera", 10, 210 } }, light = "FF6A4A" },
+		TC = { depth = 4.6, props = { "TC_Bench", "TC_Directory", "TC_CleanerCart", "TC_Bench" }, arenaProp = { "TC_DryFountain", -24, 66 }, light = "FFE8C0" },
+		PZ = { depth = 8.1, props = { "PZ_Booth", "PZ_Table", "PZ_BoxCart", "PZ_Table" }, arenaProp = { "PZ_Stage", 0, 75 }, light = "FFD9A0" },
+		ZO = { depth = 7.8, props = { "ZO_PawSign", "ZO_KeeperCart", "ZO_BirdSign", "ZO_FeedBucket" }, light = "FFE0A0" },
+		IR = { depth = 4.1, props = { "IR_LooseDoor", "IR_Lamp", "IR_FloatShards" }, light = "B9A0FF" },
+		DS = { depth = 4.7, props = { "DS_AirlockCargo", "DS_SolarDebris", "DS_Dish" }, arenaProp = { "DS_Dish", 38, 65 }, light = "7FE0FF" },
+	}
+	-- a kit piece of two materials arrives as two meshes: the second (<Name>2) is its lit part - lamps, signs, glass
+	local function kitGlow(parts)
+		for name, p in parts do
+			if name:match("%d$") then
+				p.Material = Enum.Material.Neon
+				p.CastShadow = false
+			end
+		end
+		return parts
+	end
 	local W = C.Width
 	local half = W / 2
 	local toLocal = at(0, 0, 0):Inverse()
 	-- Round the opening to the boss pocket (on its side of the road only) scenery is left out: the wall over the opening
 	-- itself, and a wider stretch for buildings and props so they never stand in the way in.
-	local skipS, skipSide, skipGap
+	-- (skips: the openings of every arena by this location - {S, Side}; three arenas a location since 2026-11-17.
+	-- skipOff lets a piece cut to fit between them through.)
+	local skips, skipGap, skipOff = {}, Progression.DoorWidth / 2 + 1, false
 	local function skipped(s, x)
 		-- nothing of the road's scenery stands inside a boss arena (they are big since 2026-11-13: radius 100), the part
 		-- of it reaching into the road included (2026-11-15) - save the path and the lines down the road's middle
 		if x and math.abs(x) > 34 and Progression.PocketAt(s, x, 12) then
 			return true
 		end
-		if not skipS or not x or x * skipSide < 15 then
+		if skipOff or not x then
 			return false
 		end
-		return math.abs(s - skipS) < (x * skipSide >= half - 1 and skipGap or skipGap + 28)
+		for _, k in skips do
+			if x * k.Side >= 15 and math.abs(s - k.S) < (x * k.Side >= half - 1 and skipGap or skipGap + 28) then
+				return true
+			end
+		end
+		return false
 	end
 	local function localOf(cf)
 		local v = (toLocal * cf).Position
@@ -133,11 +162,11 @@ function A.Build(world, at, C, districts, P)
 	-- and an arch over the opening in the road wall with the boss's name on it.
 	-- v6 (owner, 2026-11-15): no corridor; the round reaches into the road and is open to it along its arc, with a
 	-- pillar at each end of the opening and the boss's name on a board over the far side.
-	local function buildPocket(d, parent)
-		local pd = Progression.Districts[d.Index]
+	local function buildPocket(d, parent, arena)
+		local pd = Progression.Arenas[arena] -- (arena: its number in Progression.Arenas; d is its location)
 		local model = Instance.new("Model")
 		model.Name = "BossPocket"
-		model:SetAttribute("Boss", d.Index)
+		model:SetAttribute("Boss", arena)
 		model.Parent = parent
 		local side, c, px, R, gap = pd.PocketSide, pd.PocketS, pd.PocketX, Progression.PocketRadius, Progression.PocketGap / 2
 		local stone = hex(d.Wall[1])
@@ -163,6 +192,18 @@ function A.Build(world, at, C, districts, P)
 			q.CastShadow = false
 			return q
 		end
+		if d.Kit then
+			-- a kit location's arena is one piece of the kit (its floor, its low wall open towards the road), with its
+			-- stage or fountain at the far edge; the name board behind it is the same for every arena
+			local facing = CFrame.Angles(0, side * math.pi / 2, 0)
+			if Art.Has(d.Kit .. "_Arena") then
+				kitGlow(Art.Spawn(d.Kit .. "_Arena", model, at(c, px, 0.05) * facing, {}))
+			end
+			local extra = KITS[d.Kit] and KITS[d.Kit].arenaProp
+			if extra and Art.Has(extra[1]) then
+				kitGlow(Art.Spawn(extra[1], model, at(c + extra[2], px + side * extra[3], 0.06) * facing, {}))
+			end
+		else
 		disc("ArenaRim", R + 2, 0.04, dark)
 		local sandFloor = disc("ArenaSand", R, 0.05, sand, Enum.Material.Sand)
 		disc("ArenaLine", R * 0.58, 0.06, dark)
@@ -170,7 +211,7 @@ function A.Build(world, at, C, districts, P)
 		Art.Spawn("MR_ArenaSeal", model, at(c, px, 0.06), { scale = Vector3.new(3.2, 0.4, 3.2) })
 		-- (no corridor since 2026-11-15: the floor's dark rim draws the circle's arc across the road where it is open)
 		local function facesRoad(ds, dx, margin) -- on the road's side, where the arena is open
-			return Progression.FacesDoor(d.Index, ds, dx, margin or 4)
+			return Progression.FacesDoor(arena, ds, dx, margin or 4)
 		end
 		-- Each boss's own look (owner, 2026-11-13: "style the amphitheatres after the boss; drop steps 1-3, keep 4 and 5"):
 		-- only the two tall back tiers stand round the floor now, in the boss's colours, with its emblem on the columns.
@@ -297,12 +338,37 @@ function A.Build(world, at, C, districts, P)
 		local ax = side * (half + 2)
 		local door, dw = pd.DoorS, Progression.DoorWidth / 2
 		for _, e in { -1, 1 } do
-			piece("ArchPillar", Vector3.new(6, 26, 6), at(door + e * (dw + 3), ax, 13), stone:Lerp(dark, 0.15))
-			piece("ArchPillarCap", Vector3.new(7.4, 1.4, 7.4), at(door + e * (dw + 3), ax, 26.7), hex(d.Cap))
+			-- (six studs over the road wall, as before the wall grew to 40 on 2026-11-28)
+			piece("ArchPillar", Vector3.new(6, 46, 6), at(door + e * (dw + 3), ax, 23), stone:Lerp(dark, 0.15))
+			piece("ArchPillarCap", Vector3.new(7.4, 1.4, 7.4), at(door + e * (dw + 3), ax, 46.7), hex(d.Cap))
 			local torch = piece("ArchTorch", Vector3.new(1.6, 1.6, 1.6), at(door + e * (dw + 3), ax - side * 3.4, 15), hex("FF8A3D"), Enum.Material.Neon, Enum.PartType.Ball)
 			local light = Instance.new("PointLight")
 			light.Color, light.Range, light.Brightness, light.Shadows = hex("FFA34D"), 22, 1, false
 			light.Parent = torch
+		end
+		end -- (not a kit arena)
+		-- The arena's outer wall (owner, 2026-11-29: "the boss arenas do not match the walls in height"): the road's
+		-- wall grew to 44 on 2026-11-28 and an arena's ring stayed its stands, 20 high, with the sky over them. A wall
+		-- of the road wall's own height, colour and slab (RoadService: RoadWall, RoadWallTop - StudStyle lays the same
+		-- texture by those names) now stands behind the stands, the columns and the name board, from the road's wall
+		-- on one side round to it on the other: flat stretches, 20 to a full circle, drawn only (the ring nobody can
+		-- pass is RoadService's PocketWall, as before). Every arena has it, a kit one too.
+		do
+			local r = R + 26.5
+			local toRoad = side > 0 and math.pi or 0
+			local edge = math.acos(math.clamp((math.abs(px) - (Progression.RoadHalf + 2)) / r, -1, 1))
+			local from, arc = toRoad + edge, 2 * math.pi - 2 * edge
+			local n = math.max(1, math.floor(20 * arc / (2 * math.pi) + 0.5))
+			local slab = hex(d.Cap or d.Floor)
+			for step = 0, n - 1 do
+				local t0, t1 = from + arc * step / n, from + arc * (step + 1) / n
+				local p0, p1 = at(c + math.sin(t0) * r, px + math.cos(t0) * r, 20).Position, at(c + math.sin(t1) * r, px + math.cos(t1) * r, 20).Position
+				local mid = (p0 + p1) / 2
+				local look = CFrame.lookAt(mid, mid + (p1 - p0))
+				local len = (p1 - p0).Magnitude + 0.6
+				piece("RoadWall", Vector3.new(4, 44, len), look, stone).CastShadow = false
+				piece("RoadWallTop", Vector3.new(4, 4, len), look * CFrame.new(0, 24, 0), slab).CastShadow = false
+			end
 		end
 		local backX = px + side * (R + 21)
 		for _, e in { -1, 1 } do
@@ -310,7 +376,7 @@ function A.Build(world, at, C, districts, P)
 		end
 		piece("NameBoard", Vector3.new(1, 10, 76), at(c, backX + side * 0.6, 42), stone:Lerp(dark, 0.3))
 		piece("NameBoardTrim", Vector3.new(1.2, 0.8, 78), at(c, backX + side * 0.6, 47.4), hex(d.Cap))
-		local boss = require(S.RoadMonsterRules).Bosses[d.Index]
+		local boss = require(S.RoadMonsterRules).Bosses[arena]
 		local label = P.SignText(model, at(c, backX, 42) * CFrame.Angles(0, side * math.pi / 2, 0), Vector3.new(72, 8, 0.1), boss and boss.Name or "Chief", hex("FFE7A3"))
 		label.Parent.PixelsPerStud = 12
 		local stroke = Instance.new("UIStroke")
@@ -324,8 +390,12 @@ function A.Build(world, at, C, districts, P)
 		folder:SetAttribute("RecommendedSpeed", d.RecommendedSpeed)
 		folder.Parent = root
 		local length = d.To - d.From
-		local pd = Progression.Districts[i]
-		skipS, skipSide, skipGap = pd.DoorS, pd.PocketSide, Progression.DoorWidth / 2 + 1
+		skips = {}
+		for _, pa in Progression.Arenas do
+			if pa.DoorS + skipGap + 30 > d.From and pa.DoorS - skipGap - 30 < d.To then
+				table.insert(skips, { S = pa.DoorS, Side = pa.PocketSide })
+			end
+		end
 		local function put(asset, s, x, scale, yaw, y)
 			if skipped(s, x) then
 				return {}
@@ -348,7 +418,17 @@ function A.Build(world, at, C, districts, P)
 		end
 		-- Long strips (coping, pipes, lane lines) run in two pieces either side of the pocket's opening, on its side.
 		local function strip(name, width, height, x, y, color, material, shape, rotate)
-			local spans = x * skipSide >= 15 and { { d.From, skipS - skipGap }, { skipS + skipGap, d.To } } or { { d.From, d.To } }
+			-- (in pieces between the openings on its side)
+			local spans, from = {}, d.From
+			for _, k in skips do
+				if x * k.Side >= 15 then
+					if k.S - skipGap > from then
+						table.insert(spans, { from, k.S - skipGap })
+					end
+					from = math.max(from, k.S + skipGap)
+				end
+			end
+			table.insert(spans, { from, d.To })
 			for _, span in spans do
 				local a, b = math.max(span[1], d.From), math.min(span[2], d.To)
 				if b - a > 0.5 then
@@ -357,10 +437,9 @@ function A.Build(world, at, C, districts, P)
 						cf *= rotate
 					end
 					local size = rotate and Vector3.new(b - a, height, width) or Vector3.new(width, height, b - a)
-					local saved = skipS
-					skipS = nil
+					skipOff = true
 					part(folder, name, size, cf, color, material, shape)
-					skipS = saved
+					skipOff = false
 				end
 			end
 		end
@@ -397,8 +476,12 @@ function A.Build(world, at, C, districts, P)
 
 		-- The island's block wall, recoloured for this location, with buttresses and a coping
 		-- Big blocks since 2026-11-14 (performance: the road wall was 3,100 parts): two courses of 10 x 20, was four of 5 x 10.
-		local course, rows, blockLen = 10, 2, 20
-		for _, side in { -1, 1 } do
+		-- Twice as tall since 2026-11-28 (owner: "the walls in the ruins are low"): two courses of 20 x 20, 40 studs
+		-- to the coping - the height of the wall you cannot pass (RoadService's RoadWall, 44) - with no more parts.
+		-- (Not built since the evening of that day: the road's wall is RoadService's own wall shown, in the look of the
+		-- map the owner imported - StudStyle. With StudStyle.On = false the blocks stand again.)
+		local course, rows, blockLen = 20, 2, 20
+		for _, side in (require(game.ReplicatedStorage.Shared.StudStyle).On and {} or { -1, 1 }) do
 			local x = side * (half + 2)
 			for row = 0, rows - 1 do
 				local shift = row % 2 == 1 and blockLen / 2 or 0
@@ -438,10 +521,11 @@ function A.Build(world, at, C, districts, P)
 			return Art.Has(asset)
 		end
 		-- the stretch of the road's own wall a building may stand against: clear of the boss pocket's opening
-		local doorFrom, doorTo = skipS - skipGap - 6, skipS + skipGap + 6
 		local function wallFree(s0, s1, side)
-			if side == skipSide and s1 > doorFrom and s0 < doorTo then
-				return false
+			for _, k in skips do
+				if side == k.Side and s1 > k.S - skipGap - 6 and s0 < k.S + skipGap + 6 then
+					return false
+				end
 			end
 			return s0 >= d.From + 2 and s1 <= d.To - 2
 		end
@@ -525,7 +609,14 @@ function A.Build(world, at, C, districts, P)
 				for s = d.From + 60 + (side > 0 and 55 or 0), d.ArenaFrom - 20, 110 do
 					if wallFree(s - 2, s + 2, side) and not nearBush(s, side * (half - 14), 14) and hasArt("BR_DoorPartition") then
 						put("BR_DoorPartition", s, side * (half - 14), 1, 0)
-						local q = P.Solid(folder, "BuildingBlock", Vector3.new(28, 14, 1.7), at(s, side * (half - 14), 7))
+						-- solid either side of its doorway and over it, the doorway itself open (owner, 2026-11-18: "in the
+						-- backrooms you cannot walk through the doors" - one block ran the partition's whole 28 studs; the
+						-- opening is the middle 6, 9 high)
+						for _, e in { -1, 1 } do
+							local q = P.Solid(folder, "BuildingBlock", Vector3.new(11, 14, 1.7), at(s, side * (half - 14) + e * 8.5, 7))
+							q.CanQuery = false
+						end
+						local q = P.Solid(folder, "BuildingBlock", Vector3.new(6, 5, 1.7), at(s, side * (half - 14), 11.5))
 						q.CanQuery = false
 					end
 					local c = s + 55
@@ -612,6 +703,43 @@ function A.Build(world, at, C, districts, P)
 					lamp(s, side * 10.5, 9.5, hex("DDE8E6"), 22)
 				end
 			end
+		elseif d.Kit and KITS[d.Kit] then
+			-- A kit location (2026-11-18): the kit's floor tiles over the road, its two facades in turn along both
+			-- walls, its props down the side lanes facing the middle, its fittings on the walls, a lamp now and then.
+			local K, kit = d.Kit, KITS[d.Kit]
+			local along = CFrame.Angles(0, math.pi / 2, 0) -- the kit's pieces run along X; the road runs along -Z
+			if hasArt(K .. "_Floor64") then
+				local s = d.From + 32
+				while s - 32 < d.To do
+					local mid = math.min(s, d.To - 32) -- (the last one steps back to end with the location)
+					kitGlow(Art.Spawn(K .. "_Floor64", folder, at(mid, 0, mid < s and 0.02 or 0.03) * along, {}))
+					s += 64
+				end
+			end
+			alongWalls({ K .. "_WallA", K .. "_WallB" }, 64, kit.depth, 14.5, 0)
+			local n = 0
+			for s = d.From + 40, d.ArenaFrom - 20, 70 do
+				n += 1
+				local side = n % 2 == 0 and -1 or 1
+				local asset = kit.props[(n - 1) % #kit.props + 1]
+				kitGlow(prop(asset, s + rng:NextNumber(-10, 10), side * rng:NextNumber(44, 56), (side < 0 and -90 or 90) + rng:NextInteger(-20, 20), 1, 6))
+			end
+			for _, m in kit.mounts or {} do
+				for _, side in { -1, 1 } do
+					for s = d.From + 50 + (side > 0 and m[3] / 2 or 0), d.To - 20, m[3] do
+						if wallFree(s - 4, s + 4, side) and hasArt(m[1]) then
+							kitGlow(Art.Spawn(m[1], folder, at(s, side * (half - 2.5), m[2]) * CFrame.Angles(0, math.rad(side < 0 and -90 or 90), 0), {}))
+						end
+					end
+				end
+			end
+			for _, side in { -1, 1 } do
+				for s = d.From + 40 + (side > 0 and 30 or 0), d.To - 20, 60 do
+					if wallFree(s - 4, s + 4, side) then
+						lamp(s, side * (half - 10), 12, hex(kit.light), 30, d.Kit == "DS" or d.Kit == "IR")
+					end
+				end
+			end
 		elseif d.Name == "roadCave" then
 			-- The blood mine, kept readable: grey-brown rock walls with mine mouths (a red glow inside the open ones),
 			-- carts on broken rails, ore, timber, rubble and torches that always burn
@@ -634,8 +762,10 @@ function A.Build(world, at, C, districts, P)
 				end
 			end
 		end
-		skipS = nil
-		buildPocket(d, folder)
+		skips = {}
+		for _, arena in Progression.Districts[i].Arenas do
+			buildPocket(d, folder, arena)
+		end
 		task.wait()
 	end
 
@@ -643,12 +773,18 @@ function A.Build(world, at, C, districts, P)
 	local cap = P.Solid(world, "RoadEndWall", Vector3.new(W + 8, 44, 4), at(C.Length + 2, 0, 20))
 	cap.CanQuery = true
 	local last = districts[#districts]
-	for row = 0, 1 do
+	local plain = require(game.ReplicatedStorage.Shared.StudStyle).On -- (the wall itself shown, as along the road)
+	if plain then
+		cap.Transparency, cap.Color, cap.Material = 0, hex(last.Wall[1]), Enum.Material.SmoothPlastic
+		local top = part(root, "RoadWallTop", Vector3.new(W + 8, 4, 4), at(C.Length + 2, 0, 44), hex(last.Cap))
+		if top then top.CastShadow = false end
+	end
+	for row = 0, (plain and -1 or 1) do
 		for x = -half - 2, half + 2, 20 do
-			part(root, "WallBlock", Vector3.new(19.8, 9.85, 4), at(C.Length + 1, x + (row % 2) * 10, row * 10 + 5), hex(last.Wall[rng:NextInteger(1, #last.Wall)]))
+			part(root, "WallBlock", Vector3.new(19.8, 19.85, 4), at(C.Length + 1, x + (row % 2) * 10, row * 20 + 10), hex(last.Wall[rng:NextInteger(1, #last.Wall)]))
 		end
 	end
-	part(root, "WallCoping", Vector3.new(W + 10, 0.8, 4.8), at(C.Length + 1, 0, 20.4), hex(last.Cap))
+	if not plain then part(root, "WallCoping", Vector3.new(W + 10, 0.8, 4.8), at(C.Length + 1, 0, 40.4), hex(last.Cap)) end
 end
 
 -- The entrance (owner, 2026-11-12: "improve the gate to the ruins, make it presentable and fitting"). Two castle
@@ -663,9 +799,18 @@ function A.BuildEntrance(world, at, C, P)
 	local half = C.Width / 2
 	-- Gloomy since 2026-11-15 (owner: "the purple gate and walls no longer fit the game"): weathered dark stone, slate
 	-- roofs, tarnished brass and dark wood; no lights on it (no torches, lanterns or lit windows).
-	local stones = { hex("5B5760"), hex("524E57"), hex("635F68"), hex("4A4750") }
-	local coping, merlonColor, inner = hex("3A3640"), hex("45414B"), hex("2B2830")
-	local roof, roofDark, iron, gold, wood = hex("3A3342"), hex("2A2530"), hex("26232B"), hex("8F7A44"), hex("4A3527")
+	-- Sandstone since 2026-11-28, with the island wall (PlotService STONE; owner: "sand - and do not forget the gate,
+	-- it must be fitted to the new colour"): four sands round the wall's own for the blocks, a darker sandstone for
+	-- the copings, battlements and what lies behind the blocks, red-brown tile roofs, brass bright enough to read
+	-- against sand. Iron, the dark windows and the wood of the sign and the shutters are as they were. (Dark stone:
+	-- 5B5760 524E57 635F68 4A4750, copings 3A3640 45414B 2B2830, roofs 3A3342 2A2530, brass 8F7A44.)
+	-- (The same evening the wall became earth-brown, after the owner's pictures: the gate's blocks are four browns
+	-- round the wall's 965C34, its copings darker earth, and the spires dark slate again - red-brown tile would
+	-- have been lost on brown. The sands were E0C48A D6B97E E8CE98 CCAE74, copings A98A56 BC9C66 8C6F44, tile
+	-- A04E38 82402E.)
+	local stones = { hex("965C34"), hex("8D5630"), hex("A0643A"), hex("86502C") }
+	local coping, merlonColor, inner = hex("6B4125"), hex("7A4B2B"), hex("5E3920")
+	local roof, roofDark, iron, gold, wood = hex("3A3342"), hex("2A2530"), hex("26232B"), hex("DDA832"), hex("4A3527")
 	local rng = Random.new(512)
 	local function piece(name, size, cf, color, material, shape)
 		local q = Instance.new("Part")
@@ -683,9 +828,9 @@ function A.BuildEntrance(world, at, C, P)
 		return q
 	end
 	-- Paved threshold over the seam: cobbles from the lawn into the road
-	piece("Threshold", Vector3.new(C.Width + 30, 0.2, 18), at(0, 0, -0.02), hex("6E6A70"), Enum.Material.Cobblestone)
+	piece("Threshold", Vector3.new(C.Width + 30, 0.2, 18), at(0, 0, -0.02), hex("C4AC82"), Enum.Material.Cobblestone)
 	for _, s in { -8.6, 8.6 } do
-		piece("ThresholdKerb", Vector3.new(C.Width + 30, 0.3, 1.2), at(s, 0, 0.03), hex("55515A"), Enum.Material.Slate)
+		piece("ThresholdKerb", Vector3.new(C.Width + 30, 0.3, 1.2), at(s, 0, 0.03), hex("A0855A"), Enum.Material.Slate)
 	end
 
 	-- Towers: block rows like the island wall, battlements, a purple spire with a pennant

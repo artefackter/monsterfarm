@@ -6,8 +6,21 @@ local timers=setmetatable({},{__mode="k"})
 -- Where the epitaph sits on each headstone: height, depth, width and height of the text area.
 local SCALE=.72 -- twelve graves share the plot now
 function V.Boost(d) return math.min(require(S.Config.PetConfig).GraveCap,require(script.Parent.PetService).ForData(d).graveSpeedPct) end
-function V.Progress(d,g) return math.clamp((os.time()-g.plantedAt)/math.max(1,G[g.type].Seconds*(1-V.Boost(d))),0,1) end
-function V.Remaining(d,g) return math.max(0,math.ceil(G[g.type].Seconds*(1-V.Boost(d))-(os.time()-g.plantedAt))) end
+-- How long a grave of that kind grows for this profile: its Seconds, less the pets' boost, halved by the x2 Grave
+-- Growth pass (StoreConfig, 2026-11-23; bought while graves grow, it halves their whole time, not what is left).
+function V.Time(d,kind) return G[kind].Seconds*(1-V.Boost(d))/require(S.StoreRules).Mult(d,"DoubleGrowth") end
+function V.Progress(d,g) return math.clamp((os.time()-g.plantedAt)/math.max(1,V.Time(d,g.type)),0,1) end
+function V.Remaining(d,g) return math.max(0,math.ceil(V.Time(d,g.type)-(os.time()-g.plantedAt))) end
+-- How many planted graves are still growing.
+function V.Growing(d) local n=0;for _,g in ipairs(d.graves) do if V.Remaining(d,g)>0 then n+=1 end end;return n end
+-- "Grow All Now" (StoreConfig): every planted grave ripens. With nothing growing the purchase is not lost: the
+-- graves planted next are ripe at once, until one of them would have had to grow (V.PlantAt).
+function V.GrowAll(p,d)
+ local n=0
+ for _,g in ipairs(d.graves) do if V.Remaining(d,g)>0 then n+=1;g.plantedAt=os.time()-G[g.type].Seconds end end
+ if n==0 then d.growCredit=(d.growCredit or 0)+1 elseif P.Assigned[p] then V.Render(p,d) end
+ return n
+end
 function V.Slot(d) for i=1,Z.Cap(d,"Graves") do local found=false;for _,g in ipairs(d.graves) do if g.slot==i then found=true end end;if not found then return i end end end
 function V.New(kind,progress) return {id=game.HttpService:GenerateGUID(false),type=kind,progress=progress or 0} end
 -- Whose grave it is (owner, 2026-11-16: "it should be clear from a grave which mob drops - a coffin with horns, then
@@ -95,7 +108,9 @@ function V.PlantAt(p,x,z)
  if not grave and type(id)=="string" and id:sub(1,8)=="voucher:" then local kind=id:sub(9);if G[kind] and (d.vouchers[kind] or 0)>0 then d.vouchers[kind]-=1;grave=V.New(kind) end end
  if not grave then return false,"placeNoGrave" end
  if index then table.remove(d.graveInventory,index) end
- grave.slot=slot;grave.pos=point;grave.plantedAt=os.time()-(grave.progress or 0)*G[grave.type].Seconds*(1-V.Boost(d));grave.progress=nil
+ grave.slot=slot;grave.pos=point;grave.plantedAt=os.time()-(grave.progress or 0)*V.Time(d,grave.type);grave.progress=nil
+ -- ("Grow All Now" bought with nothing growing: this grave is ripe)
+ if (d.growCredit or 0)>0 and V.Remaining(d,grave)>0 then d.growCredit-=1;grave.plantedAt=os.time()-G[grave.type].Seconds end
  table.insert(d.graves,grave);d.selectedGrave=nil;p:SetAttribute("SelectedGrave",nil)
  require(script.Parent.QuestService).Track(p,"plant",1)
  -- the road grave planted: on to the tutorial's last step, the gunsmith (WeaponService.FinishTutorial, 2026-11-15)

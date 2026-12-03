@@ -92,7 +92,10 @@ local function label(parent, text, size, pos, opts)
 		l.TextStrokeTransparency = 0
 	end
 	l.Parent = parent
- if isModal(parent) then Style.ModalText(l,parent:GetAttribute('MarketHeader')==true) end
+	-- (the kit's letters, 2026-11-27: white in a black outline everywhere; a colour asked for stays if it is a light one)
+	local c = opts.color
+	if not c or c == Pal.Ink or c == Pal.Stroke then c = Color3.new(1, 1, 1) end
+	Style.Kit.Text(l, c)
 	return l
 end
 
@@ -117,7 +120,17 @@ local function button(parent, text, callback, size, pos, color)
 	limit.MinTextSize = 9
 	limit.MaxTextSize = 18
 	limit.Parent = b
-	candy(b, color or Pal.Mint, 14);Style.Shadow(b)
+	-- The kit's 3D button (UIKit.Button). In a window a button is one of five kinds, as it was while they were
+	-- painted: gold for a choice, red for a refusal or a danger, grey for what cannot be pressed, steel for a neutral
+	-- one, green for everything else; outside the windows it keeps the colour it is given.
+	b.Parent = parent
+	local kit
+	if isModal(parent) then
+		kit = (color == Pal.Accent or color == Pal.Orange) and "gold" or color == Pal.Red and "red" or color == Pal.Common and "grey" or (color == Pal.Sky2 or color == Pal.Panel or color == Pal.PanelDark) and "steel" or "green"
+	else
+		kit = Style.Pair(color or Pal.Mint, false)
+	end
+	Style.Kit.Button(b, kit)
 	local padding = Instance.new("UIPadding")
 	padding.PaddingLeft, padding.PaddingRight = UDim.new(0, 8), UDim.new(0, 8)
 	padding.PaddingTop, padding.PaddingBottom = UDim.new(0, 2), UDim.new(0, 2)
@@ -136,8 +149,7 @@ local function button(parent, text, callback, size, pos, color)
 		press.Event:Connect(callback)
 		press.Parent = b
 	end
-	b.Parent = parent
- if isModal(parent) then Style.ModalButton(b,(color==Pal.Accent or color==Pal.Orange) and Style.ModalColors.Gold or color==Pal.Red and Style.ModalColors.Red or color==Pal.Common and Color3.fromRGB(100,107,142) or (color==Pal.Sky2 or color==Pal.Panel or color==Pal.PanelDark) and Style.ModalColors.Cream or Style.ModalColors.Green) end
+	do local limit = b:FindFirstChildOfClass("UITextSizeConstraint");if isModal(parent) and limit then limit.MaxTextSize = math.max(limit.MaxTextSize, 40) end end
 	return b
 end
 
@@ -164,22 +176,26 @@ local function iconImage(parent, name, size, pos)
 	img.ScaleType = Enum.ScaleType.Fit
 	img.Size = size
 	img.Position = pos or UDim2.new()
-	img.Image = Icons[name] or ""
+	Style.SetIcon(img, name) -- (the kit's picture where it has one: UIStyle.KitIcons)
 	img.Parent = parent
 	return img
 end
 
 local function modalTitle(card,text,close)
- local bar=Style.ModalHeader(Instance.new('Frame'),true);bar.Name='ModalHeader';bar.Size=UDim2.new(1,-12,0,52);bar.Position=UDim2.fromOffset(6,6);bar.ZIndex=3;bar.Parent=card
- local title=label(bar,text,UDim2.new(1,-72,1,0),UDim2.fromOffset(12,0),{title=true,textSize=26,align=Enum.TextXAlignment.Left})
- local x=button(bar,'×',close or function() card:Destroy() end,UDim2.fromOffset(42,42),UDim2.new(1,-47,0,5),Pal.Red);x.Name='CloseModal';Style.ModalClose(x)
+ -- (the kit's bar lies across the card's top, as wide as the card; what the card holds still begins 58 pixels down)
+ local bar=Style.ModalHeader(Instance.new('Frame'),true);bar.Name='ModalHeader';bar.Size=UDim2.new(1,0,0,58);bar.Position=UDim2.fromOffset(0,0);bar.ZIndex=3;bar.Parent=card
+ local title=label(bar,text,UDim2.new(1,-84,1,0),UDim2.fromOffset(16,0),{title=true,textSize=28,align=Enum.TextXAlignment.Left})
+ local x=button(bar,'X',close or function() card:Destroy() end,UDim2.fromOffset(42,42),UDim2.new(1,-50,0,8),Pal.Red);x.Name='CloseModal';Style.ModalClose(x)
  return title
 end
 
 local function iconButton(parent, name, callback, size, pos, color)
-	local b = button(parent, Icons[name] and "" or (ICON[name] or "?"), callback, size, pos, color or Pal.Panel)
-	local img = iconImage(b, name, UDim2.fromScale(1, 1))
+	local b = button(parent, (Icons[name] or Style.KitIcons[name]) and "" or (ICON[name] or "?"), callback, size, pos, color or Pal.Panel)
+	-- (the picture stands on the button's face, clear of its edge and its lip)
+	local img = iconImage(b, name, UDim2.fromScale(.76, .76), UDim2.new(.5, 0, .5, -2))
+	img.AnchorPoint = Vector2.new(.5, .5)
 	img.Active = false
+	Style.Kit.Plain(b) -- (a picture's button has a plain face: no studs under the picture - owner, 2026-11-28)
 	return b
 end
 
@@ -207,13 +223,14 @@ hud.Visible=false -- the day clock lives bottom-right now
 local dayClock=scaledBy(Instance.new('Frame'));dayClock.Name='DayClock';dayClock.Size=UDim2.fromOffset(170,64);dayClock.AnchorPoint=Vector2.new(1,1);dayClock.Position=UDim2.new(1,-12,1,-12);dayClock.BackgroundTransparency=1;dayClock.Parent=gui
 local dayIcon=iconImage(dayClock,'sun',UDim2.fromOffset(62,62),UDim2.fromOffset(0,1))
 local dayText=label(dayClock,'',UDim2.fromOffset(102,60),UDim2.fromOffset(68,2),{title=true,textSize=28,color=Pal.Text,align=Enum.TextXAlignment.Left})
-do local st=Instance.new('UIStroke',dayText);st.Color=Color3.fromRGB(18,14,30);st.Thickness=3 end
+dayText.KitOutline.Thickness=3
 local metrics=scaledBy(Instance.new('Frame'));metrics.Name='Metrics';metrics.Size=UDim2.fromOffset(340,170);metrics.BackgroundTransparency=1;metrics.Parent=gui
 local COIN_PREFIX='$'
 -- As in the reference: huge numbers with a thick outline, a shoe for speed and a wad of cash for Zombucks.
 local function bigNumber(name,y,height,color,strokeColor)
  local l=label(metrics,'',UDim2.fromOffset(270,height),UDim2.fromOffset(70,y),{title=true,textSize=height,color=color,align=Enum.TextXAlignment.Left});l.Name=name
- local st=Instance.new('UIStroke',l);st.Color=strokeColor;st.Thickness=height>40 and 4 or 3;st.LineJoinMode=Enum.LineJoinMode.Round
+ -- (the kit's black outline; a coloured one was asked for while the letters were painted candy)
+ l.KitOutline.Thickness=height>40 and 4 or 3
  return l
 end
 iconImage(metrics,'hudSpeed',UDim2.fromOffset(66,58),UDim2.fromOffset(0,0))
@@ -351,15 +368,19 @@ local panelScale = panel:FindFirstChildOfClass("UIScale")
 
 local header = Style.ModalHeader(Instance.new("Frame"))
 header.Name="ModalHeader"
-header.Size = UDim2.new(1, -32, 0, 76)
-header.Position = UDim2.fromOffset(16, 8)
+-- (2026-11-24, the flat look: a slim bar - the icon, the title, the cross - where the canopy stood 108 pixels deep;
+-- what a window holds begins TOP pixels down)
+-- (2026-11-27, the kit's look: the stud bar lies across the window's top, as wide as the window; its foot is where
+-- the slim bar's was, so what a window holds still begins TOP pixels down)
+header.Size = UDim2.new(1, 0, 0, 68)
+header.Position = UDim2.fromOffset(0, 0)
 header.Parent = panel
-local headingIcon = iconImage(header, "", UDim2.fromOffset(92, 92), UDim2.fromOffset(6, -12))
-headingIcon.ZIndex=3
-local heading = label(header, "", UDim2.new(1, -178, 1, 0), UDim2.fromOffset(104, 0), { title = true, textSize = 72, color = Pal.Text, stroke = true, align = Enum.TextXAlignment.Left })
-local closeButton=button(header, "×", function()
+local headingIcon = iconImage(header, "", UDim2.fromOffset(56, 56), UDim2.fromOffset(12, 6))
+headingIcon.ZIndex=3;headingIcon.Rotation=-8
+local heading = label(header, "", UDim2.new(1, -150, 1, 0), UDim2.fromOffset(78, 0), { title = true, textSize = 36, color = Pal.Text, stroke = true, align = Enum.TextXAlignment.Left })
+local closeButton=button(header, "X", function()
 	panel.Visible = false
-end, UDim2.fromOffset(58, 58), UDim2.new(1, -68, 0, 9), Pal.Red)
+end, UDim2.fromOffset(48, 48), UDim2.new(1, -58, 0, 10), Pal.Red)
 closeButton.Name="CloseModal";Style.ModalClose(closeButton)
 
 local scroll = Instance.new("ScrollingFrame")
@@ -373,7 +394,7 @@ scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
 scroll.CanvasSize = UDim2.new()
 scroll.Parent = panel
 -- The crypt's buttons at the window's foot (owner, 2026-11-14): "Place best" and "Store all"
-local cryptFooter=Instance.new("Frame");cryptFooter.Name="CryptFooter";cryptFooter.BackgroundTransparency=1;cryptFooter.Size=UDim2.new(1,-48,0,56);cryptFooter.Position=UDim2.new(0,24,1,-80);cryptFooter.Visible=false;cryptFooter.Parent=panel
+local cryptFooter=Instance.new("Frame");cryptFooter.Name="CryptFooter";cryptFooter.BackgroundTransparency=1;cryptFooter.Size=UDim2.new(1,-32,0,56);cryptFooter.Position=UDim2.new(0,16,1,-72);cryptFooter.Visible=false;cryptFooter.Parent=panel
 local shopTabs=Instance.new("Frame");shopTabs.Name="ShopCategories";shopTabs.Size=UDim2.fromOffset(98,430);shopTabs.Position=UDim2.fromOffset(10,78);shopTabs.BackgroundTransparency=1;shopTabs.Visible=false;shopTabs.Parent=panel
 local list = Instance.new("UIListLayout")
 list.SortOrder = Enum.SortOrder.LayoutOrder
@@ -390,18 +411,25 @@ local backdrop=Instance.new('ScreenGui');backdrop.Name='ModalBackdrop';backdrop.
 local shade=Instance.new('TextButton');shade.Name='ModalShade';shade.Text='';shade.Size=UDim2.fromScale(1,1);shade.BackgroundColor3=Color3.new(0,0,0);shade.BackgroundTransparency=.4;shade.AutoButtonColor=false;shade.Visible=false;shade.Active=true;shade.ZIndex=1;shade.Parent=backdrop
 -- (A phone layout was tried on 2026-11-14 and rolled back the same day at the owner's request: the windows scale as
 -- they always did.)
-local function fitModal(frame)
- local v=gui.AbsoluteSize;local size=frame.Size
- local k=math.min(1.4,(v.X-40)/(size.X.Offset+48),(v.Y-24)/(size.Y.Offset+72))
- frame.Position=UDim2.new(.5,0,.5,30*k)
- frame:FindFirstChildOfClass('UIScale').Scale=math.max(.1,k)
- return math.max(.1,k)
+-- Since 2026-11-23 a window is fitted by UIStyle.FitModal: scaled as a whole, and on a small screen kept readable
+-- and made shorter instead, its contents scrolling. `asked`: the frame's Size has just been set to what the window
+-- wants (a render, a card's own layout); without it the window is fitted again to what it asked for last. A window
+-- whose contents cannot scroll says so with the attribute FitFixed, and only scales.
+local function fitModal(frame,asked)
+ local size=frame.Size
+ if asked or not frame:GetAttribute('WantW') then frame:SetAttribute('WantW',size.X.Offset);frame:SetAttribute('WantH',size.Y.Offset) end
+ local w,h=frame:GetAttribute('WantW'),frame:GetAttribute('WantH')
+ local k,fitted=Style.FitModal(gui,w,h,{fixed=frame:GetAttribute('FitFixed')==true})
+ frame.Size=UDim2.fromOffset(w,fitted)
+ frame.Position=UDim2.fromScale(.5,.5)
+ frame:FindFirstChildOfClass('UIScale').Scale=k
+ return k
 end
 local savedTouchGuiEnabled
 local function refreshModal()
  local otherOpened=panel.Visible or p.PlayerGui:GetAttribute("UpgradeModalOpen")==true or gui:FindFirstChild('Reveal')~=nil or gui:FindFirstChild('PetHatch')~=nil
  gui:SetAttribute("OtherModalOpen",otherOpened)
- local opened=otherOpened or p.PlayerGui:GetAttribute("NightHelpOpen")==true or p.PlayerGui:GetAttribute("HeistHelpOpen")==true
+ local opened=otherOpened or p.PlayerGui:GetAttribute("NightHelpOpen")==true or p.PlayerGui:GetAttribute("HeistHelpOpen")==true or p.PlayerGui:GetAttribute("PrestigeOpen")==true
  gui:SetAttribute('ModalOpen',opened);shade.Visible=opened
  local touchGui=p.PlayerGui:FindFirstChild('TouchGui')
  if touchGui then
@@ -417,6 +445,7 @@ panel:GetPropertyChangedSignal('Visible'):Connect(refreshModal)
 panel:GetPropertyChangedSignal('Visible'):Connect(function() if not panel.Visible then panel:SetAttribute('MergePicker',nil) end end)
 p.PlayerGui:GetAttributeChangedSignal('UpgradeModalOpen'):Connect(refreshModal)
 p.PlayerGui:GetAttributeChangedSignal('NightHelpOpen'):Connect(refreshModal)
+p.PlayerGui:GetAttributeChangedSignal('PrestigeOpen'):Connect(refreshModal) -- (the prestige question: InterfaceController)
 p.PlayerGui:GetAttributeChangedSignal('HeistHelpOpen'):Connect(refreshModal)
 p.PlayerGui.ChildAdded:Connect(function(child) if child.Name=='TouchGui' then refreshModal() end end)
 gui.ChildAdded:Connect(function() refreshModal() end)
@@ -437,7 +466,7 @@ local function responsive()
  local centerShift=touch and (mobileStats.AbsolutePosition.Y-gui.AbsolutePosition.Y+(mobileStats.AbsoluteSize.Y-v.Y)/2) or 0
  nav.AnchorPoint=Vector2.new(0,1);nav.Position=UDim2.new(0,10,.5,-8+centerShift+(touch and 13*uiFactor or 0))
  rightBox.AnchorPoint=Vector2.new(1,.5);rightBox.Position=UDim2.new(1,-10,.5,centerShift)
- rightBox.Size=UDim2.fromOffset(84,288) -- pets, crypt, auto-fire
+ rightBox.Size=UDim2.fromOffset(84,288) -- pets, the graves, the plot
  rightList.FillDirection=Enum.FillDirection.Vertical;rightList.Padding=UDim.new(0,18)
  local clockRight=12
  if touch then
@@ -445,7 +474,7 @@ local function responsive()
   clockRight=jump and jump.Visible and math.max(12,gui.AbsolutePosition.X+v.X-jump.AbsolutePosition.X+12) or 100
  end
  dayClock.AnchorPoint=Vector2.new(1,1);dayClock.Position=UDim2.new(1,-clockRight,1,-12)
- for card,layout in modalLayouts do if card.Parent then layout();fitModal(card) end end
+ for card,layout in modalLayouts do if card.Parent then layout();fitModal(card,true) end end
  refreshModal()
 end
 -- The strip is as tall as Roblox's own buttons. The coins stay centred until the icons on the right would touch them.
@@ -458,7 +487,10 @@ local function layoutTop()
 	for _, s in ipairs(topScaled) do
 		s.Scale = k
 	end
-	local iconsWidth = (TOP_ICONS * TOP_HEIGHT + (TOP_ICONS - 1) * 8) * k
+	-- (one icon more for whoever has the admin panel: its button stands in this row - the attribute Extra, below)
+	local icons = TOP_ICONS + (topRight:GetAttribute("Extra") or 0)
+	topRight.Size = UDim2.fromOffset(icons * TOP_HEIGHT + (icons - 1) * 8, TOP_HEIGHT)
+	local iconsWidth = (icons * TOP_HEIGHT + (icons - 1) * 8) * k
 	-- the right row: level with the middle of the topbar
 	topRight.Position = UDim2.new(1, -6, 0, topGui.AbsolutePosition.Y + area.Y / 2 - topRightGui.AbsolutePosition.Y)
 	local half = HUD_WIDTH * k / 2
@@ -503,6 +535,8 @@ function More.graveTitle(g)
  -- with whose it is (GraveService.Family, 2026-11-16): "Stone grave · Deer"
  return t("grave_" .. g.type) .. (g.family and " · " .. t("roadName_" .. g.family) or "")
 end
+-- Whether any planted grave is still growing (the store's "Grow All Now" is live only then).
+function More.growing(s) for _,g in ipairs(s and s.graves or {}) do if (g.remaining or 0)>0 then return true end end;return false end
 -- Everything the crypt's Graves tab shows, as one string: the tab is rebuilt when it changes (the timers tick in place).
 function More.graveSig(s)
  local sig = {}
@@ -538,7 +572,7 @@ function More.dexReady(s)
 end
 -- A crypt card marked for sale: a gold rim and a tick in its corner.
 function More.sellMark(f, on, tierName)
- if on then Style.ModalSelected(f) else f.UIStroke.Transparency = 0;f.UIStroke.Color = Pal[tierName];f.UIStroke.Thickness = 2.5 end
+ if on then Style.ModalSelected(f) else f.UIStroke.Transparency = 0;f.UIStroke.Color = Color3.new(0, 0, 0);f.UIStroke.Thickness = 3 end
  local c = f:FindFirstChild("SellCheck")
  if on and not c then
   c = Instance.new("Frame");c.Name = "SellCheck";c.Size = UDim2.fromOffset(28, 25);c.Position = UDim2.fromOffset(7, 56);c.BackgroundColor3 = Color3.fromRGB(70, 139, 15);c.BorderSizePixel = 0;c.ZIndex = 6;c.Parent = f
@@ -610,8 +644,8 @@ local function tile(grid, opts)
 	local f = Style.ModalSurface(Instance.new("Frame"), opts.color or Style.ModalColors.Blue,18)
 	f.Name = opts.name or "Tile"
 	f.LayoutOrder = opts.order or 0
-	local gradient = f:FindFirstChildOfClass("UIGradient")
-	gradient.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150,170,235))
+	-- (the kit's item card: a thing of a rarity stands on that rarity's colours, anything else on the dark card)
+	if opts.rarity and Style.Kit.Rarity[opts.rarity] then Style.Kit.Panel(f, Style.Kit.Rarity[opts.rarity]) end
 	if opts.selected then
 		Style.ModalSelected(f)
 	end
@@ -639,17 +673,24 @@ local function tile(grid, opts)
   Instance.new("UICorner",rarity).CornerRadius=UDim.new(0,6)
   local stroke=Instance.new("UIStroke",rarity);stroke.Color=chipColor:Lerp(Color3.new(0,0,0),.5);stroke.Thickness=1.5
   if opts.chip then rarity.Size = UDim2.new(.8,0,0,17);rarity.Position = UDim2.new(.1,0,0,35) end
-  local caption=label(rarity,opts.chip and opts.chip.text or t(opts.rarity),UDim2.fromScale(1,1),nil,{title=true,textSize=15})
+  -- (opts.rarityBig, the pets' cards, 2026-11-24: the plate is taller and wider, its word larger - a pet's rarity
+  -- is the first thing to tell two of a kind apart)
+  if opts.rarityBig then
+   rarity.Size = UDim2.new(.76,0,0,24);rarity.Position = UDim2.new(.12,0,0,35)
+   pic.Position = UDim2.fromOffset(6, 62);pic.Size = UDim2.new(1,-12,1,opts.action and -106 or -70)
+  end
+  local caption=label(rarity,opts.chip and opts.chip.text or t(opts.rarity),UDim2.fromScale(1,1),nil,{title=true,textSize=opts.rarityBig and 20 or 15})
   caption.Name="RarityName";caption.TextColor3=Color3.new(1,1,1);caption.ZIndex=4
   local outline=caption:FindFirstChild("ModalTextOutline");if outline then outline.Color=Color3.fromRGB(25,18,35);outline.Transparency=0;outline.Thickness=1 end
-  f.UIStroke.Transparency=0;f.UIStroke.Color=Pal[opts.rarity];f.UIStroke.Thickness=2.5
  end
 	if opts.art then
-  if menu=="weapons" or menu=="pumpkins" or menu=="traps" then Style.ModalShelf(pic) end
+  if menu=="weapons" or menu=="pumpkins" or menu=="traps" or opts.rarity then Style.ModalShelf(pic) end
 		opts.art(pic)
 	end
 	if opts.badge then
-		badge(f, opts.badge, opts.badgeColor or Pal.Stroke, opts.badgeRight and UDim2.new(1,-(opts.badgeWidth or 96)-8,1,-65) or UDim2.new(0, 8, 1, opts.action and -65 or -30), opts.badgeWidth or 96).Name = "Badge"
+		local b = badge(f, opts.badge, opts.badgeColor or Pal.Stroke, opts.badgeRight and UDim2.new(1,-(opts.badgeWidth or 96)-8,1,-65) or UDim2.new(0, 8, 1, opts.action and -65 or -30), opts.badgeWidth or 96)
+		b.Name = "Badge"
+		if opts.badgeTall then b.Size = UDim2.fromOffset(opts.badgeWidth or 96, 32);b.Position = UDim2.new(0, 8, 1, opts.action and -72 or -37) end
 	end
 	if opts.corner then
 		local c = label(f, opts.corner, UDim2.fromOffset(60, 30), UDim2.new(1, -66, 0, opts.rarity and 64 or 36), { title = true, textSize = 24, color = Pal.Text, stroke = true, align = Enum.TextXAlignment.Right })
@@ -734,7 +775,20 @@ local function pumpkinArt(parent, name)
 	v.CurrentCamera = camera
 	return v
 end
-local function petArt(parent, pet)
+local function petArt(parent, pet, size)
+	-- the painted icon where there is one (the same for every rarity: the card's colour tells it); else the 3D model
+	local painted = Icons["modal_pet_" .. tostring(pet.species)]
+	if painted then
+		local img = Instance.new("ImageLabel")
+		img.Name = "Art_pet"
+		img.BackgroundTransparency = 1
+		img.Image = painted
+		img.ScaleType = Enum.ScaleType.Fit
+		img.Size = size or UDim2.fromScale(1, 1) -- (a tile passes a shorter one: its rarity badge lies over the bottom)
+		img.Active = false
+		img.Parent = parent
+		return img
+	end
 	local v = Instance.new("ViewportFrame")
 	v.BackgroundTransparency = 1
 	v.Size = UDim2.fromScale(1, 1)
@@ -762,15 +816,17 @@ local function zombieStage(parent,z,size,pos,silhouette,prefer3D)
 end
 
 local function petAbility(pet)
- local n=PetC.Power[pet.species] and PetC.Power[pet.species][pet.tier] or 0
- if pet.species=="BedBanker" then n=L.number(n,lang,2) end -- a multiplier; the dragon's is damage, the cat has none
- return t("petAbility_"..pet.species,{n=n})
+ -- (the number as the kind writes it - a multiplier, a share, seconds: PetRules.Shown, PetConfig.Show)
+ return t("petAbility_"..pet.species,{n=(require(S.PetRules).Shown(pet,lang))})
 end
 local function petSend(op,id) rem:WaitForChild(op):FireServer(id) end
 
 local LEFT = Enum.TextXAlignment.Left
 local RIGHT = Enum.TextXAlignment.Right
-local MENU_ICON = { quests="quests", rewards="daily", inventory="backpack", weapons="modal_weapon_Deagle", pumpkins="modal_pumpkin_Pumpkin", traps="modal_shovel_Steel", info="quests", zombieCard="dex", freeGift="daily" }
+-- the colour of each window's title bar (UIKit.P)
+More.HEAD_COLOR = { store = "gold", rewards = "red", quests = "green", weapons = "blue", weaponSkins = "pink", pumpkins = "orange", pets = "orange", traps = "steel",
+	crypt = "purple", merge = "pink", dex = "blue", settings = "grey", top = "gold", house = "lime", info = "steel", inventory = "orange", zombieCard = "purple", freeGift = "green" }
+local MENU_ICON = { store="hudZombucks", quests="quests", rewards="daily", inventory="backpack", weapons="modal_weapon_Deagle", pumpkins="modal_pumpkin_Pumpkin", traps="modal_shovel_Chainsaw", info="quests", zombieCard="dex", freeGift="daily" }
 local function rateText(z)
 	local rate = Merge.Rate(z)
 	return L.number(rate, lang, rate % 1 == 0 and 0 or 1)
@@ -877,13 +933,31 @@ local function renderInventory()
 end
 local function renderSettings()
  -- SmallMonsters (2026-11-16) is the one that is off unless turned on: your own farm monsters pet-sized, on your screen only
- for _,key in {'AutoFire','GuideArrows','ShiftSlow','CameraShake','ShowNightInfo','ShowHeistInfo','SmallMonsters'} do
- local value=p:GetAttribute(key)~=false;if key=='SmallMonsters' then value=p:GetAttribute(key)==true end
- button(row(58),t(key)..(value and ' ✓' or ' —'),function() rem.InterfaceAction:FireServer('setting',key,not value) end,UDim2.new(1,-12,1,-12),UDim2.fromOffset(6,6),value and Pal.Mint or Pal.Common)
+ -- The UI kit's settings rows (UIKit.Switch, Slider; 2026-11-28, the owner: "finish what is left of the kit: the
+ -- case roulette and the switches"): the name on the left and a switch on the right - a green knob to the right is
+ -- on, a red one to the left is off - and each volume a slider with its percent. Until then a row was one button
+ -- with a tick or a dash after the name, and a volume five percent buttons. The kit also writes ON / OFF beside a
+ -- switch: not here, new words are the owner's to agree.
+ -- ShowRanges is back since 2026-12-02 (owner: "yes, bring it back"), with its old name: it shows and hides the ring of
+ -- a blow's reach under the player (ActionVisuals). It had left this window with the old range arcs on 2026-11-08.
+ for _,key in {'AutoFire','ShowRanges','GuideArrows','ShiftSlow','CameraShake','ShowNightInfo','ShowHeistInfo','SmallMonsters'} do
+  local value=p:GetAttribute(key)~=false;if key=='SmallMonsters' or key=='CameraShake' then value=p:GetAttribute(key)==true end -- (these two are off by default)
+  local f=row(58);f.Name='Setting_'..key
+  label(f,t(key),UDim2.new(1,-150,1,-8),UDim2.fromOffset(16,4),{title=true,textSize=24,align=LEFT})
+  local track,show=Style.Kit.Switch(f,value,UDim2.fromOffset(104,40),UDim2.new(1,-118,.5,-20))
+  local function toggle() Sfx.play("Click");show(not value,true);rem.InterfaceAction:FireServer('setting',key,not value) end
+  track.Activated:Connect(toggle)
+  -- (the whole row is the switch's handle)
+  local hit=Instance.new('TextButton');hit.Name='Hit';hit.Text='';hit.BackgroundTransparency=1;hit.Size=UDim2.new(1,-126,1,0);hit.ZIndex=3;hit.Parent=f;hit.Activated:Connect(toggle)
+  if RunService:IsStudio() then local press=Instance.new("BindableEvent");press.Name="DebugPress";press.Event:Connect(toggle);press.Parent=track end
  end
  for _,key in {'MusicVolume','SfxVolume'} do
- local f=row(70);label(f,t(key),UDim2.fromScale(.4,1),nil,{textSize=22})
- for i,value in {0,.25,.5,.75,1} do button(f,tostring(math.floor(value*100))..'%',function() rem.InterfaceAction:FireServer('setting',key,value) end,UDim2.fromScale(.11,.8),UDim2.fromScale(.41+(i-1)*.115,.1),(p:GetAttribute(key) or 1)==value and Pal.Mint or Pal.Panel) end
+  local f=row(58);f.Name='Setting_'..key
+  label(f,t(key),UDim2.new(.44,-16,1,-8),UDim2.fromOffset(16,4),{title=true,textSize=24,align=LEFT})
+  local now=math.clamp(p:GetAttribute(key) or (key=='MusicVolume' and .7 or 1),0,1)
+  local percent=label(f,math.floor(now*100+.5)..'%',UDim2.fromOffset(70,30),UDim2.new(1,-78,.5,-15),{title=true,textSize=22})
+  local _,_,let=Style.Kit.Slider(f,now,20,function(v) rem.InterfaceAction:FireServer('setting',key,v) end,UDim2.new(.56,-104,0,22),UDim2.new(.44,8,.5,-11),function(v) percent.Text=math.floor(v*100+.5)..'%' end)
+  if RunService:IsStudio() then local press=Instance.new("BindableEvent");press.Name="DebugSet";press.Event:Connect(let);press.Parent=f end
  end
 
 
@@ -911,13 +985,14 @@ local function rounded(f, r)
 	c.CornerRadius = UDim.new(0, r)
 	c.Parent = f
 end
-local QUEST_ICON = { dig = "⛏️", plant = "🌱", time = "⏰", earn = "💰", dawn = "🌅", upgrade = "⬆️", kill = "👹", rare = "💎", hatch = "🎃", road = "🛣️" }
+local QUEST_ICON = { dig = "⛏️", plant = "🌱", time = "⏰", earn = "💰", dawn = "🌅", upgrade = "⬆️", kill = "👹", rare = "💎", hatch = "🎃", road = "🛣️",
+	ruins = "🔫", boss = "💀", merge = "⭐", train = "👟", tier = "💎" }
 local function questTile(grid, item, order)
 	local done = item.progress >= item.goal
 	local f = tile(grid, {
 		order = order,
 		name = "Quest_" .. item.id,
-		title = t("quest_" .. item.id, { n = short(QuestRules.Show(item, item.goal)) }),
+		title = t("quest_" .. item.id, { n = short(QuestRules.Show(item, item.goal)), rarity = item.arg and t(require(S.Config.ZombieConfig).Tiers[item.arg] or "") }),
 		color = item.claimed and Pal.Common or done and Pal.Mint or Pal.Sky2,
 		art = function(pic)
 			label(pic, QUEST_ICON[item.kind or item.id] or QUEST_ICON[(item.id or ""):match("^%a+")] or "⭐", UDim2.new(1, 0, 1, -30), nil, { textSize = 64 })
@@ -1013,11 +1088,15 @@ local houseTimer
 local treadmillText
 local function treadmillLine()
 	local level = RoadC.Treadmill[state.treadmill or 1]
-	return t("treadmillLine", { speed = L.compact(state.speed or 0, lang), rate = L.number(level.Rate, lang, 2) })
+	-- (and the hearts it has trained, 2026-11-20: a heart and their number, no words)
+	local mult = p:GetAttribute("Pass_DoubleTraining") == true and require(S.Config.StoreConfig).Passes.DoubleTraining.Mult or 1 -- (the x2 Training pass)
+	return t("treadmillLine", { speed = L.compact(state.speed or 0, lang), rate = L.number(level.Rate * mult, lang, 2) }) .. "  ·  ❤ " .. tostring(p:GetAttribute("MaxHearts") or RoadC.Hearts)
 end
 local function clockText(left)
 	return string.format("%d:%02d", math.floor(left / 60), left % 60)
 end
+-- hours:minutes:seconds, for the store's time-limited packs
+function More.offerClock(left) left=math.max(0,math.floor(left));return string.format("%d:%02d:%02d",left//3600,left//60%60,left%60) end
 local function renderHouse()
 	houseTimer = nil
 	local level = state.house or 1
@@ -1043,7 +1122,15 @@ local function renderHouse()
 	else
 		label(top, t("houseMax"), UDim2.new(1, -130, 0, 50), UDim2.fromOffset(112, 50), { textSize = 18, align = LEFT })
 	end
-	local tm = row(80)
+	-- (the x2 Training pass is offered here too, under the treadmill's line, until it is owned: StoreConfig)
+	local tmPass = require(S.Config.StoreConfig).Passes.DoubleTraining
+	local tmOffer = tmPass.Id > 0 and p:GetAttribute("Pass_DoubleTraining") ~= true
+	local tm = row(tmOffer and 126 or 80)
+	if tmOffer then
+		button(tm, t("passDoubleTraining") .. " · R$ " .. tmPass.Price, function()
+			rem.StoreAction:FireServer("pass", "DoubleTraining")
+		end, UDim2.fromOffset(300, 40), UDim2.fromOffset(14, 80), Pal.Mint).Name = "TreadmillPass"
+	end
 	label(tm, t("treadmill"), UDim2.fromOffset(340, 34), UDim2.fromOffset(14, 4), { title = true, textSize = 22, align = LEFT })
 	treadmillText = label(tm, treadmillLine(), UDim2.fromOffset(390, 38), UDim2.fromOffset(14, 38), { textSize = 17, align = LEFT })
 	local tmNext = RoadC.Treadmill[(state.treadmill or 1) + 1]
@@ -1174,7 +1261,7 @@ local function renderMerge()
 	-- The picker over the window, opened by an empty cell
 	if panel:GetAttribute("MergePicker") then
 		local o = Style.ModalSurface(Instance.new("Frame"), Style.ModalColors.Blue, 18)
-		o.Name = "MergePicker";o.Size = UDim2.new(1, -36, 1, -110);o.Position = UDim2.fromOffset(18, 94);o.ZIndex = 20;o.Active = true;o.Parent = panel
+		o.Name = "MergePicker";o.Size = UDim2.new(1, -24, 1, -90);o.Position = UDim2.fromOffset(12, 78);o.ZIndex = 20;o.Active = true;o.Parent = panel
 		label(o, t("mergeChoose"), UDim2.new(1, -90, 0, 42), UDim2.fromOffset(16, 8), { title = true, textSize = 28, color = Pal.Text, stroke = true, align = LEFT })
 		local x = button(o, "×", function() panel:SetAttribute("MergePicker", nil);render() end, UDim2.fromOffset(46, 46), UDim2.new(1, -56, 0, 6), Pal.Red)
 		Style.ModalClose(x)
@@ -1236,53 +1323,122 @@ local function dexGlow(parent,size,pos,color)
  return g
 end
 -- The Monsterdex by location (owner, 2026-11-14, after the reference "pet list"; no tabs since the same day: "the
--- scroll does it"): every location one after another, its card on the left (name, found/total, "Claim all") and the
--- monsters it can give on the right (found ones in their rarity's colour, the rest a dark silhouette with "???"). A
--- found monster's one-time reward is taken from its own card. Which monsters: LocationMonsters.
+-- scroll does it"). Laid out like that reference since 2026-11-17 (owner, with its screenshot: "I would like a
+-- Monsterdex like this"): on the left the locations one under another - the location's card, its monsters in a
+-- grid (a found one in its rarity's colour, the rest a dark silhouette with "???") and under them the bar of how
+-- many are found; on the right the monster you tapped - its picture, name, rarity and income, its one-time reward
+-- and the button that takes it; along the bottom "Claim all" for every reward waiting. Which monsters:
+-- LocationMonsters. More.dexSelected is the tapped monster's id.
 local function renderDex()
  local LM=require(S.Config.LocationMonsters);local districts=require(S.Config.WorldConfig).Districts
  local claims=state.dexClaims or {};local data={zombiedex=state.dex}
- local width=math.max(400,scroll.AbsoluteSize.X/math.max(.1,panel:FindFirstChildOfClass('UIScale').Scale)-16)
- local lw,cw,ch,gap=150,104,138,6
- local cols=math.max(2,math.floor((width-lw-12)/(cw+gap)))
+ local SIDE,BAR=262,62
+ -- white words with a dark edge (a label in a window is dark by default: Style.ModalText)
+ local function white(l,color)
+  l.TextColor3=color or Color3.new(1,1,1)
+  local o=l:FindFirstChild('ModalTextOutline');if o then o.Color=Color3.fromRGB(30,18,46);o.Transparency=0;o.Thickness=2 end
+  return l
+ end
+ local lw,cw,ch,gap,cols=128,124,116,6,4
+ local totalReady=0;local first,firstKnown,firstReady,selected
+ local blocks={}
  for li=1,#LM.Sets do
-  local dd=districts[li];local list=LM.Catalog(li)
-  local found,ready=0,0
-  for _,e in list do if InterfaceRules.Known(data,e.Id) then found+=1;if not claims['mon:'..e.Id] then ready+=1 end end end
+  local list=LM.Catalog(li);local found,ready=0,0
+  for _,e in list do
+   local known=InterfaceRules.Known(data,e.Id);local waiting=known and not claims['mon:'..e.Id]
+   if known then found+=1 end;if waiting then ready+=1 end
+   first=first or e;if known then firstKnown=firstKnown or e end;if waiting then firstReady=firstReady or e end
+   if e.Id==More.dexSelected then selected=e end
+  end
+  totalReady+=ready;blocks[li]={list=list,found=found}
+ end
+ selected=selected or firstReady or firstKnown or first
+ if selected then More.dexSelected=selected.Id end
+ -- (as on the kit's Index screen, 2026-11-28: how many are found of all of them, at the right end of the title bar,
+ -- and a tick on the bar of a location found in full. The layout itself was this screen's already - the reference
+ -- of 2026-11-17 is the same kind of list. The kit's All / Found / Missing tabs are not here: their words are new.)
+ do
+  local foundAll,ofAll=0,0;for _,b in ipairs(blocks) do foundAll+=b.found;ofAll+=#b.list end
+  local total=label(header,foundAll..'/'..ofAll,UDim2.fromOffset(150,34),UDim2.new(1,-216,.5,-17),{title=true,textSize=26,align=Enum.TextXAlignment.Right});total.Name='DexTotal';total.ZIndex=4
+  Style.Kit.Icon(total,'checkmark',30,{Position=UDim2.new(0,0,.5,-15),ZIndex=4})
+ end
+ scroll.Size=UDim2.new(1,-32-SIDE,1,-94-(totalReady>0 and BAR or 0))
+ for li,block in ipairs(blocks) do
+  local dd=districts[li];local list=block.list
   local gridH=math.max(1,math.ceil(#list/cols))*(ch+gap)
-  local body=row(math.max(gridH+8,190));Style.ModalRow(body);body.Name='DexLocation_'..li
+  local body=row(gridH+46);Style.ModalRow(body);body.Name='DexLocation_'..li
   -- the location
   local tint=dd and Color3.fromHex(dd.Fog) or Style.ModalColors.Blue
-  local place=Style.ModalSurface(Instance.new('Frame'),tint:Lerp(Color3.new(1,1,1),.15),14);place.Name='Location';place.Size=UDim2.new(0,lw,1,-8);place.Position=UDim2.fromOffset(4,4);place.Parent=body
-  label(place,dd and dd.Emoji or '',UDim2.new(1,0,0,46),UDim2.fromOffset(0,6),{textSize=40})
-  label(place,dd and t(dd.Title) or '',UDim2.new(1,-10,0,46),UDim2.fromOffset(5,52),{title=true,textSize=20})
-  local bar=candy(Instance.new('Frame'),Color3.fromRGB(30,24,40),8);bar.Name='Found';bar.Size=UDim2.new(1,-16,0,26);bar.Position=UDim2.fromOffset(8,104);bar.Parent=place
-  local fill=Instance.new('Frame',bar);fill.BorderSizePixel=0;fill.Size=UDim2.new(#list>0 and found/#list or 0,0,1,0);fill.BackgroundColor3=Pal.Mint;Instance.new('UICorner',fill).CornerRadius=UDim.new(0,8)
-  local tally=label(bar,found..'/'..#list,UDim2.fromScale(1,1),nil,{title=true,textSize=18,color=Color3.new(1,1,1)});tally.ZIndex=4
-  local ts=Instance.new('UIStroke',tally);ts.Color=Color3.fromRGB(20,14,30);ts.Thickness=2
-  if ready>0 then
-   button(place,t('dexClaimAll',{n=ready}),function() rem.InterfaceAction:FireServer('dexAll',tostring(li)) end,UDim2.new(1,-16,0,38),UDim2.fromOffset(8,138),Pal.Mint)
-  end
+  local place=Style.ModalSurface(Instance.new('Frame'),tint:Lerp(Color3.new(0,0,0),.35),14,false);place.Name='Location';place.Size=UDim2.new(0,lw,1,-8);place.Position=UDim2.fromOffset(4,4);place.Parent=body
+  label(place,dd and dd.Emoji or '',UDim2.new(1,0,0,56),UDim2.new(0,0,.5,-62),{textSize=46})
+  label(place,dd and t(dd.Title) or '',UDim2.new(1,-10,0,58),UDim2.new(0,5,.5,-2),{title=true,textSize=21})
   -- its monsters
   for i,entry in list do
    local id,tier=entry.Id,entry.Tier;local known=InterfaceRules.Known(data,id);local claimed=claims['mon:'..id]
-   local x,y=lw+12+((i-1)%cols)*(cw+gap),4+math.floor((i-1)/cols)*(ch+gap)
+   local x,y=lw+10+((i-1)%cols)*(cw+gap),4+math.floor((i-1)/cols)*(ch+gap)
    local rarity=Pal[ZC.Tiers[tier]] or Pal.Common
-   local card=Style.ModalSurface(Instance.new('Frame'),known and rarity:Lerp(Color3.new(1,1,1),.2) or rarity:Lerp(Color3.fromRGB(40,30,60),.55),14,false)
+   local card=Style.ModalSurface(Instance.new('Frame'),known and rarity:Lerp(Color3.new(1,1,1),.2) or rarity:Lerp(Color3.fromRGB(40,30,60),.45),14,false)
    card.Name='DexCard_'..id;card.Size=UDim2.fromOffset(cw,ch);card.Position=UDim2.fromOffset(x,y);card.Parent=body
-   dexGlow(card,UDim2.fromOffset(78,78),UDim2.fromOffset(13,22),known and Color3.new(1,1,1) or Color3.fromRGB(70,52,104))
-   dexPortrait(card,id,known,'None',UDim2.fromOffset(86,86),UDim2.fromOffset(9,18))
-   if not known then dexMark(card,UDim2.fromOffset(40,46),UDim2.fromOffset(32,36)) end
-   local caption=label(card,known and t(id) or '???',UDim2.new(1,-6,0,20),UDim2.fromOffset(3,2),{title=true,textSize=15,color=Color3.new(1,1,1)});caption.ZIndex=4;caption.UITextSizeConstraint.MinTextSize=8
-   local cs=Instance.new('UIStroke',caption);cs.Color=Color3.fromRGB(30,18,46);cs.Thickness=2
-   local reward=InterfaceRules.MonsterReward(id) or {coins=0,speed=0}
+   if id==More.dexSelected then card.UIStroke.Color=Color3.new(1,1,1);card.UIStroke.Thickness=4 end
+   dexGlow(card,UDim2.fromOffset(84,84),UDim2.fromOffset(20,24),known and Color3.new(1,1,1) or Color3.fromRGB(70,52,104))
+   dexPortrait(card,id,known,'None',UDim2.fromOffset(90,90),UDim2.fromOffset(17,22))
+   local caption=label(card,known and t(id) or '???',UDim2.new(1,-6,0,22),UDim2.fromOffset(3,2),{title=true,textSize=16,color=Color3.new(1,1,1)});caption.ZIndex=4;caption.UITextSizeConstraint.MinTextSize=8
+   white(caption)
    if known and not claimed then
-    local b=button(card,'$'..short(reward.coins),function() rem.InterfaceAction:FireServer('dexMon',id) end,UDim2.new(1,-8,0,30),UDim2.new(0,4,1,-34),Pal.Mint);b.ZIndex=8
-    local gift=iconImage(card,'daily',UDim2.fromOffset(26,26),UDim2.new(1,-28,0,20));gift.ZIndex=8
+    local gift=iconImage(card,'daily',UDim2.fromOffset(30,30),UDim2.new(1,-32,1,-32));gift.ZIndex=8
    elseif known then
     local done=label(card,'✓',UDim2.fromOffset(26,26),UDim2.new(1,-28,1,-28),{title=true,textSize=22,color=Color3.fromRGB(150,255,90)});done.ZIndex=8
    end
+   local tap=Instance.new('TextButton');tap.Name='Tap';tap.Text='';tap.AutoLocalize=false;tap.BackgroundTransparency=1;tap.Size=UDim2.fromScale(1,1);tap.ZIndex=9;tap.Parent=card
+   local function pick() if More.dexSelected~=id then More.dexSelected=id;render() end end
+   tap.Activated:Connect(function() Sfx.play('Click');pick() end)
+   if RunService:IsStudio() then local press=Instance.new('BindableEvent');press.Name='DebugPress';press.Event:Connect(pick);press.Parent=tap end
   end
+  -- how many of them are found
+  local bar=candy(Instance.new('Frame'),Color3.fromRGB(30,24,40),8);bar.Name='Found';bar.Size=UDim2.fromOffset(cols*(cw+gap)-gap,30);bar.Position=UDim2.new(0,lw+10,1,-38);bar.Parent=body
+  local fill=Instance.new('Frame',bar);fill.BorderSizePixel=0;fill.Size=UDim2.new(#list>0 and block.found/#list or 0,0,1,0);fill.BackgroundColor3=Pal.Mint;Instance.new('UICorner',fill).CornerRadius=UDim.new(0,8)
+  local tally=label(bar,block.found..'/'..#list,UDim2.fromScale(1,1),nil,{title=true,textSize=20,color=Color3.new(1,1,1)});tally.ZIndex=4
+  white(tally)
+  if #list>0 and block.found==#list then Style.Kit.Icon(bar,'checkmark',26,{Name='Complete',Position=UDim2.new(1,-30,.5,-13),ZIndex=5}) end
+ end
+ -- the tapped monster, beside the list
+ local side=Instance.new('Frame');side.Name='DexSide';side.BackgroundTransparency=1;side.Size=UDim2.new(0,SIDE-12,1,-94);side.Position=UDim2.new(1,-16-(SIDE-12),0,78);side.ZIndex=2;side.Parent=panel
+ if selected then
+  local id,tier=selected.Id,selected.Tier;local known=InterfaceRules.Known(data,id);local claimed=claims['mon:'..id]
+  local rarity=Pal[ZC.Tiers[tier]] or Pal.Common
+  local big=Style.ModalSurface(Instance.new('Frame'),known and rarity:Lerp(Color3.new(1,1,1),.2) or rarity:Lerp(Color3.fromRGB(40,30,60),.45),16,false);big.Name='Monster';big.Size=UDim2.new(1,0,1,-178);big.Parent=side
+  local art=Instance.new('Frame');art.Name='Picture';art.BackgroundTransparency=1;art.Size=UDim2.new(1,-20,1,-112);art.Position=UDim2.fromOffset(10,8);art.Parent=big
+  local fit=Instance.new('UIAspectRatioConstraint');fit.AspectRatio=1;fit.Parent=art
+  art.AnchorPoint=Vector2.new(.5,0);art.Position=UDim2.new(.5,0,0,8)
+  dexGlow(art,UDim2.fromScale(.9,.9),UDim2.fromScale(.05,.05),known and Color3.new(1,1,1) or Color3.fromRGB(70,52,104))
+  dexPortrait(art,id,known,'None',UDim2.fromScale(1,1),UDim2.new())
+  if not known then dexMark(art,UDim2.fromScale(.4,.46),UDim2.fromScale(.3,.27)) end
+  local function line(text,y,size,color)
+   local l=label(big,text,UDim2.new(1,-12,0,size+8),UDim2.new(0,6,1,y),{title=true,textSize=size,color=color or Color3.new(1,1,1)});l.ZIndex=4
+   return white(l,color)
+  end
+  line(known and t(id) or '???',-104,26)
+  line(t(ZC.Tiers[tier]),-70,21)
+  local okRate,rate=pcall(rateText,{type=id,tier=tier,mutation='None'})
+  if okRate then line('$'..rate..t('perSecond'),-40,24,Color3.fromRGB(140,255,120)) end
+  -- its reward
+  local gifts=Style.ModalSurface(Instance.new('Frame'),Style.ModalColors.Green,16,false);gifts.Name='Rewards';gifts.Size=UDim2.new(1,0,0,170);gifts.Position=UDim2.new(0,0,1,-170);gifts.Parent=side
+  white(label(gifts,t('dexRewards'),UDim2.new(1,-20,0,28),UDim2.fromOffset(12,6),{title=true,textSize=20,align=LEFT}))
+  local reward=InterfaceRules.MonsterReward(id) or {coins=0,speed=0}
+  for i,item in ipairs({{'hudZombucks','$'..short(reward.coins)},{'hudSpeed','+'..short(reward.speed)}}) do
+   local box=candy(Instance.new('Frame'),Color3.fromRGB(24,48,30),10);box.Name='Reward'..i;box.Size=UDim2.new(.5,-16,0,70);box.Position=UDim2.new((i-1)*.5,i==1 and 12 or 4,0,38);box.Parent=gifts
+   iconImage(box,item[1],UDim2.new(1,0,0,42),UDim2.fromOffset(0,2))
+   local n=label(box,item[2],UDim2.new(1,-4,0,24),UDim2.new(0,2,1,-26),{title=true,textSize=18,color=Color3.new(1,1,1)});n.ZIndex=4
+   white(n)
+  end
+  local take
+  if known and not claimed then take=button(gifts,t('claim'),function() rem.InterfaceAction:FireServer('dexMon',id) end,UDim2.new(1,-24,0,44),UDim2.new(0,12,1,-52),Pal.Mint)
+  else take=button(gifts,known and t('dexClaimed') or '🔒',function() end,UDim2.new(1,-24,0,44),UDim2.new(0,12,1,-52),Pal.Common) end
+  take.Name='DexTake'
+ end
+ if totalReady>0 then
+  local all=button(panel,t('dexClaimAll',{n=totalReady}),function() rem.InterfaceAction:FireServer('dexAll','all') end,UDim2.new(1,-32-SIDE,0,BAR-10),UDim2.new(0,16,1,-16-(BAR-10)),Pal.Mint)
+  all.Name='DexBar';all.ZIndex=3
  end
 end
 render = function()
@@ -1308,27 +1464,28 @@ render = function()
 			c:Destroy()
 		end
 	end
- headingIcon.Size=UDim2.fromOffset(92,92);headingIcon.Position=UDim2.fromOffset(6,-12)
+ headingIcon.Size=UDim2.fromOffset(56,56);headingIcon.Position=UDim2.fromOffset(12,6)
  local oldReference=panel:FindFirstChild('ReferenceContent');if oldReference then oldReference:Destroy() end
+ for _,name in {'DexSide','DexBar'} do local old=panel:FindFirstChild(name);if old then old:Destroy() end end
  referenceView=nil
  scroll.Visible=true
- header.Position=UDim2.fromOffset(16,8);header.Size=UDim2.new(1,-32,0,76);header.ZIndex=1
- header.MarketCanopy.Position=UDim2.fromOffset(-24,-72);header.MarketCanopy.Size=UDim2.new(1,48,0,174);header.MarketCanopy.ZIndex=1
- panel.MarketSkin.ZIndex=1;heading.ZIndex=3;headingIcon.ZIndex=3;closeButton.ZIndex=1
+ header.ZIndex=1;heading.ZIndex=3;headingIcon.ZIndex=3;closeButton.ZIndex=1
  local oldPicker=panel:FindFirstChild("MergePicker")
  if oldPicker then local sf=oldPicker:FindFirstChildWhichIsA("ScrollingFrame");panel:SetAttribute("MergePickerY",sf and sf.CanvasPosition.Y or 0);oldPicker:Destroy() else panel:SetAttribute("MergePickerY",0) end
  if menu~="merge" then panel:SetAttribute("MergePicker",nil) end
  local isShop=menu=="weapons" or menu=="pumpkins" or menu=="traps"
  -- Each stall sells one thing now, so the window is all tiles: no category column.
  local single=menu=="weapons" or menu=="pumpkins" or menu=="weaponSkins"
- panel.Size=UDim2.fromOffset(isShop and 800 or 780,single and (menu=="weapons" and 500 or menu=="weaponSkins" and 580 or 432) or menu=="traps" and (game.UserInputService.TouchEnabled and 490 or 660) or menu=="pets" and 490 or menu=="rewards" and 584 or 560)
- if menu=="weapons" then panel.Size=UDim2.fromOffset(800,640)
- elseif menu=="crypt" then panel.Size=UDim2.fromOffset(800,686)
- elseif menu=="merge" then panel.Size=UDim2.fromOffset(780,550) end
+ panel.Size=UDim2.fromOffset(isShop and 800 or 780,single and (menu=="weapons" and 470 or menu=="weaponSkins" and 550 or 402) or menu=="traps" and (game.UserInputService.TouchEnabled and 460 or 630) or menu=="pets" and 460 or menu=="rewards" and 554 or 530)
+ if menu=="weapons" then panel.Size=UDim2.fromOffset(800,610)
+ elseif menu=="crypt" then panel.Size=UDim2.fromOffset(800,656)
+ elseif menu=="merge" then panel.Size=UDim2.fromOffset(780,520)
+ elseif menu=="dex" then panel.Size=UDim2.fromOffset(1010,660) -- the list and, beside it, the monster's card
+ elseif menu=="store" then panel.Size=UDim2.fromOffset(800,610) end
  TILE_H=menu=="weapons" and 212 or menu=="crypt" and 236 or single and 280 or 252;TILE_W=(isShop or menu=="crypt") and 172 or 166
- fitModal(panel)
- scroll.Position=UDim2.fromOffset(24,108);scroll.Size=UDim2.new(1,-48,1,-132)
- cryptFooter.Visible=menu=="crypt";if menu=="crypt" then scroll.Size=UDim2.new(1,-48,1,-196) end -- the monster buttons, or Dig all on the Graves tab
+ panel:SetAttribute('FitFixed',false);fitModal(panel,true)
+ scroll.Position=UDim2.fromOffset(16,78);scroll.Size=UDim2.new(1,-32,1,-94)
+ cryptFooter.Visible=menu=="crypt";if menu=="crypt" then scroll.Size=UDim2.new(1,-32,1,-158) end -- the monster buttons, or Dig all on the Graves tab
  shopTabs.Visible=false
  for _,c in ipairs(shopTabs:GetChildren()) do c:Destroy() end
  if false then
@@ -1344,25 +1501,19 @@ render = function()
    label(b,t(key=="shop" and "shopGraves" or key=="pumpkins" and "pets" or key),UDim2.fromOffset(92,32),UDim2.fromOffset(2,57),{textSize=15})
   end
  end
-	local headIcon = Icons[MENU_ICON[menu] or menu]
-	headingIcon.Image = headIcon or ""
-	heading.Position = UDim2.fromOffset(headIcon and 104 or 16, 0)
+	-- the kit's picture for the window, and the bar in the window's own colour
+	local headIcon = Style.SetIcon(headingIcon, menu == "crypt" and "crate" or Style.KitIcons[menu] and menu or (MENU_ICON[menu] or menu))
+	Style.HeaderColor(header, More.HEAD_COLOR[menu] or "purple")
+	heading.Position = UDim2.fromOffset(headIcon and 78 or 18, 0)
 	heading.Text = (headIcon and "" or ((ICON[menu] or "") .. " ")) .. t(menu)
  local oldPurse=header:FindFirstChild("ShopPurse");if oldPurse then oldPurse:Destroy() end
- heading.Size=UDim2.new(1,menu=="weapons" and -360 or -178,1,0)
+ local oldTotal=header:FindFirstChild("DexTotal");if oldTotal then oldTotal:Destroy() end -- (the Monsterdex's count: renderDex)
+ heading.Size=UDim2.new(1,menu=="weapons" and -330 or -140,1,0)
  if menu=="weapons" then
-  local purse=badge(header,"$"..short(state.coins),Pal.Violet,UDim2.new(1,-248,0,20),170);purse.Name="ShopPurse";purse.Size=UDim2.fromOffset(170,38);purse.ZIndex=3
+  local purse=badge(header,"$"..short(state.coins),Pal.Violet,UDim2.new(1,-232,0,10),170);purse.Name="ShopPurse";purse.Size=UDim2.fromOffset(170,38);purse.ZIndex=3
  end
  if menu=='quests' or menu=='rewards' then
-  panel.Size=UDim2.fromOffset(850,820);fitModal(panel);scroll.Visible=false
-  panel.MarketSkin.ZIndex=11;header.ZIndex=12
-  header.Position=UDim2.fromOffset(16,55);header.Size=UDim2.new(1,-32,0,90)
-  header.MarketCanopy.Position=UDim2.fromOffset(-24,-87);header.MarketCanopy.Size=UDim2.new(1,48,0,190);header.MarketCanopy.ZIndex=13
-  heading.Position=UDim2.fromOffset(120,0);heading.Size=UDim2.new(1,-210,1,0);heading.ZIndex=15
-  heading.UITextSizeConstraint.MaxTextSize=64;heading.TextScaled=true
-  headingIcon.Position=UDim2.fromOffset(12,-12);headingIcon.Size=UDim2.fromOffset(100,100);headingIcon.ZIndex=15
-  closeButton.ZIndex=16
-  for _,o in closeButton:GetDescendants() do if o:IsA('GuiObject') then o.ZIndex=17 end end
+  panel.Size=UDim2.fromOffset(850,716);panel:SetAttribute('FitFixed',false);fitModal(panel,true);scroll.Visible=false
   referenceView=require(S.QuestRewardView).Create(panel,menu,state,send,lang)
   return
  end
@@ -1392,17 +1543,27 @@ elseif menu=="pets" then
   iconImage(empty,'modal_petEmpty',UDim2.fromOffset(250,190),UDim2.new(.5,-125,0,0))
   label(empty,(t('petEmpty'):gsub(', ', ',\n'):gsub('tutorial ', 'tutorial\n')),UDim2.fromOffset(560,72),UDim2.new(.5,-280,1,-78),{title=true,textSize=32})
  end
+ -- A pet's card (owner, 2026-11-23: "in the pets, show the pet's stats and rarity plates of different colours" -
+ -- every card had the same purple plate, a common dragon looked like a legendary one, and what a pet gives was
+ -- told only once, when it hatched): its rarity on a plate of the rarity's own colour under the name, with the
+ -- card's rim to match (as a merge card has it); what it gives in the corner of its picture - the dragon's damage
+ -- a breath as a gun's damage is shown, the banker's income multiplier; and a tap on the card says what it does
+ -- in words (the hatch card's line). Asked again on 2026-11-24, in the same words: the plate and the number were
+ -- there and small - both are larger now, and the cat has its painted picture (Icons.modal_pet_FacepalmCat).
  local grid=tileGrid()
  for i,pet in ipairs(ps.pets) do
-  local tierName=PetC.Tiers[pet.tier]
+  local tierName=PetC.Tiers[pet.tier];local power=PetC.Power[pet.species] and PetC.Power[pet.species][pet.tier] or 0
+  local stat=select(2,require(S.PetRules).Shown(pet,lang)) -- (every kind's own sign and number: PetConfig.Show)
   if pet.species==PetC.Starter then
    -- the farm cat: always out on the farm, no slot, can't be let go
-   tile(grid,{order=0,title=t(pet.species),color=Pal[tierName],selected=true,art=function(f) petArt(f,pet) end,badge=t(tierName),
+   tile(grid,{order=0,name="Pet_"..pet.species,title=t(pet.species),color=Pal[tierName],rarity=tierName,rarityBig=true,selected=true,art=function(f) petArt(f,pet,UDim2.new(1,0,1,-24)) end,
+    tap=function() flash(petAbility(pet)) end,
     action={text=t("petOnFarm"),enabled=false,reason=t("petStarterStays"),callback=function() end}})
   else
-  tile(grid,{order=i,title=t(pet.species),color=Pal[tierName],selected=pet.equipped,art=function(f) petArt(f,pet) end,badge=t(tierName),
+  tile(grid,{order=i,name="Pet_"..pet.species..pet.tier,title=t(pet.species),color=Pal[tierName],rarity=tierName,rarityBig=true,selected=pet.equipped,art=function(f) petArt(f,pet,UDim2.new(1,0,1,-24)) end,badge=stat,badgeWidth=124,badgeTall=true,
+   tap=function() flash(petAbility(pet)) end,
    action={text=t(pet.equipped and "petUnequip" or "petEquip"),color=pet.equipped and Pal.Orange or Pal.Mint,callback=function() petSend(pet.equipped and "PetUnequip" or "PetEquip",pet.id);petStarterHint=false end},
-   small={name="Release",text=releaseId==pet.id and "✓" or "✕",callback=function() if releaseId==pet.id then petSend("PetRelease",pet.id);releaseId=nil else releaseId=pet.id;render() end end}})
+   small={name="Release",text=releaseId==pet.id and "OK" or "X",callback=function() if releaseId==pet.id then petSend("PetRelease",pet.id);releaseId=nil else releaseId=pet.id;render() end end}})
   end
  end
  elseif menu=="pumpkins" then
@@ -1418,22 +1579,46 @@ elseif menu=="pets" then
  elseif menu=="weaponSkins" then
  button(row(48),t("backWeapons"),function() menu="weapons";render() end)
  label(row(60),t("skinOwnedHint"),UDim2.fromScale(1,1),nil,{textSize=18})
- local grid=tileGrid();local owned=weaponState and weaponState.owned.AK
- for i,finish in ipairs(require(S.WeaponSkins).Order) do
-  local selected=(weaponState and weaponState.skins and weaponState.skins.AK or "Default")==finish
-  tile(grid,{order=i,name="Skin_"..finish,title=t(finish=="Default" and "skinDefault" or finish),selected=selected,
-   art=function(f) Style.Icon(f,"weapon","AK",nil,nil,finish) end,
-   action={text=t(selected and "skinSelected" or "skinSelect"),color=selected and Pal.Accent or Pal.Mint,enabled=owned,reason=t("skinOwnedHint"),callback=function() if not selected then rem.WeaponAction:FireServer("skin","AK:"..finish) end end}})
+ local grid=tileGrid()
+ -- Skins come out of the skin case (2026-11-17): its card and its price button open the case window
+ -- (More.showSkinCase). A skin not owned yet is locked; an owned one still needs its gun.
+ local SkinCases=require(S.Config.SkinCaseConfig)
+ for i,name in ipairs(SkinCases.Order) do
+  local case=SkinCases[name]
+  tile(grid,{order=i-10,name="SkinCaseTile_"..name,title=t(name),color=Style.ModalColors.Gold,art=function(f) iconImage(f,"modal_skinCase",UDim2.fromScale(1,1)) end,
+   tap=function() More.showSkinCase(name) end,
+   action={name="SkinCase_"..name,text="$"..short(case.Price),color=state.coins<case.Price and Pal.Common or nil,callback=function() More.showSkinCase(name) end}})
+ end
+ -- Every gun that has skins, in the guns' order (2026-11-18: 33 more skins, three a gun): the gun as it is, named
+ -- as the gun, then its skins. (The Kalash's first tile keeps its old name, "Original".)
+ local WeaponSkins=require(S.WeaponSkins);local skinPlaces=require(S.Config.WorldConfig).Districts;local n=0
+ for _,weapon in ipairs(WeaponC.Order) do
+  local list=WeaponSkins.For(weapon)
+  if #list>0 then
+   local owned=weaponState and weaponState.owned[weapon];local unlock=WeaponC.Unlock[weapon];local place=unlock and skinPlaces[unlock.Location]
+   local why=place and t("weaponNeedKills",{n=unlock.Kills,place=t(place.Title)}) or ""
+   table.insert(list,1,"Default")
+   for _,finish in ipairs(list) do
+    n+=1
+    local selected=(weaponState and weaponState.skins and weaponState.skins[weapon] or "Default")==finish
+    local has=finish=="Default" or (weaponState and weaponState.skinsOwned and weaponState.skinsOwned[finish]==true)
+    local key=finish=="Default" and (weapon=="AK" and "Default" or weapon.."_Default") or finish
+    tile(grid,{order=n,name="Skin_"..key,title=finish=="Default" and (weapon=="AK" and t("skinDefault") or t(weapon)) or t(finish),selected=selected,
+     art=function(f) Style.ModalArt(f,"weapon",weapon,nil,nil,finish) end,
+     action=has and {name="SkinSelect_"..key,text=t(selected and "skinSelected" or "skinSelect"),color=selected and Pal.Accent or Pal.Mint,enabled=owned,reason=why,callback=function() if not selected then rem.WeaponAction:FireServer("skin",weapon..":"..finish) end end}
+      or {name="SkinLocked_"..key,text="🔒",enabled=false,reason=t("skinOwnedHint"),callback=function() end}})
+   end
+  end
  end
  elseif menu=="weapons" then
 
  local grid=tileGrid()
  -- Guns are earned, not bought (owner, 2026-11-13): each one comes with enough kills in its ruins location.
  local districts=require(S.Config.WorldConfig).Districts
- for i,id in ipairs(WeaponC.Order) do local cfg=WeaponC[id];local owned=weaponState and weaponState.owned[id];local equipped=weaponState and weaponState.equipped==id
+ for i,id in ipairs(WeaponC.Order) do local cfg=WeaponC[id];local owned=weaponState and weaponState.owned[id];local equipped=weaponState and weaponState.equipped==id and not weaponState.dual
   local unlock=WeaponC.Unlock[id];local place=unlock and districts[unlock.Location]
   local have=unlock and weaponState and weaponState.kills and weaponState.kills[unlock.Location] or 0
-  -- the tutorial's last step hands the Double over for free (WeaponService.TutorialGun, 2026-11-15)
+  -- the tutorial's last step hands the second gun over for free (WeaponService.TutorialGun, 2026-11-15)
   local tutorialGun=not owned and state and not state.tutorialDone and state.step==4 and id==WeaponC.TutorialGun
   if tutorialGun then have=unlock and unlock.Kills or have end
   tile(grid,{order=i,name="Weapon_"..id,title=t(id),color=Style.ModalColors.Blue,selected=equipped,art=function(f) Style.ModalArt(f,'weapon',id,nil,nil,weaponState and weaponState.skins and weaponState.skins[id]) end,badge="⚔ "..cfg.Damage*(cfg.Pellets or 1),badgeWidth=70,
@@ -1442,6 +1627,24 @@ elseif menu=="pets" then
     or unlock and have>=unlock.Kills and {text=t("weaponTake"),color=Pal.Orange,callback=function() rem.WeaponAction:FireServer("buy",id) end}
     or {text="💀 "..math.min(have,unlock and unlock.Kills or 0).."/"..(unlock and unlock.Kills or 0),enabled=false,reason=place and t("weaponNeedKills",{n=unlock.Kills,place=t(place.Title)}) or "",callback=function() end}})
  end
+ -- The pairs (WeaponConfig.Dual): a gun in each hand. Since 2026-11-23 (owner: "bring back the chance to take 2
+ -- weapons") every gun you own shows its pair after the list, with what it still takes (WeaponRules.DualNeed):
+ -- the kills of the gun five places on, or for the last guns their own kills on the second lap.
+ if weaponState then
+  for i,id in ipairs(WeaponC.Order) do if not weaponState.owned[id] then continue end
+   local cfg=WeaponC[id];local owned=weaponState.dualOwned and weaponState.dualOwned[id];local equipped=weaponState.equipped==id and weaponState.dual==true
+   local unlock,second=require(S.WeaponRules).DualNeed(id);local place=unlock and districts[unlock.Location]
+   local counted=second and (weaponState.mainComplete and weaponState.dualKills or {}) or weaponState.kills
+   local have=unlock and counted and counted[unlock.Location] or 0
+   local skin=weaponState.skins and weaponState.skins[id]
+   tile(grid,{order=#WeaponC.Order+i,name="WeaponDual_"..id,title=t("weaponDual",{name=t(id)}),color=Style.ModalColors.Gold,selected=equipped,
+    art=function(f) Style.ModalArt(f,'weapon',id,UDim2.fromScale(.78,.78),UDim2.fromScale(0,.22),skin);Style.ModalArt(f,'weapon',id,UDim2.fromScale(.78,.78),UDim2.fromScale(.22,0),skin) end,
+    badge="⚔ "..cfg.Damage*(cfg.Pellets or 1),badgeWidth=70,corner=not owned and place and place.Emoji or nil,
+    action=owned and {text=equipped and t("inHand") or t("choose"),color=equipped and Pal.Accent or Pal.Mint,callback=function() if not equipped then rem.WeaponAction:FireServer("equipDual",id) end end}
+     or (second and weaponState.mainComplete or not second) and (not unlock or have>=unlock.Kills) and {text=t("weaponTake"),color=Pal.Orange,callback=function() rem.WeaponAction:FireServer("buyDual",id) end}
+     or {text="💀 "..math.min(have,unlock.Kills).."/"..unlock.Kills,enabled=false,reason=place and t("weaponNeedKills",{n=unlock.Kills,place=t(place.Title)}) or "",callback=function() end}})
+  end
+ end
  local footer=Style.ModalRow(row(48));footer.LayoutOrder=1000
  local upgrade=button(footer,t("weaponUpgrade"),function()
   local combat=p.PlayerGui:FindFirstChild("CombatUI");local bridge=combat and combat:FindFirstChild("OpenUpgrades")
@@ -1449,6 +1652,87 @@ elseif menu=="pets" then
  end,UDim2.new(.72,-6,0,40),UDim2.fromOffset(3,4),Pal.Violet)
  Style.ModalButton(upgrade,Style.ModalColors.Purple);upgrade.Name="OpenUpgrades"
  button(footer,t("weaponSkins"),function() menu="weaponSkins";scroll.CanvasPosition=Vector2.zero;render() end,UDim2.new(.28,-6,0,40),UDim2.new(.72,3,0,4),Pal.Sky2)
+ elseif menu=="store" then
+ -- The Robux store (Config.StoreConfig; owner, 2026-11-22/23): the passes, then the products - a picture, the name,
+ -- what it gives, and its price on the button (Roblox's own window asks to confirm). A thing without a Roblox id
+ -- yet is not shown (in Studio everything is, to see the window).
+ -- Since 2026-11-23 the time-limited packs lead it while they are on offer (the player's Offer_<Key>: until when,
+ -- StoreService): a gold row, what is inside as pictures with numbers, and under the price the time left, ticking
+ -- (More.offerClocks). "Grow All Now" is grey while nothing is growing.
+ local StoreC=require(S.Config.StoreConfig);local n=0;local studio=game:GetService("RunService"):IsStudio()
+ More.offerClocks=More.offerClocks or {};table.clear(More.offerClocks)
+ local growing=More.growing(state);scroll:SetAttribute("StoreGrowing",growing) -- (the page is drawn again when this changes: the State handler)
+ -- Laid out as the kit's Store screen since 2026-11-28 (owner, with its picture: "can we take this into our game?" -
+ -- "yes, carry them over"): a time-limited pack is a wide banner - its picture in rays, what is inside as tiles, the
+ -- time left and the price; the passes are coloured cards two abreast; the rest, smaller cards three abreast. The
+ -- kit's captions over the groups ("Packs", "Gamepass", "Buy Cash") and on its banners are words we do not have:
+ -- the groups are told apart by their shape. Every row and button keeps its name (Store_<Key>, StoreBuy_<Key>).
+ local Kit=Style.Kit
+ local function host(height) n+=1;local r=row(height);Style.ModalRow(r);r.LayoutOrder=n;return r end
+ local function art(parent,icon,size,x,y)
+  local stage=Instance.new('Frame');stage.Name='Art';stage.BackgroundTransparency=1;stage.Size=UDim2.fromOffset(size,size);stage.Position=UDim2.fromOffset(x,y);stage.Parent=parent
+  Kit.Rays(stage,Color3.new(1,1,1),1.55);iconImage(stage,icon,UDim2.fromScale(1,1))
+  return stage
+ end
+ local function buy(parent,key,text,color,callback,size,pos)
+  local b=button(parent,text,callback or function() end,size,pos,color);b.Name="StoreBuy_"..key;return b
+ end
+ -- the packs on offer
+ for _,key in ipairs(StoreC.ProductOrder) do
+  local product=StoreC.Products[key];local ends=product.Offer and p:GetAttribute("Offer_"..key)
+  if ends and ends>workspace:GetServerTimeNow() and (product.Id>0 or studio) then
+   n+=1
+   local r=row(176);r.Name="Store_"..key;r.LayoutOrder=n
+   Kit.Panel(r,{Color3.fromRGB(255,226,110),Color3.fromRGB(255,132,36)},{studs=.6})
+   label(r,t("store"..key),UDim2.new(1,-230,0,36),UDim2.fromOffset(16,8),{title=true,textSize=28,align=LEFT})
+   art(r,product.Icon,112,22,52)
+   local inside={{"hudZombucks","$"..short(require(S.StoreRules).Coins(key,state.income or 0))}}
+   if product.Revives then table.insert(inside,{"hudHeart","×"..product.Revives}) end
+   if product.Case then table.insert(inside,{"modal_skinCase","×1"}) end
+   for i,item in ipairs(inside) do
+    local tile=Instance.new('Frame');tile.Name='Inside'..i;tile.Size=UDim2.fromOffset(96,104);tile.Position=UDim2.fromOffset(166+(i-1)*104,56);Kit.Panel(tile,'card',{stroke=2.5});tile.Parent=r
+    iconImage(tile,item[1],UDim2.fromOffset(62,62),UDim2.fromOffset(17,6))
+    label(tile,item[2],UDim2.new(1,-6,0,26),UDim2.new(0,3,1,-30),{title=true,textSize=18})
+   end
+   local clock=label(r,t("storeLeft",{time=More.offerClock(ends-workspace:GetServerTimeNow())}),UDim2.fromOffset(196,26),UDim2.new(1,-208,0,64),{title=true,textSize=17})
+   clock.Name="Clock";More.offerClocks[clock]=ends
+   buy(r,key,"R$ "..product.Price,Pal.Mint,function() rem.StoreAction:FireServer("product",key) end,UDim2.fromOffset(196,64),UDim2.new(1,-208,1,-78))
+  end
+ end
+ -- the passes, two abreast
+ local PASS={DoubleCoins={Color3.fromRGB(255,214,70),Color3.fromRGB(255,124,24)},DoubleTraining={Color3.fromRGB(96,204,255),Color3.fromRGB(40,96,230)},DoubleGrowth={Color3.fromRGB(214,255,84),Color3.fromRGB(70,190,44)}}
+ local passes={}
+ for _,key in ipairs(StoreC.PassOrder) do if StoreC.Passes[key].Id>0 or studio then table.insert(passes,key) end end
+ if #passes>0 then
+  local rows=math.ceil(#passes/2);local grid=host(rows*150+(rows-1)*10);grid.Name="StorePasses"
+  for i,key in ipairs(passes) do
+   local pass=StoreC.Passes[key];local owned=p:GetAttribute("Pass_"..key)==true
+   local card=Instance.new('Frame');card.Name="Store_"..key;card.Size=UDim2.new(.5,-5,0,150);card.Position=UDim2.new(((i-1)%2)*.5,((i-1)%2)*5,0,((i-1)//2)*160)
+   Kit.Panel(card,PASS[key] or 'purple',{studs=.6});card.Parent=grid
+   art(card,pass.Icon,96,10,20)
+   label(card,t("pass"..key),UDim2.new(1,-126,0,30),UDim2.fromOffset(116,8),{title=true,textSize=23,align=LEFT})
+   label(card,t("pass"..key.."Info"),UDim2.new(1,-126,0,46),UDim2.fromOffset(116,40),{textSize=15,align=LEFT})
+   buy(card,key,owned and t("storeOwned") or "R$ "..pass.Price,owned and Pal.Common or Pal.Mint,not owned and function() rem.StoreAction:FireServer("pass",key) end or nil,UDim2.fromOffset(164,46),UDim2.new(1,-176,1,-56))
+  end
+ end
+ -- everything else, three abreast
+ local goods={}
+ for _,key in ipairs(StoreC.ProductOrder) do local product=StoreC.Products[key];if not product.Offer and (product.Id>0 or studio) then table.insert(goods,key) end end
+ if #goods>0 then
+  local rows=math.ceil(#goods/3);local grid=host(rows*178+(rows-1)*10);grid.Name="StoreGoods"
+  for i,key in ipairs(goods) do
+   local product=StoreC.Products[key];local col=(i-1)%3
+   local card=Instance.new('Frame');card.Name="Store_"..key;card.Size=UDim2.new(1/3,-7,0,178);card.Position=UDim2.new(col/3,col*3.5,0,((i-1)//3)*188)
+   Kit.Panel(card,product.Grow and 'purple' or product.Revives and 'pink' or 'lime',{studs=.6});card.Parent=grid
+   label(card,t("store"..key),UDim2.new(1,-16,0,28),UDim2.fromOffset(10,6),{title=true,textSize=19,align=LEFT})
+   art(card,product.Icon,64,8,46)
+   local info=product.Grow and t("store"..key.."Info") or product.Seconds and "+ $"..short(require(S.StoreRules).Coins(key,state.income or 0)) or t("storeReviveInfo").."  "..t("storeStock",{n=p:GetAttribute("Revives") or 0})
+   -- (the revive's line is the longest: five short lines of it fit beside the picture)
+   label(card,info,UDim2.new(1,-86,0,88),UDim2.fromOffset(78,34),{title=product.Seconds~=nil,textSize=product.Seconds and 20 or 14,align=LEFT})
+   local can=not product.Grow or growing
+   buy(card,key,"R$ "..product.Price,can and Pal.Mint or Pal.Common,can and function() rem.StoreAction:FireServer("product",key) end or nil,UDim2.fromOffset(124,40),UDim2.new(1,-134,1,-48))
+  end
+ end
  elseif menu == "traps" then
  local grid=tileGrid();local have=p:GetAttribute("RoadTraps") or 0
  tile(grid,{order=0,name="TrapTile",title=t("trap"),color=Style.ModalColors.Blue,art=function(f) Style.ModalArt(f,'trap') end,corner="×"..have,
@@ -1461,7 +1745,7 @@ elseif menu=="pets" then
   elseif owned then action={name='Shovel_'..id,text=t('choose'),callback=function() rem.EquipmentAction:FireServer('shovel',id) end}
   elseif cfg.Price then action={name='Shovel_'..id,text="$"..short(cfg.Price),enabled=state.coins>=cfg.Price,reason=t("petNoCoins"),callback=function() rem.EquipmentAction:FireServer('buyShovel',id) end}
   else action={name='Shovel_'..id,text="📖",enabled=false,reason=t('dexReward'),callback=function() end} end
-  tile(grid,{order=i,name="ShovelTile_"..id,title=t('shovel_'..id),color=Style.ModalColors.Blue,selected=selected,art=function(f) Style.ModalArt(f,'shovel',id) end,badge=t('shovelStats',{d=cfg.Damage,s=L.number(cfg.Knockout,lang,1),m=cfg.Distance}),badgeWidth=154,action=action})
+  tile(grid,{order=i,name="ShovelTile_"..id,title=t('shovel_'..id),color=Style.ModalColors.Blue,selected=selected,art=function(f) Style.ModalArt(f,'shovel',id,UDim2.new(1,0,1,-24)) end,badge=t('shovelStats',{d=cfg.Damage,s=L.number(cfg.Knockout,lang,1),m=cfg.Distance}),badgeWidth=154,action=action})
  end
 	elseif menu == "crypt" then
   if not cryptFooter:FindFirstChild("PlaceBest") then
@@ -1489,7 +1773,7 @@ elseif menu=="pets" then
   do local have={};for _,z in ipairs(state.zombies) do have[z.id]=true end;for id in pairs(More.sellSel) do if not have[id] then More.sellSel[id]=nil end end end
   More.sellFooter()
   local chips = Style.ModalRow(row(48, Pal.Panel))
-  local chipIcons = {all="dex", Field="house", Crypt="crypt", Graves="modal_grave_Stone"}
+  local chipIcons = {all="search", Field="tree", Crypt="crate", Graves="modal_grave_Stone"}
   local tabs = {"all", "Field", "Crypt", "Graves"}
   for i, key in ipairs(tabs) do
    local chip = button(chips, "", function()
@@ -1607,7 +1891,7 @@ elseif menu=="pets" then
 		-- Offline income is no longer claimed here: it piles up on the farm heap (IncomeService.Offline).
 		local grid = tileGrid(162, 208)
 		local today = state.dailyNext or state.dailyStreak
-		for i, prize in ipairs(RC.Daily) do
+		for i, prize in ipairs(state.daily or RC.Daily) do -- (the player's own week, by their progress: RewardConfig)
    if i==5 then grid=tileGrid(162,208) end
 			local claimable = i == today and state.dailyReady == true
 			tile(grid, {
@@ -1617,13 +1901,15 @@ elseif menu=="pets" then
 				color = Style.ModalColors.Blue,
     selected = i==7 or i==today,
 				art = function(f)
-					if prize.Coins then
+					if RC.Coins(prize, 0) then
 						Style.ModalArt(f, "cash")
+					elseif prize.Mutagen then
+						iconImage(f, "modal_mutagen", UDim2.fromScale(1, 1))
 					else
 						Style.ModalArt(f, "grave", prize.Grave)
 					end
 				end,
-				badge = prize.Coins and ("$" .. short(prize.Coins)) or ("×" .. prize.Count),
+				badge = RC.Coins(prize, 0) and ("$" .. short(RC.Coins(prize, state.income))) or ("×" .. (prize.Mutagen or prize.Count)),
 				badgeWidth = 80,
 				action = claimable and { text = t("claim"), callback = function() send("daily") end }
 					or { text = (i < today or i == today and state.dailyReady ~= true) and "✓" or t("daily", { n = i }), enabled = false, reason = t("dailyLater"), callback = function() end },
@@ -1667,15 +1953,66 @@ navButtons.language.UITextSizeConstraint.MaxTextSize=24
 navButtons.language.Text=isRussian and 'RU' or 'EN'
 -- Gifts and home lead the top-right row (owner, 2026-11-14; they followed Roblox's buttons before); quests lead the left column.
 menuIcon(topRight,'rewards',SMALL,-2);menuIcon(nav,'quests',BIG,1)
-menuIcon(rightBox,'pets',BIG,1);menuIcon(rightBox,'crypt',BIG,2)
+-- The Robux store's button (2026-11-23): shown once anything in it has a Roblox id (in Studio always).
+do
+ local StoreC=require(S.Config.StoreConfig);local any=game:GetService("RunService"):IsStudio()
+ for _,pass in StoreC.Passes do if pass.Id>0 then any=true end end
+ for _,product in StoreC.Products do if product.Id>0 then any=true end end
+ -- a green "+" on the wad of cash in the corner (a third big button under the Monsterdex ran into the slow-mode switch)
+ local plus=button(metrics,"+",function() openMenu("store",true) end,UDim2.fromOffset(30,30),UDim2.fromOffset(40,56),Pal.Mint)
+ plus.Name="Nav_store";plus.ZIndex=5;plus.Visible=any;navButtons.store=plus
+ local round=plus:FindFirstChildOfClass("UICorner") or Instance.new("UICorner",plus);round.CornerRadius=UDim.new(1,0)
+ for key in StoreC.Passes do p:GetAttributeChangedSignal("Pass_"..key):Connect(function() if panel.Visible and (menu=="store" or menu=="house") then render() end end) end
+ p:GetAttributeChangedSignal("Revives"):Connect(function() if panel.Visible and menu=="store" then render() end end)
+ -- the time-limited packs (2026-11-23): one that comes on offer or is bought redraws the page; their clocks tick
+ -- while it is open, and a pack whose time is up leaves it
+ for key,product in StoreC.Products do
+  if product.Offer then p:GetAttributeChangedSignal("Offer_"..key):Connect(function() if panel.Visible and menu=="store" then render() end end) end
+ end
+ More.offerClocks={}
+ task.spawn(function()
+  while true do
+   task.wait(.5)
+   local now=workspace:GetServerTimeNow();local over=false
+   for clock,ends in pairs(More.offerClocks) do
+    if not clock.Parent then More.offerClocks[clock]=nil
+    elseif ends<=now then over=true
+    else clock.Text=t("storeLeft",{time=More.offerClock(ends-now)}) end
+   end
+   if over and panel.Visible and menu=="store" then render() end
+  end
+ end)
+end
+-- (the pets are a side list like the crypt's graves and the plot since 2026-11-28 - owner: "the pets too must move to
+-- the same interface as the crypt and the plot, not a window like this")
+navButtons.pets=iconButton(rightBox,'pets',function() More.side("pets") end,BIG);navButtons.pets.Name='Nav_pets';navButtons.pets.LayoutOrder=1
+navButtons.crypt=iconButton(rightBox,'crypt',function() More.side("graves") end,BIG);navButtons.crypt.Name='Nav_crypt';navButtons.crypt.LayoutOrder=2
 navButtons.home=iconButton(topRight,'house',function() rem.InterfaceAction:FireServer('home') end,SMALL);navButtons.home.Name='Nav_home';navButtons.home.LayoutOrder=-1
+-- The admin panel's button (owner, 2026-11-29: "the admin button covers everything; let us put it at the top, after
+-- the daily reward"): the kit's own crown tile hung mid-right over the game's side buttons and over every window.
+-- It is one of the top row's icons now, second after the gifts - there only for whoever was handed the panel
+-- (PlayerGui.AdminPanel, ready) and has not hidden it (the player's attribute AdminHidden: "/a hide"), and gone
+-- with the rest of the row while a window is open. A press tells the panel to open or shut (its attribute Toggle).
+do
+ local b=iconButton(topRight,'admin',function() local g=p.PlayerGui:FindFirstChild('AdminPanel');if g then g:SetAttribute('Toggle',os.clock()) end end,SMALL)
+ b.Name='Nav_admin';b.LayoutOrder=-2;b.Visible=false;navButtons.admin=b;navButtons.rewards.LayoutOrder=-3
+ local function show()
+  local g=p.PlayerGui:FindFirstChild('AdminPanel')
+  local on=g~=nil and g:GetAttribute('Ready')==true and p:GetAttribute('AdminHidden')~=true
+  b.Visible=on;topRight:SetAttribute('Extra',on and 1 or 0);layoutTop()
+ end
+ local function watch(g) if g.Name=='AdminPanel' then g:GetAttributeChangedSignal('Ready'):Connect(show);show() end end
+ p.PlayerGui.ChildAdded:Connect(watch);p.PlayerGui.ChildRemoved:Connect(function(g) if g.Name=='AdminPanel' then task.defer(show) end end)
+ p:GetAttributeChangedSignal('AdminHidden'):Connect(show)
+ for _,g in p.PlayerGui:GetChildren() do watch(g) end
+end
 -- out in the ruins the way home is the gate or a portal: the button only gets in the way there (owner, 2026-11-14)
 local function homeShown() navButtons.home.Visible=p:GetAttribute('OnRoad')~=true end
 p:GetAttributeChangedSignal('OnRoad'):Connect(homeShown);homeShown()
 -- Reference look: saturated fills, a darker thick outline, a soft top-to-bottom shine
+-- (the kit's stud face in that colour; `edge` was the painted outline's)
 local function paint(b,fill,edge)
- b.BackgroundColor3=fill;local st=b:FindFirstChildOfClass('UIStroke');if st then st.Color=edge;st.Thickness=4 end
- local g=b:FindFirstChildOfClass('UIGradient');if g then g.Color=ColorSequence.new(Color3.new(1,1,1),Color3.fromRGB(205,205,205)) end
+ Style.Kit.Button(b,Style.Pair(fill,false),{tile=44,stroke=3})
  b:SetAttribute('Fill',fill)
 end
 paint(dex,Color3.fromRGB(47,205,255),Color3.fromRGB(20,90,170))
@@ -1689,21 +2026,263 @@ for _,b in {navButtons.home,navButtons.rewards} do
  local st=b:FindFirstChildOfClass('UIStroke');if st then st.Thickness=2.5 end
 end
 paint(navButtons.quests,Color3.fromRGB(255,200,60),Color3.fromRGB(150,95,10))
--- Auto-fire on/off (owner, 2026-11-14): the third button on the right, under the pets and the crypt; green while it
--- fires on its own, grey when you shoot by tapping. The same setting as in Settings.
-do
- local auto=iconButton(rightBox,'auto_on',function() rem.InterfaceAction:FireServer('setting','AutoFire',p:GetAttribute('AutoFire')==false) end,BIG)
- auto.Name='Nav_autofire';auto.LayoutOrder=3;navButtons.autofire=auto
- local function show()
-  local on=p:GetAttribute('AutoFire')~=false;local icon=auto:FindFirstChild('Icon')
-  if icon then icon.Image=Icons[on and 'auto_on' or 'auto_off'] or '' end
-  if on then paint(auto,Color3.fromRGB(110,220,90),Color3.fromRGB(30,110,30)) else paint(auto,Color3.fromRGB(150,148,166),Color3.fromRGB(70,68,90)) end
+-- ---- The side lists (2026-11-24) -------------------------------------------------------------------------
+-- Owner, with pictures of compact list panels at a screen's edge: "let the crypt icon we have answer only for a
+-- small list of the graves growing on the plot, with a handy way to open them", and "in place of the Auto-fire icon
+-- there must be a Plot icon: the monsters planted, where the best can be put out and so on; a monster's income is
+-- shown here too". One small window beside the right-hand icons - not a modal: the game goes on behind it.
+-- More.side("graves" | "plot") opens it and, pressed again, closes it; a real window opening closes it. Its rows
+-- are rebuilt when what they list changes (sig); the graves' clocks and the incomes tick in place. Every word in
+-- it is one the crypt's window already had.
+-- (a function of its own: the main chunk has no local variables to spare, see More)
+function More.sideSetup()
+ local SW = 392
+ -- (a layer of its own over the hotbar's, which is drawn over this script's: the list may lie on the hotbar's end)
+ local layer = Instance.new("ScreenGui");layer.Name = "SideLists";layer.ResetOnSpawn = false;layer.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+ layer.ScreenInsets = gui.ScreenInsets;layer.DisplayOrder = 23;layer.Parent = p.PlayerGui
+ local side = Style.ModalWindow(Instance.new("Frame"))
+ side.Name = "SideList";side.AnchorPoint = Vector2.new(1, .5);side.Size = UDim2.fromOffset(SW, 476);side.Visible = false;side.Active = true;side.Parent = layer
+ -- (the hotbar's two shop tiles step aside while it is open: CombatController)
+ side:GetPropertyChangedSignal("Visible"):Connect(function() gui:SetAttribute("SideOpen", side.Visible) end)
+ local sideScale = Instance.new("UIScale");sideScale.Parent = side
+ local bar = Style.ModalHeader(Instance.new("Frame"));bar.Name = "ModalHeader";bar.Size = UDim2.new(1, -20, 0, 50);bar.Position = UDim2.fromOffset(10, 10);bar.Parent = side
+ local barIcon = iconImage(bar, "", UDim2.fromOffset(42, 42), UDim2.fromOffset(6, 4))
+ local barTitle = label(bar, "", UDim2.new(1, -196, 1, 0), UDim2.fromOffset(54, 0), {title = true, textSize = 28, align = LEFT})
+ local barCount = label(bar, "", UDim2.fromOffset(86, 30), UDim2.new(1, -138, 0, 10), {title = true, textSize = 22, align = RIGHT});barCount.Name = "Count"
+ local cross = button(bar, "×", function() side.Visible = false end, UDim2.fromOffset(38, 38), UDim2.new(1, -44, 0, 6), Pal.Red);cross.Name = "CloseModal";Style.ModalClose(cross)
+ local rows = Instance.new("ScrollingFrame");rows.Name = "Rows";rows.BackgroundTransparency = 1;rows.BorderSizePixel = 0;rows.ScrollBarThickness = 6;rows.ScrollBarImageColor3 = Style.ModalColors.PanelEdge
+ rows.AutomaticCanvasSize = Enum.AutomaticSize.Y;rows.CanvasSize = UDim2.new();rows.Position = UDim2.fromOffset(10, 68);rows.Parent = side
+ local lay = Instance.new("UIListLayout");lay.SortOrder = Enum.SortOrder.LayoutOrder;lay.Padding = UDim.new(0, 7);lay.Parent = rows
+ local pad = Instance.new("UIPadding");pad.PaddingLeft = UDim.new(0, 3);pad.PaddingRight = UDim.new(0, 11);pad.PaddingTop = UDim.new(0, 3);pad.PaddingBottom = UDim.new(0, 4);pad.Parent = rows
+ local foot = Instance.new("Frame");foot.Name = "Foot";foot.BackgroundTransparency = 1;foot.Parent = side
+ local GREEN = Color3.fromRGB(150, 255, 110)
+ local function clear(o) for _, c in ipairs(o:GetChildren()) do if c:IsA("GuiObject") then c:Destroy() end end end
+ local function card(name, order)
+  local f = Style.ModalSurface(Instance.new("Frame"), nil, 12);f.Name = name;f.Size = UDim2.new(1, 0, 0, 64);f.LayoutOrder = order;f.Parent = rows;return f
  end
- p:GetAttributeChangedSignal('AutoFire'):Connect(show);show()
+ local function act(parent, name, text, color, callback, size, pos, max)
+  local b = button(parent, text, callback, size, pos, color);b.Name = name;b.UITextSizeConstraint.MaxTextSize = max or 20;return b
+ end
+ -- A mouse screen has the room to stand clear of the top row's icons and of the hotbar; on a phone the list takes
+ -- the screen's height while it is open, or its rows would be too small to press.
+ local function fit()
+  local v, touch = Style.Screen(gui)
+  local f = math.clamp(math.min(v.X / 1000, v.Y / 560) * (touch and .8 or 1), touch and .44 or .52, 1.1)
+  local top, bottom = 8, 8
+  if not touch then top = math.max(f, .76) * 64 + 6;bottom = 96 * f + 10 end
+  local k = math.min(math.max(f, touch and .7 or .6), (v.Y - top - bottom) / side.Size.Y.Offset, (v.X - 84 * f - 40) / side.Size.X.Offset)
+  sideScale.Scale = k
+  side.Position = UDim2.new(1, -(20 + 84 * uiFactor), .5, (top - bottom) / 2)
+  return k
+ end
+ local function sig(s)
+  if More.sideKind == "graves" then return More.graveSig(s) .. (More.growing(s) and "+" or "") end
+  if More.sideKind == "pets" then
+   local list = {tostring(petState and petState.slots or 0), tostring(releaseId)}
+   for _, pet in ipairs(petState and petState.pets or {}) do table.insert(list, tostring(pet.id) .. pet.species .. pet.tier .. (pet.equipped and "+" or "-")) end
+   return table.concat(list, ",")
+  end
+  local list, stored = {}, false
+  for _, z in ipairs(s.zombies) do if z.zone == "Field" then table.insert(list, tostring(z.id) .. z.type .. z.tier) elseif z.zone == "Crypt" then stored = true end end
+  table.sort(list)
+  return table.concat(list, ",") .. (stored and "+" or "")
+ end
+ local function graveRows()
+  local n = 0
+  -- first the graves not planted yet (the icon flashes while there is one): Choose puts it in your hands
+  local loose = {}
+  for _, g in ipairs(state.graveInventory or {}) do if not g.pendingTransfer then table.insert(loose, {grave = g}) end end
+  for _, name in ipairs(GC.Order) do local have = state.vouchers and state.vouchers[name] or 0;if have > 0 then table.insert(loose, {voucher = name, n = have}) end end
+  for _, item in ipairs(loose) do
+   local g, name = item.grave, item.voucher;n += 1
+   local f = card(g and "LooseGrave_" .. tostring(g.id) or "VoucherGrave_" .. name, n)
+   Style.ModalArt(f, g and "coffin" or "grave", g and g.type or name, UDim2.fromOffset(54, 54), UDim2.fromOffset(6, 5))
+   label(f, More.graveTitle(g or {type = name}) .. (name and "  × " .. item.n or ""), UDim2.new(1, -200, 1, -8), UDim2.fromOffset(68, 4), {title = true, textSize = 19, align = LEFT})
+   act(f, "SelectGrave", t("choose"), Pal.Accent, function()
+    if g then send("selectGrave", g.id) else send("plantVoucher", name) end
+    side.Visible = false -- in hand now: go and plant it
+   end, UDim2.fromOffset(118, 46), UDim2.new(1, -126, 0, 9))
+  end
+  -- then those growing, the ripe ones on top: dug from here, wherever you stand (as the crypt's Graves tab digs)
+  local graves = table.clone(state.graves or {})
+  table.sort(graves, function(a, b) if a.remaining ~= b.remaining then return a.remaining < b.remaining end;return a.slot < b.slot end)
+  for _, g in ipairs(graves) do
+   local ready = g.remaining == 0;n += 1
+   local f = card("Grave_" .. g.slot, n)
+   Style.ModalArt(f, "grave", g.type, UDim2.fromOffset(54, 54), UDim2.fromOffset(6, 5))
+   label(f, More.graveTitle(g), UDim2.new(1, -200, 0, 28), UDim2.fromOffset(68, 5), {title = true, textSize = 19, align = LEFT})
+   local clock = label(f, ready and t("ready") or "⏳ " .. clockText(g.remaining), UDim2.new(1, -200, 0, 24), UDim2.fromOffset(68, 34), {title = true, textSize = 18, align = LEFT});clock.Name = "Clock"
+   if ready then clock.TextColor3 = GREEN end
+   act(f, "DigGrave", t("dig"), ready and Pal.Mint or Pal.Common, function()
+    if ready then send("digGrave", tostring(g.slot)) else Sfx.play("Error", 0.4) end
+   end, UDim2.fromOffset(118, 46), UDim2.new(1, -126, 0, 9))
+  end
+  if n == 0 then label(rows, t("placeCemetery"), UDim2.new(1, 0, 0, 96), nil, {title = true, textSize = 20}).Name = "Empty" end
+ end
+ local function plotRows()
+  local n, any = 0, #state.zombies > 0
+  for _, z in ipairs(Merge.SortByIncome(state.zombies)) do
+   if z.zone == "Field" then
+    n += 1
+    local f = card("Monster_" .. tostring(z.id), n);f.UIStroke.Color = Pal[ZC.Tiers[z.tier]] or f.UIStroke.Color;f.UIStroke.Thickness = 2.5
+    local art = Instance.new("Frame");art.Name = "Art";art.BackgroundTransparency = 1;art.Size = UDim2.fromOffset(56, 56);art.Position = UDim2.fromOffset(6, 4);art.Parent = f
+    zombieStage(art, z, UDim2.fromScale(1, 1))
+    label(f, t(z.type), UDim2.new(1, -200, 0, 28), UDim2.fromOffset(68, 5), {title = true, textSize = 19, align = LEFT})
+    local rate = label(f, "$" .. rateText(z) .. t("perSecond"), UDim2.new(1, -200, 0, 24), UDim2.fromOffset(68, 34), {title = true, textSize = 19, align = LEFT});rate.Name = "Income";rate.TextColor3 = GREEN
+    act(f, "ToCrypt", t("move_Crypt"), Pal.Sky2, function() send("move", z.id, "Crypt") end, UDim2.fromOffset(118, 46), UDim2.new(1, -126, 0, 9))
+   end
+  end
+  -- (with monsters waiting in the crypt an empty plot says nothing: "Place best" below is what to press)
+  if n == 0 and not any then label(rows, t("empty"), UDim2.new(1, 0, 0, 96), nil, {title = true, textSize = 20}).Name = "Empty" end
+ end
+ local function plotCount() barCount.Text = tostring(p:GetAttribute("FieldUsed") or 0) .. "/" .. tostring(p:GetAttribute("FieldCapacity") or 0) end
+ local render
+ -- A pet's row: its picture, its name, under it its rarity in the rarity's colour and what it gives (the dragon's
+ -- damage, the banker's multiplier); on the right Equip / Take off and the small cross that lets it go (pressed
+ -- twice: it turns to OK first). The farm cat has no slot and cannot go. A press on the row says what the pet does.
+ -- The words are the pets window's own.
+ local function petRows()
+  local n = 0
+  for i, pet in ipairs(petState.pets) do
+   n += 1
+   local tierName = PetC.Tiers[pet.tier];local starter = pet.species == PetC.Starter
+   local power = PetC.Power[pet.species] and PetC.Power[pet.species][pet.tier] or 0
+   local stat = select(2, require(S.PetRules).Shown(pet, lang))
+   local f = card("Pet_" .. tostring(pet.id), starter and 0 or i)
+   f.UIStroke.Color = Pal[tierName] or f.UIStroke.Color;f.UIStroke.Thickness = (pet.equipped or starter) and 3.5 or 2.5
+   local art = Instance.new("Frame");art.Name = "Art";art.BackgroundTransparency = 1;art.Size = UDim2.fromOffset(56, 56);art.Position = UDim2.fromOffset(6, 4);art.Parent = f
+   petArt(art, pet, UDim2.fromScale(1, 1))
+   local wide = starter and -200 or -236
+   -- (one line that shrinks to fit, like the rarity under it: "Такса в чёрном" wrapped and lost its second line)
+   label(f, t(pet.species), UDim2.new(1, wide, 0, 28), UDim2.fromOffset(68, 5), {title = true, textSize = 19, align = LEFT}).TextWrapped = false
+   local line =label(f, t(tierName) .. (stat and "  " .. stat or ""), UDim2.new(1, wide, 0, 24), UDim2.fromOffset(68, 34), {title = true, textSize = 17, align = LEFT})
+   line.Name = "Rarity";line.TextColor3 = Pal[tierName] or line.TextColor3;line.TextWrapped = false -- (one line: it shrinks to fit)
+   local tap = Instance.new("TextButton");tap.Name = "Tap";tap.Text = "";tap.AutoLocalize = false;tap.BackgroundTransparency = 1;tap.Size = UDim2.new(1, wide + 62, 1, 0);tap.ZIndex = 4;tap.Parent = f
+   tap.Activated:Connect(function() flash(petAbility(pet)) end)
+   if starter then
+    act(f, "PetOnFarm", t("petOnFarm"), Pal.Common, function() flash(t("petStarterStays"), true) end, UDim2.fromOffset(118, 46), UDim2.new(1, -126, 0, 9), 15)
+   else
+    act(f, "PetToggle", t(pet.equipped and "petUnequip" or "petEquip"), pet.equipped and Pal.Orange or Pal.Mint, function()
+     petSend(pet.equipped and "PetUnequip" or "PetEquip", pet.id);petStarterHint = false
+    end, UDim2.fromOffset(118, 46), UDim2.new(1, -126, 0, 9))
+    act(f, "Release", releaseId == pet.id and "OK" or "X", Pal.Red, function()
+     if releaseId == pet.id then petSend("PetRelease", pet.id);releaseId = nil else releaseId = pet.id end
+     render()
+    end, UDim2.fromOffset(32, 32), UDim2.new(1, -164, 0, 16), 18)
+   end
+  end
+  if n == 0 then label(rows, t("petEmpty"), UDim2.new(1, 0, 0, 120), nil, {title = true, textSize = 18}).Name = "Empty" end
+ end
+ function render()
+  if not state then return end
+  clear(rows);clear(foot)
+  local footH
+  if More.sideKind == "graves" then
+   side.Size = UDim2.fromOffset(SW, 476);barIcon.Image = Icons.crypt or "";barTitle.Text = t("Graves")
+   -- how many are planted; of how many, where the cemetery has a limit worth telling
+   local cap = state.graveCap or 0
+   barCount.Text = #(state.graves or {}) .. (cap > 0 and cap < 100 and "/" .. cap or "")
+   graveRows()
+   footH = 56
+   -- "Dig all", and the store's "Grow All Now" with its price (grey while nothing is growing)
+   local product = require(S.Config.StoreConfig).Products.GrowAll
+   local offer = product.Id > 0 or RunService:IsStudio()
+   act(foot, "DigAll", t("digAll"), Pal.Mint, function() send("digAll") end, UDim2.new(offer and .5 or 1, offer and -4 or 0, 1, 0), UDim2.new(), 17)
+   if offer then
+    act(foot, "GrowAll", t("storeGrowAll") .. "\nR$ " .. product.Price, More.growing(state) and Pal.Accent or Pal.Common, function()
+     if More.growing(state) then rem.StoreAction:FireServer("product", "GrowAll") else Sfx.play("Error", 0.4) end
+    end, UDim2.new(.5, -4, 1, 0), UDim2.new(.5, 4, 0, 0), 17)
+   end
+  elseif More.sideKind == "pets" then
+   -- (wider than the other lists - owner, 2026-11-29: "the pets' modal must be a little wider: their stats cannot be
+   -- seen, the button covers them". A row had 122 pixels for the name and for the rarity with the number; 232 now.)
+   side.Size = UDim2.fromOffset(SW + 110, 528);barIcon.Image = Icons.pets or "";barTitle.Text = t("pets")
+   local out = 0
+   for _, pet in ipairs(petState.pets) do if pet.equipped and pet.species ~= PetC.Starter then out += 1 end end
+   barCount.Text = out .. "/" .. petState.slots
+   petRows()
+   footH = 56
+   act(foot, "PetBest", t("petBest"), Pal.Mint, function() petSend("PetEquipBest") end, UDim2.new(1, 0, 1, 0), UDim2.new(), 20)
+  else
+   side.Size = UDim2.fromOffset(SW, 528);barIcon.Image = Icons.plot or Icons.house or "";barTitle.Text = t("Field")
+   plotCount()
+   plotRows()
+   footH = 108
+   act(foot, "PlaceBest", t("cryptPlaceBest"), Pal.Mint, function() send("placeBest") end, UDim2.new(.5, -4, 0, 50), UDim2.new(), 17)
+   act(foot, "StoreAll", t("cryptStoreAll"), Pal.Sky2, function() send("storeAll") end, UDim2.new(.5, -4, 0, 50), UDim2.new(.5, 4, 0, 0), 17)
+   -- the way to the whole crypt: the monsters put away, merging, selling
+   local all = act(foot, "OpenCrypt", t("Crypt"), Pal.Mint, function() side.Visible = false;openMenu("crypt") end, UDim2.new(1, 0, 0, 48), UDim2.fromOffset(0, 60), 24)
+   Style.ModalButton(all, Color3.fromRGB(150, 92, 240));all.UITextSizeConstraint.MaxTextSize = 24
+   iconImage(all, "crypt", UDim2.fromOffset(40, 40), UDim2.new(.5, -92, 0, 2)).Active = false
+  end
+  rows.Size = UDim2.new(1, -20, 1, -68 - footH - 20);foot.Size = UDim2.new(1, -20, 0, footH);foot.Position = UDim2.new(0, 10, 1, -footH - 10)
+  side:SetAttribute("Sig", sig(state))
+  fit()
+ end
+ function More.side(kind)
+  More.sideHeld = nil
+  if side.Visible and More.sideKind == kind then side.Visible = false;return end
+  if not state then return end
+  if kind == "pets" and not petState then petSend("PetSync");return end -- (asked for; a second press finds them)
+  More.sideKind = kind;side.Visible = true;rows.CanvasPosition = Vector2.zero
+  render();bounce(sideScale, fit())
+ end
+ -- opens a list that is not open (More.side would shut one that is)
+ function More.sideOpen(kind) if not (side.Visible and More.sideKind == kind) then More.side(kind) end end
+ function More.sideState(s)
+  if not side.Visible then return end
+  if sig(s) ~= side:GetAttribute("Sig") then render();return end
+  if More.sideKind == "graves" then
+   for _, g in ipairs(s.graves or {}) do
+    local f = rows:FindFirstChild("Grave_" .. g.slot);local clock = f and f:FindFirstChild("Clock")
+    if clock and g.remaining > 0 then clock.Text = "⏳ " .. clockText(g.remaining) end
+   end
+  elseif More.sideKind == "plot" then
+   for _, z in ipairs(s.zombies) do
+    local f = z.zone == "Field" and rows:FindFirstChild("Monster_" .. tostring(z.id));local rate = f and f:FindFirstChild("Income")
+    if rate then rate.Text = "$" .. rateText(z) .. t("perSecond") end
+   end
+  end
+ end
+ for _, name in {"FieldUsed", "FieldCapacity"} do
+  p:GetAttributeChangedSignal(name):Connect(function() if side.Visible and More.sideKind == "plot" then plotCount() end end)
+ end
+ -- A window steps in front of the list: the monster shown when a grave is dug from it, a shop walked into. The
+ -- list comes back when that window closes (not after its own cross, nor after its Crypt and Choose buttons, which
+ -- close it before the window opens).
+ gui:GetAttributeChangedSignal("ModalOpen"):Connect(function()
+  if gui:GetAttribute("ModalOpen") then
+   if side.Visible then More.sideHeld = More.sideKind;side.Visible = false end
+  elseif More.sideHeld then
+   More.sideKind, More.sideHeld = More.sideHeld, nil
+   if state then side.Visible = true;render() end
+  end
+ end)
+ gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function() task.defer(fit) end)
+ p.PlayerGui:GetAttributeChangedSignal("FakeScreen"):Connect(fit)
+ fit()
 end
+More.sideSetup()
+-- The crypt's icon lists the graves, and a Plot icon stands where Auto-fire's was (owner, 2026-11-24; Auto-fire's
+-- switch went down to the hotbar, beside Reload: CombatController). The whole crypt opens at its building on the
+-- farm and from the Plot list.
+navButtons.plot = iconButton(rightBox, Icons.plot and "plot" or "house", function() More.side("plot") end, BIG)
+navButtons.plot.Name = "Nav_plot";navButtons.plot.LayoutOrder = 3
+paint(navButtons.plot, Color3.fromRGB(110, 220, 90), Color3.fromRGB(30, 110, 30))
 for _,key in {'invite','settings','language','top'} do local b=navButtons[key];if b then b.BackgroundColor3=Color3.fromRGB(28,30,44);b.BackgroundTransparency=.25;local st=b:FindFirstChildOfClass('UIStroke');if st then st.Color=Color3.fromRGB(70,74,96);st.Thickness=2 end;local g=b:FindFirstChildOfClass('UIGradient');if g then g.Enabled=false end;local c=b:FindFirstChildOfClass('UICorner');if c then c.CornerRadius=UDim.new(1,0) end end end
-RunService.Heartbeat:Connect(function() navButtons.home.BackgroundColor3=p:GetAttribute('HomeReason') and Pal.Common or navButtons.home:GetAttribute('Fill') end)
+RunService.Heartbeat:Connect(function()
+ local want=p:GetAttribute('HomeReason') and Pal.Common or navButtons.home:GetAttribute('Fill')
+ if want~=More.homeFill then More.homeFill=want;Style.Kit.Button(navButtons.home,Style.Pair(want,false),{tile=44,stroke=3}) end
+end)
 local menuBridge=Instance.new('BindableEvent');menuBridge.Name='ZoneMenu';menuBridge.Parent=gui
+-- the skins page, for the skins button beside the hotbar (CombatController, 2026-11-23)
+do
+ local skins=Instance.new('BindableEvent');skins.Name='OpenSkins';skins.Parent=gui
+ skins.Event:Connect(function() scroll.CanvasPosition=Vector2.zero;openMenu("weaponSkins") end)
+ -- and the Robux store, for the store button beside it
+ local store=Instance.new('BindableEvent');store.Name='OpenStore';store.Parent=gui
+ store.Event:Connect(function() scroll.CanvasPosition=Vector2.zero;openMenu("store",true) end)
+end
 menuBridge.Event:Connect(function(key,opening)
  -- the farm's workbench (PlotService) opens the weapon upgrade bench, which lives in CombatController
  if key=='upgrades' then
@@ -1756,14 +2335,18 @@ questDot.AutoLocalize = false
 questDot.Visible = false
 questDot.UIStroke.Thickness = 2.5
 questDot.Parent = navButtons.quests
-local mergeDot = questDot:Clone()
+local mergeDot = questDot:Clone();Style.Kit.Mirror(mergeDot, true)
 mergeDot.Name = "MergeDot"
-mergeDot.Parent = navButtons.crypt
-local dailyDot = questDot:Clone()
+mergeDot.Parent = navButtons.plot -- (with the monsters: the crypt's icon is the graves' since 2026-11-24)
+-- and on the graves' icon, how many are ripe
+More.graveDot = questDot:Clone();Style.Kit.Mirror(More.graveDot, true)
+More.graveDot.Name = "GraveDot"
+More.graveDot.Parent = navButtons.crypt
+local dailyDot = questDot:Clone();Style.Kit.Mirror(dailyDot, true)
 dailyDot.Name = "DailyDot";dailyDot.Text = "!"
 dailyDot.Parent = navButtons.rewards
 -- how many monsters wait with a Monsterdex reward (owner, 2026-11-16: "a notice on the Monsterdex icon, and flashing")
-More.dexDot = questDot:Clone()
+More.dexDot = questDot:Clone();Style.Kit.Mirror(More.dexDot, true)
 More.dexDot.Name = "DexDot"
 More.dexDot.Parent = navButtons.dex
 
@@ -1772,7 +2355,7 @@ local function refreshRoadHud()
  local carrying=p:GetAttribute("CarryingGrave")==true
  roadStatus.Visible=true
  heartIcon.Visible=true;healthText.Visible=true
- healthText.Text=tostring(math.max(0,p:GetAttribute("RoadHearts") or RoadC.Hearts))
+ healthText.Text=tostring(math.max(0,p:GetAttribute("RoadHearts") or p:GetAttribute("MaxHearts") or RoadC.Hearts))
  carryIcon.Visible=carrying
  carryIcon.Position=UDim2.fromOffset(138,0)
 end
@@ -1865,9 +2448,11 @@ rem.State.OnClientEvent:Connect(function(s)
  tutorialText=t(({"tutorialDig","tutorialField","tutorialRoad","tutorialPlant","tutorialGunsmith","tutorialWeaponUpgrade","tutorialTreadmill","tutorialGate","tutorialHouse"})[(s.step or 0)+1] or "tutorialDone")
  tutorialWanted=not s.tutorialDone;refreshModal()
  gui:SetAttribute("TutorialStep",s.tutorialDone and 9 or s.step)
- pulseTarget=not s.tutorialDone and s.step==1 and "crypt" or nil
+ pulseTarget=not s.tutorialDone and s.step==1 and "plot" or nil -- ("put a monster out": the Plot list's Place best does it)
 	gui:SetAttribute("Night", s.night)
  if panel.Visible and menu=="pumpkins" then render() end
+ -- the store: "Grow All Now" goes live or grey as the graves start and finish growing
+ if panel.Visible and menu=="store" and More.growing(s)~=scroll:GetAttribute("StoreGrowing") then render() end
  -- the crypt's Graves tab: the timers tick in place; a grave planted, dug or ripe rebuilds the tab
  if panel.Visible and menu=="crypt" and filter=="Graves" then
   if More.graveSig(s)~=scroll:GetAttribute("GraveSig") then render()
@@ -1882,6 +2467,13 @@ rem.State.OnClientEvent:Connect(function(s)
 	local readyToMerge = Merge.Ready(s.zombies)
 	mergeDot.Text = tostring(readyToMerge)
 	mergeDot.Visible = readyToMerge > 0
+	do
+		local ripe = 0
+		for _, g in ipairs(s.graves or {}) do if g.remaining == 0 then ripe += 1 end end
+		More.graveDot.Text = tostring(ripe)
+		More.graveDot.Visible = ripe > 0
+	end
+	More.sideState(s)
 	dailyDot.Visible = s.dailyReady == true
 	-- the icons that flash while they have something to take (2026-11-16), once the tutorial is over
 	local ready = More.dexReady(s)
@@ -1909,10 +2501,13 @@ rem.State.OnClientEvent:Connect(function(s)
 		end
 	end
  if referenceView and referenceView.Root.Parent then referenceView:Update(s) end
-	local sig = game.HttpService:JSONEncode({ s.zombies, s.upgrades, s.dailyStreak, s.dailyReady, s.offline, s.stock, questSig, s.language, s.vouchers, s.house, (s.houseLeft or 0) > 0, s.treadmill,s.equippedShovel,s.shovels,s.showRanges,s.settings,s.dex,s.dexClaims,s.freeGiftClaimed })
-	if sig ~= signature and panel.Visible then
-		signature = sig
-		render()
+	-- (only while a window is open - 2026-11-23, performance: the whole state was turned into a string every second)
+	if panel.Visible then
+		local sig = game.HttpService:JSONEncode({ s.zombies, s.upgrades, s.dailyStreak, s.dailyReady, s.offline, s.stock, questSig, s.language, s.vouchers, s.house, (s.houseLeft or 0) > 0, s.treadmill,s.equippedShovel,s.shovels,s.showRanges,s.settings,s.dex,s.dexClaims,s.freeGiftClaimed })
+		if sig ~= signature then
+			signature = sig
+			render()
+		end
 	end
 
 end)
@@ -1925,7 +2520,7 @@ local function revealCard(z)
  if old then old:SetAttribute('Replaced',true);old:Destroy() end
  panel.Visible=false
  local card=scaledBy(Style.ModalWindow(Instance.new('Frame')))
- card.Name='Reveal';card.AnchorPoint=Vector2.new(.5,.5);card.Size=UDim2.fromOffset(760,440);card.ZIndex=10;card.Parent=gui
+ card.Name='Reveal';card.AnchorPoint=Vector2.new(.5,.5);card.Size=UDim2.fromOffset(760,440);card.ZIndex=10;card:SetAttribute('FitFixed',true);card.Parent=gui
  card:SetAttribute('RestoreMenu',previousMenu)
  card.Destroying:Connect(function()
   if not card:GetAttribute('Replaced') and previousMenu and not gui:FindFirstChild('PetHatch') then menu=previousMenu;panel.Visible=true;render() end
@@ -1959,7 +2554,7 @@ local function revealCard(z)
  local income=Style.ModalSurface(Instance.new('Frame'),Style.ModalColors.Cream,16,false);income.Name='Income';income.Size=UDim2.new(1,-12,0,76);income.Position=UDim2.fromOffset(6,158);income.Parent=details
  Style.ModalArt(income,'cash',nil,UDim2.fromOffset(64,58),UDim2.fromOffset(10,9))
  label(income,t('revealIncome'),UDim2.new(.45,-70,1,0),UDim2.fromOffset(78,0),{title=true,textSize=36})
- local value=label(income,'$'..rateText(z)..t('perSecond'),UDim2.new(.55,-12,1,0),UDim2.new(.45,4,0,0),{title=true,textSize=42});value.UITextSizeConstraint.MaxTextSize=64;value.Name='Value';value.TextColor3=Color3.fromRGB(28,135,17)
+ local value=label(income,'$'..rateText(z)..t('perSecond'),UDim2.new(.55,-12,1,0),UDim2.new(.45,4,0,0),{title=true,textSize=42});value.UITextSizeConstraint.MaxTextSize=64;value.Name='Value';value.TextColor3=Color3.fromRGB(150,255,110)
  local confirm=button(details,t('nice'),function() card:Destroy() end,UDim2.new(1,-12,0,68),UDim2.fromOffset(6,254),Pal.Mint);confirm.Name='ConfirmReveal';confirm.UITextSizeConstraint.MaxTextSize=68
  modalLayouts[card]=function()
   local wide=gui.AbsoluteSize.X>gui.AbsoluteSize.Y*1.25
@@ -1969,7 +2564,7 @@ local function revealCard(z)
   details.Size=UDim2.fromOffset(wide and 406 or 402,322);details.Position=UDim2.fromOffset(wide and 328 or 24,wide and 84 or 368)
   if not wide then income.Position=UDim2.fromOffset(6,146);confirm.Position=UDim2.fromOffset(6,232) else income.Position=UDim2.fromOffset(6,158);confirm.Position=UDim2.fromOffset(6,254) end
  end
- modalLayouts[card]();bounce(card:FindFirstChildOfClass('UIScale'),fitModal(card));refreshModal()
+ modalLayouts[card]();bounce(card:FindFirstChildOfClass('UIScale'),fitModal(card,true));refreshModal()
 end
 
 gui:GetAttributeChangedSignal("OpenCryptAt"):Connect(function() openMenu("crypt") end)
@@ -2002,7 +2597,7 @@ rem.Notice.OnClientEvent:Connect(function(key, args)
 		Sfx.play("Caught")
 	elseif key == "questDone" then
 		Sfx.play("PetHatchSound", 1)
-		args = { name = t("quest_" .. args.id, { n = short(args.goal) }) }
+		args = { name = t("quest_" .. args.id, { n = short(args.goal), rarity = args.arg and t(require(S.Config.ZombieConfig).Tiers[args.arg] or "") }) }
 	elseif key == "roadDelivered" or key == "roadStored" then
 		Sfx.jingle("Reveal") -- a short soft hit: the long fanfare was too loud for something done every minute
 	elseif key == "inviteWelcome" or key == "inviteReward" or key == "houseDone" then
@@ -2062,6 +2657,51 @@ workspace.DescendantAdded:Connect(trackPrompt)
 for _, d in ipairs(workspace:GetDescendants()) do
 	trackPrompt(d)
 end
+-- "Grow All Now" right at the graves (owner, 2026-11-23, to "a button right by the graves on the farm?": "yes, add
+-- it"): over the grave of yours that has the longest still to grow, just above its timer, a button with the
+-- product's name and price - the store's own words. A tap asks for the purchase (StoreService: nothing is asked
+-- for when nothing grows). Only the owner sees it, from up to 60 studs, and it is gone while nothing is growing.
+task.spawn(function()
+	local product = require(S.Config.StoreConfig).Products.GrowAll
+	if product.Id <= 0 and not RunService:IsStudio() then
+		return
+	end
+	local board = Instance.new("BillboardGui")
+	board.Name = "GrowAllOffer"
+	board.Size = UDim2.fromOffset(216, 56)
+	board.SizeOffset = Vector2.new(0, 0.95) -- (a fixed step above the timer's pill, whatever the distance)
+	board.LightInfluence = 0
+	board.MaxDistance = 60
+	board.ResetOnSpawn = false
+	board.Active = true
+	board.ClipsDescendants = false
+	board.Enabled = false
+	board.Parent = p.PlayerGui
+	local b = button(board, "", function()
+		rem.StoreAction:FireServer("product", "GrowAll")
+	end, UDim2.new(1, -8, 1, -10), UDim2.fromOffset(4, 3), Pal.Mint)
+	b.Name = "GrowAllHere"
+	while true do
+		local head, longest = nil, 0
+		for pr in pairs(prompts) do
+			if pr.Name == "DigPrompt" and pr.Parent and pr:IsDescendantOf(workspace) then
+				local m = pr.Parent.Parent
+				local left = m and m:GetAttribute("Owner") == p.UserId and m:GetAttribute("Remaining") or 0
+				if left > longest then
+					head, longest = pr.Parent, left
+				end
+			end
+		end
+		if head then
+			local timer = head:FindFirstChild("Timer")
+			board.Adornee = head
+			board.StudsOffsetWorldSpace = timer and timer.StudsOffsetWorldSpace or Vector3.new(0, head.Size.Y / 2 + 1.2, 0)
+			b.Text = t("storeGrowAll") .. "\nR$ " .. product.Price
+		end
+		board.Enabled = head ~= nil
+		task.wait(0.5)
+	end
+end)
 task.spawn(function()
 	-- After shoving someone on the road, lifting graves takes longer (RoadConfig.HitPenalty): the prompt's hold stretches.
 	local function slowHold(pr)
@@ -2100,7 +2740,7 @@ send("sync")
 
 rem:WaitForChild("PetState").OnClientEvent:Connect(function(data)
  local changed=not petState or game.HttpService:JSONEncode({petState.pets,petState.slots,petState.bonuses,menu=="pumpkins" and petState.coins})~=game.HttpService:JSONEncode({data.pets,data.slots,data.bonuses,menu=="pumpkins" and data.coins})
- petState=data;for _,pet in ipairs(data.pets) do if pet.equipped then petStarterHint=false;break end end;if data.starterPet and not starterShown and showPetHatch then starterShown=true;showPetHatch({pet=data.starterPet,starter=true}) end;if panel.Visible and (menu=="pets" or menu=="pumpkins") and changed then render() end
+ petState=data;for _,pet in ipairs(data.pets) do if pet.equipped then petStarterHint=false;break end end;if data.starterPet and not starterShown and showPetHatch then starterShown=true;showPetHatch({pet=data.starterPet,starter=true}) end;if panel.Visible and (menu=="pets" or menu=="pumpkins") and changed then render() end;if state and More.sideState then More.sideState(state) end
 end)
 -- MutantService emits one Notice per wave; PetAlarm only drives dog sound/animation for mutants.
 rem:WaitForChild("PetAlarm").OnClientEvent:Connect(function(_,kind)
@@ -2109,7 +2749,7 @@ end)
 -- The pet that came out, on its card: its picture, a burst in its rarity's colour, then its name, its rarity and what
 -- it does. Both the starter's pumpkin and a pumpkin's case end with it. Yields: call it from a thread of its own.
 function More.petReveal(card,vp,result)
- petArt(vp,result.pet)
+ petArt(More.revealStage(vp,Pal[PetC.Tiers[result.pet.tier]] or Pal.Common),result.pet)
  for i=1,20 do local f=Instance.new("Frame");f.Size=UDim2.fromScale(.018,.018);f.Position=UDim2.fromScale(.5,.4);f.BackgroundColor3=Pal[PetC.Tiers[result.pet.tier]];f.ZIndex=10;f.Parent=card;TweenService:Create(f,TweenInfo.new(.8),{Position=UDim2.fromScale(math.random(),1),Rotation=math.random(-180,180),BackgroundTransparency=1}):Play();game.Debris:AddItem(f,.9) end
  label(card,t(result.pet.species),UDim2.fromScale(1,.11),UDim2.fromScale(0,.58),{title=true,textSize=34})
  task.wait(.25);if not card.Parent then return end;label(card,t(PetC.Tiers[result.pet.tier]),UDim2.fromScale(1,.08),UDim2.fromScale(0,.69),{textSize=26,color=Pal[PetC.Tiers[result.pet.tier]]})
@@ -2122,10 +2762,10 @@ showPetHatch=function(result)
  local previousMenu=panel.Visible and menu or nil
  panel.Visible=false
  if result.starter then petStarterHint=true end
- local card=scaledBy(Style.ModalWindow(Instance.new("Frame")));card.Name="PetHatch";card.Size=UDim2.fromOffset(480,440);card.AnchorPoint=Vector2.new(.5,.5);card.Position=UDim2.fromScale(.5,.5);card.ZIndex=20;card.Parent=gui;fitModal(card);modalLayouts[card]=function() end;refreshModal()
+ local card=scaledBy(Style.ModalWindow(Instance.new("Frame")));card.Name="PetHatch";card.Size=UDim2.fromOffset(480,440);card.AnchorPoint=Vector2.new(.5,.5);card.Position=UDim2.fromScale(.5,.5);card.ZIndex=20;card:SetAttribute("FitFixed",true);card.Parent=gui;fitModal(card,true);modalLayouts[card]=function() end;refreshModal()
  local function closeHatch()
   card:Destroy()
-  if result.starter or previousMenu then menu=result.starter and "pets" or previousMenu;panel.Visible=true;render() end
+  if result.starter then task.defer(function() More.sideOpen("pets") end) elseif previousMenu then menu=previousMenu;panel.Visible=true;render() end
  end
  modalTitle(card,t("pets"),closeHatch)
  local vp=Instance.new("Frame");vp.Size=UDim2.fromScale(.8,.43);vp.Position=UDim2.fromScale(.1,.15);vp.BackgroundTransparency=1;vp.Parent=card
@@ -2164,7 +2804,8 @@ function More.caseCard(parent,pet,size,pos,chance)
  local c=Style.ModalSurface(Instance.new("Frame"),color:Lerp(Color3.new(1,1,1),.35),12,false);c.Name="CasePet";c.Size=size;c.Position=pos or UDim2.new();c.Parent=parent
  c.UIStroke.Color=color:Lerp(Color3.new(0,0,0),.35);c.UIStroke.Thickness=2.5
  local pic=Instance.new("Frame");pic.Name="Picture";pic.BackgroundTransparency=1;pic.Size=UDim2.new(1,-8,1,-34);pic.Position=UDim2.fromOffset(4,4);pic.Parent=c
- petArt(pic,{species=pet.species,tier=pet.tier})
+ if pet.skin then Style.ModalArt(pic,"weapon",require(S.WeaponSkins).Styles[pet.skin].Weapon,nil,nil,pet.skin) -- (a skin case's card)
+ else petArt(pic,{species=pet.species,tier=pet.tier}) end
  local bar=Instance.new("Frame");bar.Name="Rarity";bar.Size=UDim2.new(1,-8,0,24);bar.Position=UDim2.new(0,4,1,-28);bar.BackgroundColor3=color;bar.BorderSizePixel=0;bar.ZIndex=3;bar.Parent=c
  Instance.new("UICorner",bar).CornerRadius=UDim.new(0,8)
  local st=Instance.new("UIStroke",bar);st.Color=color:Lerp(Color3.new(0,0,0),.5);st.Thickness=1.5
@@ -2178,13 +2819,13 @@ More.showPetCase=function(name)
  local old=gui:FindFirstChild("PetHatch");if old then old:Destroy() end
  local previousMenu=panel.Visible and menu or nil
  panel.Visible=false
- local card=scaledBy(Style.ModalWindow(Instance.new("Frame")));card.Name="PetHatch";card.Size=UDim2.fromOffset(640,540);card.AnchorPoint=Vector2.new(.5,.5);card.Position=UDim2.fromScale(.5,.5);card.ZIndex=20;card.Parent=gui;fitModal(card);modalLayouts[card]=function() end;refreshModal()
+ local card=scaledBy(Style.ModalWindow(Instance.new("Frame")));card.Name="PetHatch";card.Size=UDim2.fromOffset(640,540);card.AnchorPoint=Vector2.new(.5,.5);card.Position=UDim2.fromScale(.5,.5);card.ZIndex=20;card:SetAttribute("FitFixed",true);card.Parent=gui;fitModal(card,true);modalLayouts[card]=function() end;refreshModal()
  local function closeCase()
   if More.caseWaiting and More.caseWaiting.card==card then More.caseWaiting=nil end
   card:Destroy()
   if previousMenu then menu=previousMenu;panel.Visible=true;render() end
  end
- modalTitle(card,t(name),closeCase)
+ modalTitle(card,t(name),closeCase);Style.Kit.RollPreload()
  local odds=More.caseOdds(name)
  -- what is inside
  local body=Instance.new("Frame");body.Name="Contents";body.BackgroundTransparency=1;body.Size=UDim2.new(1,0,1,-64);body.Position=UDim2.fromOffset(0,64);body.Parent=card
@@ -2195,8 +2836,12 @@ More.showPetCase=function(name)
  end)
  card.Destroying:Connect(function() left:Disconnect() end)
  label(body,t("caseContains"),UDim2.new(1,-134,0,60),UDim2.fromOffset(110,8),{title=true,textSize=28,align=LEFT})
- local grid=Instance.new("Frame");grid.Name="Pets";grid.BackgroundTransparency=1;grid.Size=UDim2.new(1,-40,0,290);grid.Position=UDim2.fromOffset(20,84);grid.Parent=body
- local layout=Instance.new("UIGridLayout");layout.CellSize=UDim2.fromOffset(#odds>8 and 110 or 138,#odds>8 and 90 or 138);layout.CellPadding=UDim2.fromOffset(10,10);layout.SortOrder=Enum.SortOrder.LayoutOrder;layout.HorizontalAlignment=Enum.HorizontalAlignment.Center;layout.VerticalAlignment=Enum.VerticalAlignment.Center;layout.Parent=grid
+ -- (2026-11-29: eleven kinds of pet make up to 55 cards - more than three rows of them scroll; until then the
+ -- few there were stood in the middle of a plain frame, and thirty-three ran over the window's top and bottom)
+ local many=#odds>15
+ local grid=Instance.new(many and "ScrollingFrame" or "Frame");grid.Name="Pets";grid.BackgroundTransparency=1;grid.Size=UDim2.new(1,-40,0,290);grid.Position=UDim2.fromOffset(20,84);grid.Parent=body
+ if many then grid.BorderSizePixel=0;grid.ScrollBarThickness=8;grid.ScrollingDirection=Enum.ScrollingDirection.Y;grid.AutomaticCanvasSize=Enum.AutomaticSize.Y;grid.CanvasSize=UDim2.new();grid.ClipsDescendants=true end
+ local layout=Instance.new("UIGridLayout");layout.CellSize=UDim2.fromOffset(#odds>8 and 110 or 138,#odds>8 and 90 or 138);layout.CellPadding=UDim2.fromOffset(10,10);layout.SortOrder=Enum.SortOrder.LayoutOrder;layout.HorizontalAlignment=Enum.HorizontalAlignment.Center;layout.VerticalAlignment=many and Enum.VerticalAlignment.Top or Enum.VerticalAlignment.Center;layout.Parent=grid
  for i,o in ipairs(odds) do More.caseCard(grid,o,UDim2.new(),nil,o.chance).LayoutOrder=i end
  local function blocked() return petState and #petState.pets>=PetC.Inventory and "petFull" or state.coins<pumpkin.Price and "petNoCoins" or pumpkin.NightOnly and not state.night and "petNightOnly" or nil end
  local waitingSince
@@ -2209,47 +2854,202 @@ More.showPetCase=function(name)
  end,UDim2.new(1,-200,0,64),UDim2.new(0,100,1,-86),blocked() and Pal.Common or Pal.Mint)
  open.Name="OpenCase";open.UITextSizeConstraint.MaxTextSize=30
 end
--- The spin: the pets of the case run past the marker and slow down; the one in WIN's place is the pet that hatched.
+-- The spin, as the UI kit's roll (UIKit.RollCard and the reel's furniture; 2026-11-28, the owner: "finish what is
+-- left of the kit: the case roulette"): fifty cards roll from left to right under two pointers that jump at every
+-- card, the one in the middle bigger than the rest, slowing for five seconds to stop on the 44th - what the case
+-- gave - which swells under a burst in its rarity's colour. Then it is shown as before. A card is its rarity's colour
+-- with the picture on it and no words (the list before the spin tells the chances). The numbers are the kit's own.
+-- Until then the strip was this game's: forty cards with the rarity written under each, a gold line for a marker.
 function More.caseSpin(card,body,name,odds,result,close)
  if not card.Parent then return end
  card:SetAttribute("Spinning",true);body:ClearAllChildren()
- local N,WIN,CW,GAP,SECONDS=40,35,132,8,4.6;local pitch=CW+GAP;local width=600
- local window=Style.ModalSurface(Instance.new("Frame"),Style.ModalColors.Purple,14,false);window.Name="Roulette";window.Size=UDim2.fromOffset(width,176);window.Position=UDim2.fromOffset(20,96);window.ClipsDescendants=true;window.Parent=body
- local strip=Instance.new("Frame");strip.Name="Strip";strip.BackgroundTransparency=1;strip.Size=UDim2.fromOffset(N*pitch,152);strip.Position=UDim2.fromOffset(0,12);strip.Parent=window
- for i=1,N do More.caseCard(strip,i==WIN and result.pet or More.casePick(odds),UDim2.fromOffset(CW,152),UDim2.fromOffset((i-1)*pitch,0)).LayoutOrder=i end
- for _,y in {0,1} do -- the marker: a gold line down the middle with a notch at each end
-  local notch=Instance.new("Frame");notch.Name="Notch";notch.AnchorPoint=Vector2.new(.5,.5);notch.Size=UDim2.fromOffset(18,18);notch.Position=UDim2.new(.5,0,y,0);notch.Rotation=45;notch.BackgroundColor3=Style.ModalColors.Gold;notch.BorderSizePixel=0;notch.ZIndex=8;notch.Parent=window
+ local Kit=Style.Kit
+ local N,WIN,SIDE,GAP,SECONDS,WIDTH,REEL=50,44,116,14,5,600,510;local step=SIDE+GAP
+ local panel=Instance.new("Frame");panel.Name="Roulette";panel.BackgroundTransparency=1;panel.Size=UDim2.fromOffset(WIDTH,200);panel.Position=UDim2.fromOffset(20,118);panel.Parent=body
+ -- (the kit's reel floats over a blurred world; in a window it lies in a well of the window's body)
+ local well=Kit.Panel(Instance.new("Frame"),"dark",{stroke=3,ring=false,radius=12});well.Name="Well";well.AnchorPoint=Vector2.new(.5,.5);well.Position=UDim2.fromScale(.5,.5);well.Size=UDim2.fromOffset(REEL+6,170);well.Parent=panel
+ local reel=Instance.new("Frame");reel.Name="Reel";reel.BackgroundTransparency=1;reel.ClipsDescendants=true;reel.AnchorPoint=Vector2.new(.5,.5);reel.Position=UDim2.fromScale(.5,.5);reel.Size=UDim2.fromOffset(REEL,164);reel.ZIndex=2;reel.Parent=panel
+ local strip=Instance.new("Frame");strip.Name="Strip";strip.BackgroundTransparency=1;strip.Size=UDim2.new(0,N*step,1,0);strip.Parent=reel
+ -- card 1 stands at the right end and the later ones further left: the strip rolls from left to right
+ local function slot(i) return (N-i)*step+step/2 end
+ local tiles,winColor={},Pal.Common
+ for i=1,N do
+  local pet=i==WIN and (result.item or result.pet) or More.casePick(odds)
+  local color=Pal[PetC.Tiers[pet.tier] or PetC.Tiers[1]] or Pal.Common
+  local tile=Kit.RollCard(strip,Style.Pair(color,false),SIDE);tile.card.Position=UDim2.new(0,slot(i),.5,0);tile.card.LayoutOrder=i
+  if pet.skin then Style.ModalArt(tile.picture,"weapon",require(S.WeaponSkins).Styles[pet.skin].Weapon,nil,nil,pet.skin) else petArt(tile.picture,{species=pet.species,tier=pet.tier}) end
+  tiles[i]=tile;if i==WIN then winColor=color end
  end
- local marker=Instance.new("Frame");marker.Name="Marker";marker.AnchorPoint=Vector2.new(.5,0);marker.Size=UDim2.new(0,4,1,0);marker.Position=UDim2.fromScale(.5,0);marker.BackgroundColor3=Style.ModalColors.Gold;marker.BorderSizePixel=0;marker.ZIndex=8;marker.Parent=window
- -- it starts with the first cards in view and stops with the marker somewhere on the winner's card, not dead centre
- local stop=(WIN-1)*pitch+CW/2+(math.random()-.5)*CW*.7-width/2
- local tween=TweenService:Create(strip,TweenInfo.new(SECONDS,Enum.EasingStyle.Quart,Enum.EasingDirection.Out),{Position=UDim2.fromOffset(-stop,12)});tween:Play()
- task.spawn(function()
-  -- a click as each card passes the marker
-  local last=0;local started=os.clock()
-  while card.Parent and os.clock()-started<SECONDS do
-   local index=math.floor((width/2-strip.Position.X.Offset)/pitch)
-   if index~=last then last=index;Sfx.play("Click",.04,.45) end
-   RunService.Heartbeat:Wait()
+ -- the strip's ends fade into the well (the kit fades a canvas group: this is the same to the eye)
+ local wellColor=Kit.P.dark[1]:Lerp(Kit.P.dark[2],.5)
+ for _,side in {0,1} do
+  local fade=Instance.new("Frame");fade.Name="EdgeFade";fade.BorderSizePixel=0;fade.Active=false;fade.BackgroundColor3=wellColor;fade.Size=UDim2.fromOffset(66,164);fade.Position=UDim2.fromOffset(side==0 and (WIDTH-REEL)/2 or (WIDTH+REEL)/2-66,18);fade.ZIndex=3;fade.Parent=panel
+  local g=Instance.new("UIGradient");g.Transparency=side==0 and NumberSequence.new(0,1) or NumberSequence.new(1,0);g.Parent=fade
+ end
+ local furniture=Kit.RollFrame(panel,WIDTH,step)
+ local topAt,bottomAt=furniture.top.Position,furniture.bottom.Position
+ local function bump()
+  local info=TweenInfo.new(.12,Enum.EasingStyle.Quad,Enum.EasingDirection.Out,0,true)
+  furniture.top.Position=topAt;furniture.bottom.Position=bottomAt
+  TweenService:Create(furniture.top,info,{Position=topAt+UDim2.fromOffset(0,-6)}):Play();TweenService:Create(furniture.bottom,info,{Position=bottomAt+UDim2.fromOffset(0,6)}):Play()
+ end
+ -- it starts on the fourth card and stops with the pointers somewhere on the winner's card, then settles on its middle
+ local function centred(i) return REEL/2-slot(i) end
+ local startX,landX=centred(4),centred(WIN);local endX=landX+(math.random()-.5)*.76*SIDE
+ strip.Position=UDim2.fromOffset(startX,0)
+ local rolling=Sfx.play("RollRolling");if rolling then rolling.PlaybackSpeed=5.22/SECONDS end
+ local winPop=Instance.new("NumberValue");local won,rollingOn=nil,true;local elapsed,clock,angle,lastSlot=0,0,0,nil
+ local frame;frame=RunService.RenderStepped:Connect(function(dt)
+  if not card.Parent or not panel.Parent then frame:Disconnect();if rolling and rolling.Parent then rolling:Destroy() end;return end
+  clock+=dt;angle=(angle+dt*60)%360
+  if rollingOn then
+   elapsed+=dt;local k=math.min(elapsed/SECONDS,1)
+   local x=startX+(endX-startX)*(1-(1-k)^5);strip.Position=UDim2.fromOffset(x,0)
+   -- a tick and a jump of the pointers as each card passes under them
+   local at=math.floor((REEL/2-x)/step)
+   if at~=lastSlot then
+    if lastSlot then local tick=Sfx.play("RollTick",.03);if tick then tick.PlaybackSpeed=.95+math.random()*.1 end;bump() end
+    lastSlot=at
+   end
+   if k>=1 then rollingOn=false end
   end
+  local x=strip.Position.X.Offset
+  for i,tile in tiles do
+   local away=math.abs(x+slot(i)-REEL/2)
+   tile.scale.Scale=.9+.25*math.max(0,1-away/step)+(i==won and winPop.Value or 0)
+   tile.ring.Rotation=-90+angle
+  end
+  Kit.RollPulse(furniture.glows,clock)
+ end)
+ task.spawn(function()
+  while rollingOn and card.Parent do RunService.RenderStepped:Wait() end
   if not card.Parent then return end
-  task.wait(.35);if not card.Parent then return end
-  local won=nil;for _,c in strip:GetChildren() do if c.LayoutOrder==WIN then won=c end end
-  if won then won.UIStroke.Color=Style.ModalColors.Gold;TweenService:Create(won.UIStroke,TweenInfo.new(.2,Enum.EasingStyle.Back,Enum.EasingDirection.Out),{Thickness=6}):Play() end
-  task.wait(.75);if not card.Parent then return end
-  body:Destroy()
+  if rolling and rolling.Parent then TweenService:Create(rolling,TweenInfo.new(.3),{Volume=0}):Play();game.Debris:AddItem(rolling,.35) end
+  local settle=TweenService:Create(strip,TweenInfo.new(.3,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{Position=UDim2.fromOffset(landX,0)});settle:Play();settle.Completed:Wait()
+  if not card.Parent then return end
+  won=WIN;Sfx.play("RollWin");bump()
+  TweenService:Create(winPop,TweenInfo.new(.35,Enum.EasingStyle.Back,Enum.EasingDirection.Out),{Value=.14}):Play()
+  Kit.RollBurst(panel,WIDTH/2,100,winColor:Lerp(Color3.new(1,1,1),.35))
+  task.wait(1.3);if not card.Parent then return end
+  frame:Disconnect();body:Destroy()
   local vp=Instance.new("Frame");vp.Size=UDim2.fromScale(.8,.43);vp.Position=UDim2.fromScale(.1,.15);vp.BackgroundTransparency=1;vp.Parent=card
   button(card,t("close"),close,UDim2.fromScale(.4,.08),UDim2.fromScale(.3,.85))
-  More.petReveal(card,vp,result)
+  if result.item then More.skinReveal(card,vp,result) else More.petReveal(card,vp,result) end
  end)
 end
+-- Where a prize is shown: the kit's rays turning slowly behind it in its rarity's colour, and the prize popping in.
+-- Returns the frame its picture goes into.
+function More.revealStage(vp,color)
+ local rays=Style.Kit.Rays(vp,color:Lerp(Color3.new(1,1,1),.25),1.5);rays.ImageTransparency=.15
+ TweenService:Create(rays,TweenInfo.new(14,Enum.EasingStyle.Linear,Enum.EasingDirection.In,-1),{Rotation=360}):Play()
+ local stage=Instance.new("Frame");stage.Name="Stage";stage.BackgroundTransparency=1;stage.AnchorPoint=Vector2.new(.5,.5);stage.Position=UDim2.fromScale(.5,.5);stage.Size=UDim2.fromScale(1,1);stage.Parent=vp
+ local pop=Instance.new("UIScale");pop.Scale=0;pop.Parent=stage
+ TweenService:Create(pop,TweenInfo.new(.35,Enum.EasingStyle.Back,Enum.EasingDirection.Out),{Scale=1}):Play()
+ return stage
+end
+-- The weapon skin case (2026-11-17): the pet case's window and spin with skins in the cards. The purchase is
+-- WeaponAction "skinCase"; the server's answer (SkinCaseOpened) starts the spin. A skin already owned says so on the
+-- last card, with the Zombucks that came back.
+-- gift: the skin a pack's case has given already (the store's Starter Pack): the window opens spinning to it.
+More.showSkinCase=function(name,gift)
+ local case=require(S.Config.SkinCaseConfig)[name];if not case or not state then return end
+ local old=gui:FindFirstChild("PetHatch");if old then old:Destroy() end
+ local previousMenu=panel.Visible and menu or nil
+ panel.Visible=false
+ local card=scaledBy(Style.ModalWindow(Instance.new("Frame")));card.Name="PetHatch";card.Size=UDim2.fromOffset(640,540);card.AnchorPoint=Vector2.new(.5,.5);card.Position=UDim2.fromScale(.5,.5);card.ZIndex=20;card:SetAttribute("FitFixed",true);card.Parent=gui;fitModal(card,true);modalLayouts[card]=function() end;refreshModal()
+ local function closeCase()
+  if More.caseWaiting and More.caseWaiting.card==card then More.caseWaiting=nil end
+  card:Destroy()
+  if previousMenu then menu=previousMenu;panel.Visible=true;render() end
+ end
+ modalTitle(card,t(name),closeCase);Style.Kit.RollPreload()
+ local total=0;for _,e in ipairs(case.Skins) do total+=e.Weight end
+ local odds={};for _,e in ipairs(case.Skins) do table.insert(odds,{skin=e.Skin,tier=e.Tier,chance=e.Weight/total}) end
+ local body=Instance.new("Frame");body.Name="Contents";body.BackgroundTransparency=1;body.Size=UDim2.new(1,0,1,-64);body.Position=UDim2.fromOffset(0,64);body.Parent=card
+ iconImage(body,"modal_skinCase",UDim2.fromOffset(84,84),UDim2.fromOffset(20,-4))
+ local left=gui:GetAttributeChangedSignal("ZoneMenuKey"):Connect(function()
+  if gui:GetAttribute("ZoneMenuKey")~="weapons" and card.Parent and not card:GetAttribute("Spinning") then previousMenu=nil;closeCase() end
+ end)
+ card.Destroying:Connect(function() left:Disconnect() end)
+ label(body,t("skinCaseContains"),UDim2.new(1,-134,0,60),UDim2.fromOffset(110,8),{title=true,textSize=28,align=LEFT})
+ local grid=Instance.new("Frame");grid.Name="Skins";grid.BackgroundTransparency=1;grid.Size=UDim2.new(1,-40,0,290);grid.Position=UDim2.fromOffset(20,84);grid.Parent=body
+ local layout=Instance.new("UIGridLayout");layout.CellSize=#odds>8 and UDim2.fromOffset(110,90) or UDim2.fromOffset(176,176);layout.CellPadding=#odds>8 and UDim2.fromOffset(10,10) or UDim2.fromOffset(12,12);layout.SortOrder=Enum.SortOrder.LayoutOrder;layout.HorizontalAlignment=Enum.HorizontalAlignment.Center;layout.VerticalAlignment=Enum.VerticalAlignment.Center;layout.Parent=grid
+ for i,o in ipairs(odds) do
+  local c=More.caseCard(grid,o,UDim2.new(),nil,o.chance);c.LayoutOrder=i
+  -- the skins already owned are marked: another one of them pays back, it is not lost
+  if weaponState and weaponState.skinsOwned and weaponState.skinsOwned[o.skin] then label(c,"✔",UDim2.fromOffset(34,34),UDim2.new(1,-38,0,4),{title=true,textSize=26,color=Pal.Mint,stroke=true}).ZIndex=5 end
+ end
+ local function blocked() return state.coins<case.Price and "petNoCoins" or nil end
+ local waitingSince
+ local open=button(body,t("caseOpen",{price="$"..short(case.Price)}),function()
+  local reason=blocked()
+  if reason then flash(t(reason),true);return end
+  if waitingSince and os.clock()-waitingSince<3 then return end -- one purchase a press: the answer is on its way
+  waitingSince=os.clock();More.caseWaiting={card=card,name=name,spin=function(result) More.caseSpin(card,body,name,odds,result,closeCase) end}
+  rem.WeaponAction:FireServer("skinCase",name)
+ end,UDim2.new(1,-200,0,64),UDim2.new(0,100,1,-86),blocked() and Pal.Common or Pal.Mint)
+ open.Name="OpenCase";open.UITextSizeConstraint.MaxTextSize=30
+ if gift then More.caseSpin(card,body,name,odds,gift,closeCase) end
+end
+-- the skin that came out, on its card: the gun in it, a burst in its rarity's colour, its name and rarity
+function More.skinReveal(card,vp,result)
+ local tierName=PetC.Tiers[result.tier] or PetC.Tiers[1]
+ Style.ModalArt(More.revealStage(vp,Pal[tierName] or Pal.Common),"weapon",require(S.WeaponSkins).Styles[result.skin].Weapon,nil,nil,result.skin)
+ for i=1,20 do local f=Instance.new("Frame");f.Size=UDim2.fromScale(.018,.018);f.Position=UDim2.fromScale(.5,.4);f.BackgroundColor3=Pal[tierName];f.ZIndex=10;f.Parent=card;TweenService:Create(f,TweenInfo.new(.8),{Position=UDim2.fromScale(math.random(),1),Rotation=math.random(-180,180),BackgroundTransparency=1}):Play();game.Debris:AddItem(f,.9) end
+ label(card,t(result.skin),UDim2.fromScale(1,.11),UDim2.fromScale(0,.58),{title=true,textSize=34})
+ task.wait(.25);if not card.Parent then return end;label(card,t(tierName),UDim2.fromScale(1,.08),UDim2.fromScale(0,.69),{textSize=26,color=Pal[tierName]})
+ if result.duplicate then task.wait(.25);if not card.Parent then return end;label(card,t("skinDuplicate",{n="$"..short(result.refund)}),UDim2.fromScale(1,.07),UDim2.fromScale(0,.77),{textSize=24}) end
+end
+task.spawn(function()
+ rem:WaitForChild("SkinCaseOpened").OnClientEvent:Connect(function(result)
+  local case=More.caseWaiting;More.caseWaiting=nil
+  result.item={skin=result.skin,tier=result.tier}
+  if case and case.card.Parent and case.name==result.case then case.spin(result)
+  elseif result.gift then More.showSkinCase(result.case,result) end
+ end)
+end)
 rem:WaitForChild("PetHatched").OnClientEvent:Connect(function(result)
  local case=More.caseWaiting;More.caseWaiting=nil
  if case and case.card.Parent and case.name==result.pumpkin and not result.starter then case.spin(result) else showPetHatch(result) end
 end)
 petSend("PetSync")
 
-rem:WaitForChild("WeaponState").OnClientEvent:Connect(function(data) local changed=not weaponState or weaponState.equipped~=data.equipped or game.HttpService:JSONEncode(weaponState.owned)~=game.HttpService:JSONEncode(data.owned) or game.HttpService:JSONEncode(weaponState.skins or {})~=game.HttpService:JSONEncode(data.skins or {});weaponState=data;if changed and panel.Visible and (menu=="weapons" or menu=="inventory" or menu=="weaponSkins") then render() end end)
+-- Down in a boss fight (RoadService Road.Down, StoreConfig.Revive): a window over the fallen fighter - get up with a
+-- rising from stock, buy one there and then, or give up; the seconds left tick down beside its title. The server decides
+-- everything: this only shows what it says (the player's DownedUntil and Revives) and sends the choice.
+do
+ local card
+ local function show()
+  if card then card:Destroy();card=nil end
+  local untilAt=p:GetAttribute("DownedUntil");if not untilAt then return end
+  local product=require(S.Config.StoreConfig).Products.Revive;local stock=p:GetAttribute("Revives") or 0
+  local c=scaledBy(Style.ModalWindow(Instance.new("Frame")));c.Name="Downed";c.Size=UDim2.fromOffset(460,stock<=0 and product.Id<=0 and 150 or 226);c.AnchorPoint=Vector2.new(.5,.5);c.Position=UDim2.fromScale(.5,.66);c.ZIndex=30;c.Parent=gui
+  c:FindFirstChildOfClass("UIScale").Scale=uiFactor -- (it was drawn at full size until the screen next changed)
+  card=c
+  local title=modalTitle(c,t("downedTitle"),function() rem.StoreAction:FireServer("giveUp") end) -- (the seconds left tick beside it)
+  local y=70
+  if stock>0 then
+   button(c,t("downedUse",{n=stock}),function() rem.StoreAction:FireServer("revive") end,UDim2.new(1,-40,0,64),UDim2.fromOffset(20,y),Pal.Mint).Name="DownedUse";y+=76
+  elseif product.Id>0 then
+   button(c,t("downedBuy",{n=product.Price}),function() rem.StoreAction:FireServer("product","Revive") end,UDim2.new(1,-40,0,64),UDim2.fromOffset(20,y),Pal.Mint).Name="DownedBuy";y+=76
+  end
+  button(c,t("downedGiveUp"),function() rem.StoreAction:FireServer("giveUp") end,UDim2.new(1,-40,0,56),UDim2.fromOffset(20,y),Pal.Common).Name="DownedGiveUp"
+  task.spawn(function()
+   while c.Parent do
+    local at=p:GetAttribute("DownedUntil");if not at then break end
+    title.Text=t("downedTitle").."  "..tostring(math.max(0,math.ceil(at-workspace:GetServerTimeNow())))
+    task.wait(.2)
+   end
+  end)
+ end
+ p:GetAttributeChangedSignal("DownedUntil"):Connect(function()
+  -- (the time only being moved on - Roblox's purchase window opened or shut - keeps the window as it is)
+  if card and card.Parent and p:GetAttribute("DownedUntil") then return end
+  show()
+ end)
+ p:GetAttributeChangedSignal("Revives"):Connect(function() if card and card.Parent then show() end end)
+end
+rem:WaitForChild("WeaponState").OnClientEvent:Connect(function(data) local watching=panel.Visible and (menu=="weapons" or menu=="inventory" or menu=="weaponSkins");local changed=watching and (not weaponState or weaponState.equipped~=data.equipped or weaponState.dual~=data.dual or weaponState.mainComplete~=data.mainComplete or game.HttpService:JSONEncode(weaponState.dualOwned or {})~=game.HttpService:JSONEncode(data.dualOwned or {}) or game.HttpService:JSONEncode(weaponState.owned)~=game.HttpService:JSONEncode(data.owned) or game.HttpService:JSONEncode(weaponState.skins or {})~=game.HttpService:JSONEncode(data.skins or {}) or game.HttpService:JSONEncode(weaponState.skinsOwned or {})~=game.HttpService:JSONEncode(data.skinsOwned or {}));weaponState=data;if changed then render() end end)
 
 -- Force the interrupted prompt to reset its local hold ring immediately.
 p:GetAttributeChangedSignal("RoadPickupInterruptedAt"):Connect(function()

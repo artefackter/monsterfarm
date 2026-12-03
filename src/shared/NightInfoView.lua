@@ -1,7 +1,11 @@
--- Painted decoration, live/localized text and native controls. No player-data side effects.
+-- The night help and the boss-arena help: three picture cards under a title, a button, a "don't show again" box.
+-- No player-data side effects. Since 2026-11-27 it is built of the UI kit's pieces (UIKit: owner - "replace our UI
+-- with what is there, all of it"); until then the whole window was a painted picture with the text laid on it (the
+-- card pictures are still the painted ones).
 local Icons=require(script.Parent.Icons)
 local L=require(script.Parent.Locale)
 local Tween=game:GetService("TweenService")
+local K=require(script.Parent.UIKit)
 local V={}
 local C={Ink=Color3.fromRGB(78,23,61),Cream=Color3.fromRGB(255,231,182),Gold=Color3.fromRGB(255,193,34),Purple=Color3.fromRGB(86,21,96),Green=Color3.fromRGB(111,213,0)}
 local SPECS={
@@ -16,7 +20,8 @@ local function frame(parent,name,color,z)
 end
 local function text(parent,name,size,color,z)
  local o=Instance.new("TextLabel");o.Name=name;o.BackgroundTransparency=1;o.Font=Enum.Font.GothamBlack;o.TextColor3=color;o.TextScaled=true;o.TextWrapped=true;o.AutoLocalize=false;o.ZIndex=z or 3;o.Parent=parent
- local limit=Instance.new("UITextSizeConstraint");limit.MinTextSize=10;limit.MaxTextSize=size;limit.Parent=o;return o
+ local limit=Instance.new("UITextSizeConstraint");limit.MinTextSize=10;limit.MaxTextSize=size;limit.Parent=o
+ K.Text(o,color==C.Ink and Color3.new(1,1,1) or color);return o
 end
 local function rect(o,x,y,w,h) o.Position=UDim2.fromOffset(x,y);o.Size=UDim2.fromOffset(w,h) end
 local function art(parent,name,key,z)
@@ -32,37 +37,33 @@ function V.Create(parent,callbacks,opts)
  local shade=Instance.new("TextButton");shade.Name="Shade";shade.Size=UDim2.fromScale(1,1);shade.BackgroundColor3=Color3.fromRGB(12,6,25);shade.BackgroundTransparency=1;shade.BorderSizePixel=0;shade.Text="";shade.AutoButtonColor=false;shade.Active=true;shade.Modal=true;shade.ZIndex=1;shade.Parent=root
  local board=frame(root,"NightCard",C.Cream,2);board.BackgroundTransparency=1;board.Active=true;board.AnchorPoint=Vector2.new(.5,.5);board.Position=UDim2.fromScale(.5,.5)
  local scale=Instance.new("UIScale");scale.Parent=board
- local fallback=frame(board,"FallbackFrame",C.Cream,2);fallback.Position=UDim2.fromScale(.065,.08);fallback.Size=UDim2.fromScale(.87,.84);corner(fallback,20);stroke(fallback,Color3.fromRGB(129,64,30),10)
- local skin=art(board,"PaintedNightFrame","night_frame",3);skin.Size=UDim2.fromScale(1,1)
+ local fallback=frame(board,"FallbackFrame",C.Cream,2);fallback.Position=UDim2.fromScale(.065,.08);fallback.Size=UDim2.fromScale(.87,.84);K.Window(fallback)
+ local skin=art(board,"PaintedNightFrame","",3);skin.Size=UDim2.fromScale(1,1);skin.Visible=false
  -- opts.skin: a whole painted window, card pictures, ribbons and button included; only the text is laid on top. It takes
  -- over once its image has loaded (a fresh upload stays blank while Roblox reviews it); until then the night frame.
  local painted=false
- local paintedSkin=opts.skin and art(board,"PaintedSkin",opts.skin,3)
+ local paintedSkin=nil -- (opts.skin, a whole painted window, is no longer shown)
  if paintedSkin then paintedSkin.Size=UDim2.fromScale(1,1);paintedSkin.Visible=false end
  fallback.Visible=skin.Image==""
- local header=frame(board,"FallbackHeader",C.Purple,3);corner(header,18);stroke(header,C.Gold,3);header.Visible=skin.Image==""
- local title=text(board,"Title",64,C.Gold,4);title.TextStrokeColor3=C.Ink;title.TextStrokeTransparency=0
- local timer=text(board,"PhaseTimer",30,C.Cream,4);timer.RichText=true;timer.TextWrapped=false
- local close=Instance.new("TextButton");close.Name="Close";close.BackgroundColor3=Color3.fromRGB(224,48,47);close.Text="";close.AutoButtonColor=true;close.ZIndex=6;close.Parent=board;corner(close,13);stroke(close,C.Gold,3)
- for _,angle in {45,-45} do
-  local line=frame(close,"Cross",C.Cream,7);line.AnchorPoint=Vector2.new(.5,.5);line.Position=UDim2.fromScale(.5,.5);line.Size=UDim2.fromScale(.63,.14);line.Rotation=angle;corner(line,5)
- end
+ local header=frame(board,"FallbackHeader",C.Purple,3);K.Header(header,opts.color or "purple");header.Visible=true
+ local title=text(board,"Title",64,Color3.new(1,1,1),4)
+ local timer=text(board,"PhaseTimer",30,C.Cream,4);timer.RichText=true;timer.TextWrapped=false;timer.TextScaled=false;timer.TextSize=28
+ local close=Instance.new("TextButton");close.Name="Close";close.Text="X";close.TextScaled=true;close.ZIndex=6;close.Parent=board;K.Button(close,K.P.close)
  local cards={}
  for i,spec in opts.specs or SPECS do
-  local tile=frame(board,"Card_"..i,C.Cream,4);corner(tile,15);stroke(tile,C.Gold,3)
+  local tile=frame(board,"Card_"..i,C.Cream,4);K.Panel(tile,"card")
   local picture=art(tile,"Illustration",spec.image,5);picture.BackgroundColor3=C.Purple;picture.BackgroundTransparency=0;picture.ScaleType=Enum.ScaleType.Crop;corner(picture,12)
   local backup=art(picture,"FallbackIcon",spec.fallback,6);backup.AnchorPoint=Vector2.new(.5,.5);backup.Position=UDim2.fromScale(.5,.5);backup.Size=UDim2.fromScale(.55,.65);backup.ScaleType=Enum.ScaleType.Fit;backup.Visible=picture.Image==""
-  local ribbon=frame(tile,"TitleRibbon",C.Purple,6);corner(ribbon,12);stroke(ribbon,C.Gold,2)
-  local heading=text(ribbon,"Heading",29,C.Cream,7);heading.Position=UDim2.fromOffset(8,2);heading.Size=UDim2.new(1,-16,1,-4);heading.TextStrokeColor3=C.Ink;heading.TextStrokeTransparency=0
+  local ribbon=frame(tile,"TitleRibbon",C.Purple,6);K.Panel(ribbon,opts.color or "purple",{stroke=2.5,ring=false})
+  local heading=text(ribbon,"Heading",29,C.Cream,7);heading.Position=UDim2.fromOffset(8,2);heading.Size=UDim2.new(1,-16,1,-4)
   local body=text(tile,"Description",27,C.Ink,6)
   cards[i]={tile=tile,picture=picture,ribbon=ribbon,heading=heading,body=body,spec=spec}
  end
- local acknowledge=Instance.new("TextButton");acknowledge.Name="Acknowledge";acknowledge.Text="";acknowledge.BackgroundColor3=C.Green;acknowledge.AutoButtonColor=true;acknowledge.ZIndex=5;acknowledge.Parent=board;corner(acknowledge,30);stroke(acknowledge,C.Gold,5)
- local gradient=Instance.new("UIGradient");gradient.Rotation=90;gradient.Color=ColorSequence.new(Color3.fromRGB(170,244,15),Color3.fromRGB(62,151,0));gradient.Parent=acknowledge
- local inner=frame(acknowledge,"InnerRim",C.Green,6);inner.BackgroundTransparency=1;inner.Position=UDim2.fromOffset(5,5);inner.Size=UDim2.new(1,-10,1,-10);corner(inner,24);stroke(inner,C.Cream,2)
- local ackText=text(acknowledge,"Caption",48,C.Cream,7);ackText.Position=UDim2.fromOffset(12,3);ackText.Size=UDim2.new(1,-24,1,-6);ackText.TextStrokeColor3=Color3.fromRGB(25,71,13);ackText.TextStrokeTransparency=0
+ local acknowledge=Instance.new("TextButton");acknowledge.Name="Acknowledge";acknowledge.Text="";acknowledge.ZIndex=5;acknowledge.Parent=board;K.Button(acknowledge,"green")
+ local gradient=Instance.new("UIGradient");gradient.Enabled=false;gradient.Parent=acknowledge
+ local ackText=text(acknowledge,"Caption",48,C.Cream,7);ackText.Position=UDim2.fromOffset(12,1);ackText.Size=UDim2.new(1,-24,1,-8)
  local preference=Instance.new("TextButton");preference.Name="DontShowAgain";preference.BackgroundTransparency=1;preference.Text="";preference.ZIndex=5;preference.Parent=board
- local checkBox=frame(preference,"Box",C.Cream,6);corner(checkBox,6);stroke(checkBox,C.Ink,3)
+ local checkBox=frame(preference,"Box",C.Cream,6);K.Panel(checkBox,"steel",{stroke=2.5,ring=false})
  local check=text(checkBox,"Check",33,C.Ink,7);check.Size=UDim2.fromScale(1,1);check.Text="✓";check.Visible=false
  local preferenceText=text(preference,"Caption",25,C.Ink,6);preferenceText.TextXAlignment=Enum.TextXAlignment.Left
  preference.Visible=not opts.noDontShow
@@ -132,7 +133,7 @@ function V.Create(parent,callbacks,opts)
   end
   if portrait then
    skin.ScaleType=Enum.ScaleType.Slice;skin.SliceCenter=Rect.new(200,310,1470,810);skin.SliceScale=.50
-   rect(header,87,72,446,86);rect(title,117,72,386,54);rect(timer,174,129,272,36);rect(close,530,46,52,52)
+   rect(header,40,90,540,92);rect(title,70,92,400,50);rect(timer,104,140,332,36);rect(close,512,108,56,56)
    for i,row in cards do
     rect(row.tile,87,186+(i-1)*264,446,246);rect(row.picture,7,7,197,232)
     rect(row.ribbon,213,10,224,66);rect(row.body,220,86,210,145)
@@ -141,7 +142,7 @@ function V.Create(parent,callbacks,opts)
    rect(checkBox,0,2,36,36);rect(preferenceText,49,0,350,42)
   else
    skin.ScaleType=Enum.ScaleType.Stretch
-   rect(header,317,102,646,108);rect(title,350,100,580,65);rect(timer,465,171,350,38);rect(close,1100,56,65,65)
+   rect(header,83,58,1114,110);rect(title,300,62,680,60);rect(timer,465,122,350,38);rect(close,1122,80,62,62)
    for i,row in cards do
     rect(row.tile,159+(i-1)*326,234,310,310);rect(row.picture,6,6,298,177)
     rect(row.ribbon,5,174,300,47);rect(row.body,13,227,284,77)
@@ -149,7 +150,7 @@ function V.Create(parent,callbacks,opts)
    rect(acknowledge,447,578,386,70);rect(preference,874,589,296,58)
    rect(checkBox,0,12,32,32);rect(preferenceText,45,0,248,58)
   end
-  header.Visible=portrait or skin.Image==""
+  header.Visible=true
   self.Portrait=portrait;self.Scale=scale.Scale
  end
  function view:SetVisible(value)

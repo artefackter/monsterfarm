@@ -4,9 +4,52 @@
 local Progression=require(script.Parent.RoadProgression);local Zone=require(script.Parent.ZoneConfig)
 local MonsterRules=require(script.Parent.Parent.RoadMonsterRules)
 local config={
- Width=140,Length=Progression.Length,Dir=Vector3.new(.5,0,.866),Rim=170*Zone.IslandScale-Zone.Boundary.Inset-.5, -- the island wall (208 until 2026-11-14, when the island grew for the cemeteries)
+ Width=140,Length=Progression.Length,Dir=Vector3.new(0,0,1),Rim=Zone.Island.Radius-Zone.Boundary.Inset-.5, -- the island wall (208 until 2026-11-14, when the island grew for the cemeteries)
  GateLine=5,
  Hold=1.5,Respawn=40,DropBelow=-8,Hearts=5,
+ -- The treadmill trains hearts too (owner, 2026-11-20: "let the treadmill train the player's HP besides the speed -
+ -- playing became hard at once, the mobs one-shot"). Every step on it adds to d.healthPoints what it adds to the
+ -- speed (a profile from before starts with its speed points), and the hearts a runner has on the road are
+ -- Hearts + HeartLog * log10(1 + points / HeartDivisor), whole ones, at most MaxHearts (RoadRules.Hearts): 5 at the
+ -- start, 8 at the second location's speed (10K), 11 at the fourth's, 15 at the cave's (2.5M), 20 at the twelfth's
+ -- (160M). A bite still takes what it took: with two hearts a bite, that is six bites at the fourth location where
+ -- it was three, ten at the twelfth.
+ HeartLog=3,HeartDivisor=900,MaxHearts=25,
+ -- The most hearts one blow may take (owner, 2026-11-17: "Slendrina one-shots the player at any distance"). From
+ -- the fourth location a blow is doubled by BiomeDamage and again by Boss.DamageMult: her charge took 6 hearts of 5,
+ -- and at night her scream too. Now a full-hearted runner always survives one hit, whatever the multipliers.
+ MaxBlow=3,
+ -- Hits a runner takes are at least HitGrace apart (owner, 2026-11-18: "the damage registration problem again -
+ -- bosses from Granny on hit from some unreal range"). Measured at Granny's: a boss and its summoned pack biting in
+ -- the same instant took 7 to 9 hearts in one moment, some 13 a second; now those are one hit. (The other half was the
+ -- picture: a charging boss was drawn up to 27 studs behind where it really was - MutantVisuals.) A boss's own bite
+ -- reaches BossBite of what its size would give (it reached 10 studs from Granny's middle, 12 at the last boss's).
+ HitGrace=.5,BossBite=.75,
+ -- Where a runner is taken to be (owner, 2026-11-18: "at high speed the mobs eat as if from afar"). The server
+ -- learns of a runner's place late, and the runner sees the hit later still: measured in Studio, with no ping at
+ -- all, a bite that needs 6 to 7 studs landed while the monster was 13 to 26 studs behind a runner going 72 studs a
+ -- second (and was drawn 16 to 36 behind: MutantVisuals follows fast monsters closer now too). So the monsters
+ -- aim at where the runner will have got to: their place plus their speed over Base + Ping x their ping seconds
+ -- (at most Max seconds and Studs studs; nothing under MinSpeed).
+ Lead={Base=.1,Ping=1,Max=.35,Studs=40,MinSpeed=20},
+ -- Who says whether a blow landed (owner, 2026-11-23: "the mobs seem to attack the air and the damage comes to
+ -- me", "they hit you when you are on the other side of the arena", "very strong desyncs"). The guess above is
+ -- right only for a runner who keeps straight on: with the first Lead (up to .4 s, 45 studs) a runner going 107
+ -- studs a second was taken to be up to 43 studs from where they were the moment they turned or slowed, and the
+ -- blow landed there - a bite from a monster 30 studs away, a slam across the arena. No guess on the server can be
+ -- right at these speeds, so a moving runner (MinSpeed studs a second and more) is asked: the server offers the
+ -- blow when they may be in it - within its radius plus their speed over Window + their ping seconds (at most
+ -- MaxWindow) plus Margin studs - and their own client answers that it landed if, within Watch seconds, they are
+ -- within the radius plus Slack studs of the monster as it is drawn on their screen (a bite, a catch, a charge, a
+ -- scream) or plus GroundSlack of the marked ground (a slam). No answer within Answer seconds is a miss; a bite
+ -- that missed is offered again every Again seconds while the monster is on them. A runner standing still is
+ -- judged by the server as before - but a charge that hits them lands when their own screen shows it reach them,
+ -- or Sure seconds on at the latest (a charging monster is drawn a tenth of a second behind: the heart went while
+ -- it was still 8 to 14 studs off). (A cheat that never answers is not hurt while it keeps moving: the price of
+ -- hits that are fair to everyone else.)
+ Judge={MinSpeed=8,Window=.3,MaxWindow=.6,Margin=4,Watch=.25,Slack=3,GroundSlack=1,Answer=1.5,Again=.2,Sure=.35},
+ -- A far move waits up to StreamWait seconds for the place it leads to to reach the client (RoadService send).
+ StreamWait=3,
  Bat={Range=8,Cooldown=1.2},
  -- Traps catch only someone else carrying a grave: Stun s, and the grave drops (monsters walk over them; the owner
  -- tried traps on monsters on 2026-11-13 and took it back).
@@ -17,9 +60,15 @@ local config={
  -- the locations' mini cemeteries (filled in below): centre X studs off the road's middle, Radius to the fence, the
  -- graves in a ring of radius Ring, Gap studs short of where the boss arena opens onto the road
  Graveyard={X=38,Radius=15,Ring=8.5,Gap=6},Graveyards={},
- BiomeScale={1,1.12,1.25,1.4,1.55,1.75},
- BiomeHealth={1,1.5,2.2,3.2,4.5,6},
- BiomeDamage={1,1,1,2,2,2},
+ -- Locations 7-12, balanced on 2026-11-18 (owner: "balance of locations 7-12") to carry on the curve of the first
+ -- six, measured as the time the gun earned in a location needs there without upgrades: a plain monster 1.5 s in
+ -- the cave, 1.8 to 2.8 s in 7-12 (it came out 2 to 5 s at first); a slammer 4.6 s, then 5.2 to 8.2 (was 6 to 15);
+ -- a boss 75 s, then 83 to 142 (was 94 to 258). A bite takes two hearts there as in 4-6 (three at first: two bites
+ -- sent a runner back to the gate, ten thousand studs away). Wind-ups stay as long as the cave's, .31 s for a charge
+ -- (Pace and Boss.Level.Windup; they had come down to .22 s).
+ BiomeScale={1,1.12,1.25,1.4,1.55,1.75,1.2,1.25,1.3,1.35,1.4,1.45}, -- (7-12: the five new families are tall as they come)
+ BiomeHealth={1,1.5,2.2,3.2,4.5,6,7,8,10,13,14,16.5},
+ BiomeDamage={1,1,1,2,2,2,2,2,2,2,2,2},
  Announce={Marble=true,Golden=true,Emo=true,Military=true,Ghost=true,Lunar=true},
  -- Boss of every arena: Respawn s after a defeat it is back (asleep) and its main grave locks again.
  -- Kind is kept for the final boss (the Chief), whose grave hatches the DeerChief.
@@ -48,7 +97,7 @@ local config={
   -- HealthMult 3.5 since the finisher became one a fight (below): it was 5 with three finishers taking .45 of it,
   -- so there is as much to shoot off as before.
   HealthMult=3.5,DamageMult=1.5,Enrage={At=.5,Speed=1.25,Rate=1.6},PortalSeconds=15,
-  Level={Rate={1.15,1.3,1.45,1.6,1.8,2},Windup={1,.95,.9,.85,.8,.75},Speed={1.05,1.08,1.1,1.12,1.15,1.18},Summon={0,1,2,2,3,3},Minions={0,2,3,4,5,6},SummonEvery=16},
+  Level={Rate={1.15,1.3,1.45,1.6,1.8,2,2.05,2.1,2.15,2.2,2.25,2.3},Windup={1,.95,.9,.85,.8,.75,.77,.79,.8,.82,.84,.86},Speed={1.05,1.08,1.1,1.12,1.15,1.18,1.2,1.2,1.22,1.22,1.25,1.25},Summon={0,1,2,2,3,3,3,3,3,3,3,3},Minions={0,2,3,4,5,6,6,6,6,6,6,6},SummonEvery=16},
   -- A summoned monster's bite is seen coming (owner, 2026-11-16: "add a visible wind-up before the bite, the damage
   -- as it is"): for Windup s before it bites it flares red and rears, still coming on; the bite lands if its prey is
   -- then within Reach times its usual reach, and misses otherwise. What a bite costs and how often it comes are the
@@ -130,10 +179,17 @@ local config={
   Hoard={Count=3,Radius=30,Respawn=60,MainBehind=84}, -- the main grave's cage stands at the back of the arena (2026-11-14; was 18)
   -- Faster since 2026-11-14 (owner: "at speed 240 I simply outrun it"): 1.1x the location's monster speed (was .95),
   -- so only a runner trained well past the location's recommended speed gets away; a shorter roar (1 s, was 1.6).
-  Chase={Wake=1,Speed=1.1,Catch=4,GiveUp=4,Stuck=1.2,Hop=16},
-  Main={{Kind="Marble"},{Kind="Golden"},{Kind="Golden"},{Kind="Lunar"},{Kind="Lunar"},{Kind="Lunar",Chief=.15}}},
+  -- Caught with one of its graves (owner, 2026-11-18: "it should not kill - it takes 1 HP and hits; as with the
+  -- players' melee weapons, the player flies off; the stronger the monster, the further"; and "the grave must fall -
+  -- the boss knocks it out, it stays where the boss hit the player"): Hit - one heart, the grave dropped on the spot,
+  -- a knock-down of Seconds and a flight of Distance[location] studs away from the boss; the boss goes back to bed,
+  -- and cannot hit the same player again for Again seconds (the knock-down and the immunity after it).
+  Chase={Wake=1,Speed=1.1,Catch=4,GiveUp=4,Stuck=1.2,Hop=16,Hit={Seconds=1,Again=4,Distance={16,20,24,28,34,40,44,48,52,56,60,64}}},
+  Main={{Kind="Marble"},{Kind="Golden"},{Kind="Golden"},{Kind="Lunar"},{Kind="Lunar"},{Kind="Lunar",Chief=.15},{Kind="Lunar"},{Kind="Lunar"},{Kind="Lunar"},{Kind="Lunar"},{Kind="Lunar"},{Kind="Lunar"}}},
  Night={GraveRolls=2,KillReward=2,Speed=1.12,AttackRate=1.2,Health=1.5,Damage=2},
- Population={MaxLive=64,SpawnBudget=2,ActiveDistance=430,SpawnJitter=18,RespawnMin=12,RespawnMax=22},
+ -- (RespawnMin, RespawnMax: 12 and 22 until 2026-11-29 - a third fewer monsters stand on the road and each is back
+ -- half as soon again: RoadMonsterRules.Count)
+ Population={MaxLive=64,SpawnBudget=2,ActiveDistance=430,SpawnJitter=18,RespawnMin=8,RespawnMax=15},
  -- Shoving another player on the road (owner, 2026-11-13): for HitPenalty.Seconds the bully lifts graves HitPenalty.Hold
  -- times slower, and the road's monsters within Provoke.Radius turn on them for Provoke.Seconds. A monster hit by
  -- a shovel turns on whoever hit it the same way.
@@ -144,25 +200,73 @@ local config={
  Slime={},SlimeSpeed=.6,
  -- Obstructions, dressed by location (RoadService): logs in the dark forest, wall in the backrooms, wrecked cars in
  -- the city, a broken fence in the village, rubble in Parasitown, timber and rocks in the cave.
- Walls={{S=140,X=-32,W=26,D=4,Look="Log"},{S=235,X=30,W=28,D=5,Look="Log"},{S=540,X=30,W=28,D=5,Look="Panel"},{S=665,X=-32,W=32,D=4,Look="Panel"},
-  {S=1060,X=-32,W=30,D=4,Look="Cars"},{S=1500,X=30,W=30,D=4,Look="Fence"},{S=2150,X=-30,W=28,D=6,Look="Rubble"},{S=2450,X=30,W=30,D=5,Look="Rubble"},{S=3000,X=30,W=32,D=5,Look="Timber"},{S=3420,X=-30,W=30,D=5,Look="Rocks"}},
+ -- (L the location, F how far along it, 0 to 1: S is worked out below, so they keep their places when a location
+ -- changes length - the road grew on 2026-11-17)
+ Walls={{L=1,F=.33,X=-32,W=26,D=4,Look="Log"},{L=1,F=.56,X=30,W=28,D=5,Look="Log"},{L=2,F=.27,X=30,W=28,D=5,Look="Panel"},{L=2,F=.56,X=-32,W=32,D=4,Look="Panel"},
+  {L=3,F=.38,X=-32,W=30,D=4,Look="Cars"},{L=4,F=.2,X=30,W=30,D=4,Look="Fence"},{L=5,F=.21,X=-30,W=28,D=6,Look="Rubble"},{L=5,F=.57,X=30,W=30,D=5,Look="Rubble"},{L=6,F=.18,X=30,W=32,D=5,Look="Timber"},{L=6,F=.56,X=-30,W=30,D=5,Look="Rocks"}},
  -- Hiding bushes: filled in below along every location's regular stretch (never in an arena). BushRadius is the
  -- hiding spot round a clump's middle; a shot or a swing from it gives the runner away for BushReveal seconds.
  Bushes={},BushRadius=4.6,BushReveal=2,BushSpacing=64,
- BaseSpeed=16,SlowSpeed=10,MaxSpeed=75,SpeedLog=8.8,SpeedDivisor=100,StepSeconds=.5,HitSlow=.65,HitSlowDuration=2.5,
+ -- Speed rebalance (owner, 2026-11-17: "with a big speed I still run like a turtle"): the number on screen went
+ -- from 900 to millions while the run itself only doubled (25 to 55 studs a second). Now 900 gives 29, 10K 51,
+ -- 170K 82, 1M 101, 2.5M 111, up to 160 (it was 16 + 8.8*log10(1+points/100), at most 75). The locations' monsters
+ -- run by the same formula (RoadProgression.EnemySpeed), so they keep pace. Pace is how much faster a location
+ -- runs than it did: everything a monster does on a clock goes that much quicker with it - its lunge, the wind-up
+ -- of every attack, the pause after a blow, the wait between a boss's attacks (owner, the same day: "have you
+ -- adapted the monsters and bosses to the speed? their animations take very long now" - at first only the walk and
+ -- the lunge were). MaxSpeed 190 and Pace 7-12 since 2026-11-18: the twelfth location runs at 156.
+ -- What a location's recommended speed is worth (owner, 2026-11-23: "you need 3 to 4 times the speed the
+ -- recommendation says - in the abandoned city it says 40K, I have 233K and they are on me, biting as fast as they
+ -- can"; "the backrooms cannot be passed with four times the recommended speed"). The plain monsters ran exactly as
+ -- fast as a runner with the recommended points, the points count by logarithm - 233K against 40K is 85 studs a
+ -- second against 66 - and a bite slowed the runner by 35% for 2.5 s: 55 against 66, so the monster that bit was on
+ -- them again before the slow wore off, and so on to the gate. Measured in the city, running without a shot for
+ -- 30 s: 20 bites at 40K, 12 at 233K. Now a location's plain monsters run at MonsterSpeed of that speed (bosses and
+ -- their chase keep theirs: RoadService spawnAgent), and a monster that has bitten stands over its bite for
+ -- BitePause seconds before it gives chase again. And the slow is not renewed: a bite within HitSlowRest
+ -- seconds of the last slow's end costs its hearts but slows nobody (a pack of three kept a runner at the
+ -- recommended speed slowed for good - each came back before the others' slow wore off: 20 bites in 30 s in the
+ -- backrooms at 10K, with the monsters already at .85).
+ -- Measured the same way after: the city at 40K 2 bites, at 233K 2; the backrooms at 40K none.
+ MonsterSpeed=.85,BitePause=.8,HitSlowRest=2.5,
+ -- 2026-11-28 (owner: "a friend who is playing now has 20M speed, and still the mobs of a location that recommends
+ -- 2M catch him. The speed configuration must be reworked so that this does not happen - as in Steal an Egg. The
+ -- speed limit must be taken off altogether"). In that map (ServerStorage.UnGroup: Config.WalkSpeedFor,
+ -- Steal.spawnGuard) the run grows by the logarithm of the points with no ceiling, a zone's guard runs at .97 of a
+ -- runner with the recommended points, and what you carry does not slow you: with the recommended speed you get
+ -- away. Here the run grows the same way (steeper: 25 a tenfold against 14), but the grave on the back took 10 to 30%
+ -- off the runner and nothing off the monsters: 20M points with a Lunar grave is 93 studs a second, the cave's
+ -- monsters (2.5M) run 94 by day and 106 by night. Measured, 30 s for the gate from the cave at night without a
+ -- shot: 4 bites. And under the ceiling of 190 nobody could ever have carried a heavy grave out of the last
+ -- locations.
+ --  * No ceiling: MaxSpeed is gone (RoadRules.Speed).
+ --  * CarryFair: whoever chases a runner with a grave is slowed by that grave's share as well (Carry, above) - the
+ --    recommended speed is honest with any grave, and a pet that lightens the load is a real head start.
+ --  * HitSlowEase: a bite slows a runner the less the further they have outgrown the location - HitSlow at From
+ --    times its recommended points and below, up to Slow at To times and above, by the logarithm in between.
+ CarryFair=true,HitSlowEase={From=1,To=10,Slow=.92},
+ BaseSpeed=16,SlowSpeed=10,SpeedLog=25,SpeedDivisor=400,Pace={1.15,1.5,1.7,1.85,1.95,2.05,2.1,2.15,2.2,2.25,2.3,2.35},StepSeconds=.5,HitSlow=.65,HitSlowDuration=2.5,
  -- Levels 6-7 (2026-11-12) reuse the level-5 model with glowing rails (HouseService.RefreshTreadmill).
  Treadmill={{Rate=3},{Rate=15,Price=5000},{Rate=60,Price=50000},{Rate=300,Price=500000},{Rate=1500,Price=5000000},{Rate=6000,Price=25000000},{Rate=24000,Price=100000000}},
- TreadmillSpot={X=27,Z=-24,W=6.4,D=12,Y=-.5},
+ -- (2026-11-28: by the side fence between the workbench and the cemetery, turned a quarter - Yaw; its console, the
+ -- model's -Z end, to the fence. It stood behind the heap at -7, 46, pointing at the gate, since 2026-11-23.)
+ TreadmillSpot={X=-46,Z=-10,W=6.4,D=12,Y=-.5,Yaw=90},
 }
+for _,w in config.Walls do local d=Progression.Districts[w.L];w.S=math.floor(d.From+(d.To-d.From)*w.F) end
 local pools={
  {Wooden=90,Stone=10},{Wooden=25,Stone=75},{Stone=65,Marble=35},
  -- Emo, Military and Ghost (2026-11-14) turn up from the village on, more of them further along
  {Stone=15,Marble=60,Golden=20,Emo=5},{Marble=35,Golden=35,Emo=10,Military=7,Ghost=3,Lunar=10},{Golden=45,Emo=10,Military=10,Ghost=8,Lunar=27},
+ -- the six locations of 2026-11-18: the same kinds, the rare ones more and more often
+ {Golden=42,Emo=10,Military=10,Ghost=8,Lunar=30},{Golden=38,Emo=10,Military=10,Ghost=9,Lunar=33},{Golden=34,Emo=10,Military=10,Ghost=10,Lunar=36},
+ {Golden=30,Emo=10,Military=10,Ghost=11,Lunar=39},{Golden=26,Emo=10,Military=10,Ghost=12,Lunar=42},{Golden=22,Emo=10,Military=10,Ghost=13,Lunar=45},
 }
 -- The hoard round a sleeping boss: the location's best graves.
 local arenaPools={
  {Stone=70,Marble=30},{Stone=20,Marble=80},{Marble=60,Golden=40},
  {Marble=20,Golden=70,Emo=10},{Golden=50,Emo=15,Military=10,Ghost=5,Lunar=20},{Golden=30,Emo=12,Military=12,Ghost=11,Lunar=35},
+ {Golden=30,Emo=12,Military=12,Ghost=11,Lunar=35},{Golden=28,Emo=12,Military=12,Ghost=12,Lunar=36},{Golden=26,Emo=12,Military=12,Ghost=13,Lunar=37},
+ {Golden=24,Emo=12,Military=12,Ghost=14,Lunar=38},{Golden=22,Emo=12,Military=12,Ghost=15,Lunar=39},{Golden=20,Emo=12,Military=12,Ghost=16,Lunar=40},
 }
 for i,d in Progression.Districts do
  -- The regular stretch: from the location's start to a little before its arena.
@@ -175,21 +279,24 @@ for i,d in Progression.Districts do
  -- forest's are nearly all wooden, and the tutorial sends a newcomer to the nearest. It stands at the location's end,
  -- just short of the boss, on the side across from its arena (owner, the same day; it stood mid-way before), stepped
  -- back if an obstruction is in the way (RoadArt dresses it).
- local G=config.Graveyard;local yard
- local side=-d.PocketSide
- local s0=d.PocketS-Progression.DoorWidth/2-G.Radius-G.Gap
- for back=0,240,10 do
-  local s,x,r=s0-back,side*G.X,G.Radius
-  local free=s-r-8>from and not Progression.PocketAt(s,x,r+6)
-  for _,w in config.Walls do if math.abs(w.S-s)<w.D/2+r+6 and math.abs(w.X-x)<w.W/2+r+6 then free=false end end
-  if free then yard={S=s,X=x,Radius=r,Side=side,Location=i};break end
- end
- yard=yard or {S=s0,X=side*G.X,Radius=G.Radius,Side=side,Location=i}
- table.insert(config.Graveyards,yard)
+ -- No mini cemeteries since 2026-11-28 (owner, with a picture of one: "take this off the roads, please; let us go
+ -- back to graves simply lying at random on the road, not in these places"): the same number of graves - one per
+ -- 180 studs of the location, at least four - each at a place of its own anywhere across the road's width, clear of
+ -- the boss arenas, of the obstructions and of each other. The places come from a fixed seed, so the server and
+ -- every client agree on them. (config.Graveyards stays empty: RoadArt builds none.)
  local count=math.max(4,math.ceil(length/180))
+ local rng=Random.new(9100+i);local taken={}
  for n=1,count do
-  local a=(yard.Side>0 and math.pi or 0)+(n-.5)/count*math.pi*2 -- half a step off the opening (it faces the road's middle)
-  table.insert(config.Spots,{S=yard.S+math.sin(a)*G.Ring,X=yard.X+math.cos(a)*G.Ring,Pool=pools[i],Yard=i})
+  local s,x
+  for try=1,80 do
+   s,x=rng:NextNumber(from+14,to-10),rng:NextNumber(-(config.Width/2-12),config.Width/2-12)
+   local free=not Progression.PocketAt(s,x,10)
+   for _,w in config.Walls do if math.abs(w.S-s)<w.D/2+8 and math.abs(w.X-x)<w.W/2+8 then free=false end end
+   for _,q in taken do if math.abs(q.S-s)<20 and math.abs(q.X-x)<20 then free=false end end
+   if free then break end
+  end
+  table.insert(taken,{S=s,X=x})
+  table.insert(config.Spots,{S=s,X=x,Pool=pools[i]})
  end
  -- The sleeping boss's hoard: a ring of graves round its bed (free to steal, if you can outrun it), and behind the
  -- bed the main grave, locked until the boss falls (RoadService).
@@ -199,17 +306,25 @@ for i,d in Progression.Districts do
  local cap=table.find(order,main.Kind);local pool={}
  for kind,w in arenaPools[i] do if table.find(order,kind)<cap then pool[kind]=w end end
  if next(pool)==nil then pool={[order[math.max(1,cap-1)]]=100} end
- for n=1,hoard.Count do
-  local t=(n-.5)/hoard.Count*math.pi*2
-  table.insert(config.Spots,{S=d.PocketS+math.sin(t)*hoard.Radius,X=d.PocketX+math.cos(t)*hoard.Radius,Pool=pool,Guard=i,Respawn=hoard.Respawn})
+ -- every one of the location's arenas has its hoard and its main grave (Guard and Arena are the arena's number in
+ -- Progression.Arenas, Location the location's); only the last boss's main grave may hold the Chief
+ for _,k in d.Arenas do
+  local pa=Progression.Arenas[k]
+  for n=1,hoard.Count do
+   local t=(n-.5)/hoard.Count*math.pi*2
+   table.insert(config.Spots,{S=pa.PocketS+math.sin(t)*hoard.Radius,X=pa.PocketX+math.cos(t)*hoard.Radius,Pool=pool,Guard=k,Location=i,Respawn=hoard.Respawn})
+  end
+  table.insert(config.Spots,{S=pa.PocketS+pa.DirS*hoard.MainBehind,X=pa.PocketX+pa.DirX*hoard.MainBehind,Pool={[main.Kind]=100},Arena=k,Location=i,Main=true,Chief=pa.Slot==#d.Arenas and main.Chief or nil})
  end
- table.insert(config.Spots,{S=d.PocketS+d.DirS*hoard.MainBehind,X=d.PocketX+d.DirX*hoard.MainBehind,Pool={[main.Kind]=100},Arena=i,Main=true,Chief=main.Chief})
  local enemies=MonsterRules.Count(length)
  for n=1,enemies do
   table.insert(config.Imps,{S=from+length*(n-.3)/(enemies+.5),X=n%2==0 and 24 or -24,Kind="Imp",Speed=14,Biome=i,RandomVariant=true,MinS=from+12,MaxS=to-4})
  end
- local boss=MonsterRules.Bosses[i]
- table.insert(config.Imps,1,{S=d.PocketS,X=d.PocketX,Kind=boss.Kind,Speed=14,Biome=i,Boss=i,Variant=boss})
+ -- a boss in each arena (Boss is the arena's number, Biome the location's)
+ for _,k in d.Arenas do
+  local pa=Progression.Arenas[k];local boss=MonsterRules.Bosses[k]
+  table.insert(config.Imps,1,{S=pa.PocketS,X=pa.PocketX,Kind=boss.Kind,Speed=14,Biome=i,Boss=k,Variant=boss})
+ end
 end
 -- Bushes: every BushSpacing studs, on the first of four lanes that keeps clear of graves, logs and slime.
 local function clear(s,x)

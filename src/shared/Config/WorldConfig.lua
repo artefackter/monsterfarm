@@ -11,11 +11,19 @@ local themes={
  {Name="roadVillage",Floor="8C7A63",Path="A8957A",Wall={"C2B092","B5A385","CBBB9E"},Cap="7E6248",Fog="CDB394",Density=.08},
  {Name="roadParasitown",Floor="8E8C8C",Path="B3B1B1",Wall={"5A5456","4E484A","625C5E"},Cap="6E1E24",Fog="A08A8E",Density=.1},
  {Name="roadCave",Floor="6D5D62",Path="95868A",Wall={"7A6E72","6E6266","84787C"},Cap="5A4A4E",Fog="9C8A8F",Density=.1},
+ -- The six locations of 2026-11-18 (art/road-concepts-expansion-v1, built from art/road-expansion-kit-v1): Kit is the
+ -- prefix of the location's pieces in ReplicatedStorage.ArtModels (RoadArt lays its floor, facades, props and arena).
+ {Name="roadPrison",Kit="SC",Floor="6F757D",Path="8A9098",Wall={"4A5058","424850","525860"},Cap="E0862E",Fog="9AA0A8",Density=.08},
+ {Name="roadMall",Kit="TC",Floor="B3A698",Path="D9C9A8",Wall={"3E6E6A","366460","467672"},Cap="2E5C58",Fog="C8C0B4",Density=.06},
+ {Name="roadPizzeria",Kit="PZ",Floor="8A6A58",Path="E3CFA3",Wall={"8E2F2F","822727","9A3737"},Cap="5E1E1E",Fog="C9A08A",Density=.07},
+ {Name="roadZoo",Kit="ZO",Floor="B8905E",Path="DCC08A",Wall={"6E6A4A","646042","78744F"},Cap="4E5A34",Fog="CDB98A",Density=.07},
+ {Name="roadRift",Kit="IR",Floor="6E6684",Path="9A90B0",Wall={"5A5272","504868","645C7C"},Cap="8E7AD0",Fog="8E86A8",Density=.1},
+ {Name="roadSpace",Kit="DS",Floor="56627A",Path="6E7C96",Wall={"3A4458","323C50","424C60"},Cap="5AD0E8",Fog="2A3348",Density=.12},
 }
 for i,d in P.Districts do
  local t=themes[i];t.From=d.From;t.To=d.To;t.At=d.From+30;t.RecommendedSpeed=d.RecommendedSpeed
  t.Arena=d.Arena;t.ArenaFrom=d.ArenaFrom;t.ArenaTo=d.ArenaTo;t.Index=i
  t.Title="location"..d.Id
- t.Emoji=({DarkForest="🌑",Backrooms="💡",City="🏙️",Village="🏚️",Parasitown="🦠",Cave="⛏️"})[d.Id]
+ t.Emoji=({DarkForest="🌑",Backrooms="💡",City="🏙️",Village="🏚️",Parasitown="🦠",Cave="⛏️",Prison="🔒",Mall="🛒",Pizzeria="🍕",Zoo="🦁",Rift="🌀",Space="🚀"})[d.Id]
 end
 return {StudTexture='rbxassetid://124290005827914',StudTile=4,Districts=themes}

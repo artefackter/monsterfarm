@@ -83,6 +83,8 @@ function I.Settings(p,key,value)
  p:SetAttribute(key,value);Act.Push(p);return true
 end
 function I.ProcessReceipt(receipt)
+ -- the store's own products first (StoreService: coin packs, risings); the rest are the upgrade boards'
+ local store=require(script.Parent.StoreService).Receipt(receipt);if store~=nil then return store end
  local decision=Enum.ProductPurchaseDecision;local p=game.Players:GetPlayerByUserId(receipt.PlayerId);local d=p and D.Profiles[p]
  if not d or I.ReceiptBusy[p] then return decision.NotProcessedYet end
  local key;for k,v in C.Products do if v.Id>0 and v.Id==receipt.ProductId then key=k;break end end
@@ -131,36 +133,27 @@ function I.Init(push)
  for key,cfg in C.Zones do if key~='freeGift' or C.GroupId>0 then
   local cf=CFrame.new(cfg.Position+Vector3.new(0,P.PlazaTop+.22,0))
   local q=part(folder,key,Vector3.one,cf,cfg.Color);q.Transparency=1;q:SetAttribute('MenuZone',key);q:SetAttribute('Radius',cfg.Radius or C.ZoneRadius);I.Zones[key]=q
-  local asset=({weapons='V3_StallWeapons',pumpkins='V3_StallPets',traps='V3_StallBrawler',quests='V3_QuestBoard',rewards='V3_RewardChest',freeGift='V3_GiftChest',merge='V3_MergeTable',info='V3_QuestBoard'})[key]
-  local shop=key=='weapons' or key=='pumpkins' or key=='traps'
+  -- The stands are the owner's models of 2026-11-28 (art/center-review-v2, in ArtModels under these names): four
+  -- stalls, the quest board, the book of tips, the reward chest. They face -Z, their middle on the paving. A stall is
+  -- 16.6 wide and 13.2 deep with its counter 7.5 to the front, so it stands 11.4 behind its entry circle - its front
+  -- corners clear of the paths either side. The gift box has no model: it is PlazaStands' block one. (Blocks built
+  -- here stood for an afternoon; the painted WorldV3 models before that.)
+  local asset=({weapons='Gunsmith',pumpkins='PetNursery',traps='Brawler',weaponSkins='Skinner',quests='QuestBoard',rewards='RewardChest',info='InformationBook'})[key]
+  local shop=key=='weapons' or key=='pumpkins' or key=='traps' or key=='weaponSkins'
   local outward=Vector3.new(cfg.Position.X,0,cfg.Position.Z).Unit
-  local pos=cf.Position+outward*(shop and 2.5 or 1.5)
+  local pos=Vector3.new(cfg.Position.X,P.PlazaTop,cfg.Position.Z)+outward*(shop and 11.4 or 5.5)
   local at=CFrame.lookAt(pos,Vector3.new(0,pos.Y,0))
-  if key=='merge' or key=='quests' or key=='rewards' then at=CFrame.new(pos)*CFrame.Angles(0,math.pi,0) end
-  local m=WA.Model(asset,folder,at,key=='info' and {scale=Vector3.new(1.5,1.5,1)} or nil);m.Name='Stand_'..key
-  if key=='traps' or key=='pumpkins' then
-   m.Canopy:Destroy()
-   Art.Spawn(key=='traps' and 'V3_StallPets' or 'V3_StallBrawler',m,at,{skip={Main=true}})
-  end
-  local stand=part(m,'Title',Vector3.one,at*CFrame.new(0,shop and 9.6 or key=='info' and 10 or key=='quests' and 8.2 or 6,0),cfg.Color);stand.Transparency=1;label(stand,cfg.Title)
-  if key=='merge' then
-   P.Solid(m,'TableBlock',Vector3.new(11,4,6),at*CFrame.new(0,2,0))
-   part(m,'MergePlaque',Vector3.new(9,1.8,.25),at*CFrame.new(0,6,2.3),'FFD65C')
-   P.SignText(m,at*CFrame.new(0,6,2.14),Vector3.new(8.6,1.5,.02),'hubMergeHint')
-  end
-  if key=='quests' or key=='info' then
-   local factor=key=='info' and 1.5 or 1
-   P.Solid(m,'BoardBlock',Vector3.new(8*factor,6*factor,.8),at*CFrame.new(0,5*factor,0))
-  end
-  if key=='info' then
-   local face=part(m,'InfoPaper',Vector3.new(10.8,7.8,.06),at*CFrame.new(0,7.5,-.72),'FFF3CF')
-   local title=P.SignText(m,at*CFrame.new(0,10,-.77),Vector3.new(10.1,1.6,.03),'info',Color3.fromHex('7741BA'))
-   local body=P.SignText(m,at*CFrame.new(0,6.5,-.77),Vector3.new(10,4.5,.03),'hubInfoBoard')
-  end
+  local m
+  if asset and Art.Has(asset) then m=WA.Model(asset,folder,at);m.Name='Stand_'..key
+  else m=Instance.new('Model');m.Name='Stand_'..key;m.Parent=folder;require(script.Parent.PlazaStands).Build(key,m,at*CFrame.new(0,.22,0)) end
+  local stand=part(m,'Title',Vector3.one,at*CFrame.new(0,shop and 15.4 or key=='quests' and 8 or 6.6,shop and -3 or 0),cfg.Color);stand.Transparency=1;label(stand,cfg.Title)
+  -- what you bump into
   if shop then
-   local npc=Instance.new('Model');npc.Name='Vendor';Art.BuildZombie(npc,at*CFrame.new(0,.6,1.3),{id=key,type=key=='weapons' and 'Knight' or key=='pumpkins' and 'Gardener' or 'Cowboy',tier=1});npc.Parent=m
-   P.Solid(m,'Counter',Vector3.new(11,3,1),at*CFrame.new(0,1.5,-3))
-  end
+   P.Solid(m,'StallBlock',Vector3.new(15.6,8,10.6),at*CFrame.new(0,4,.4))
+   require(script.Parent.PlazaStands).Vendor(m,at*CFrame.new(0,1.35,.2),key) -- (an R15 figure; a zombie kept shop till 2026-11-28)
+  elseif key=='quests' then P.Solid(m,'BoardBlock',Vector3.new(10,5.8,1),at*CFrame.new(0,2.9,0))
+  elseif key=='info' then P.Solid(m,'BookBlock',Vector3.new(3.6,3.8,3),at*CFrame.new(0,1.9,0))
+  elseif key=='rewards' then P.Solid(m,'ChestBlock',Vector3.new(6.4,3.8,4.2),at*CFrame.new(0,1.9,0)) end
 
  end end
  RS.Remotes.InterfaceAction.OnServerEvent:Connect(function(p,op,arg,value,...)
@@ -177,7 +170,11 @@ function I.Init(push)
   elseif op=='setting' then ok=I.Settings(p,arg,value)
   elseif op=='dex' then local page,n=string.match(arg or '', '^(%a+):(%d+)$');if page then ok=Rules.ClaimDex(d,page,tonumber(n));Act.Push(p) end
   elseif op=='dexMon' then ok=type(arg)=='string' and #arg<40 and Rules.ClaimMonster(d,arg);if ok then Act.Push(p) end -- one monster's reward (2026-11-14)
-  elseif op=='dexAll' then local i=tonumber(arg);ok=i~=nil and i%1==0 and Rules.ClaimLocation(d,i);if ok then Act.Push(p) end
+  elseif op=='dexAll' then
+   -- one location's rewards, or every location's ("all": the Monsterdex's bottom button, 2026-11-17)
+   if arg=='all' then for i=1,#require(RS.Shared.Config.LocationMonsters).Sets do if Rules.ClaimLocation(d,i) then ok=true end end
+   else local i=tonumber(arg);ok=i~=nil and i%1==0 and Rules.ClaimLocation(d,i) end
+   if ok then Act.Push(p) end
   elseif op=='gift' then ok=I.Gift(p)
   elseif op=='trap' then ok=Act.Select(p,4)
   elseif op=='product' then local cfg=C.Products[arg];local q=I.Quote(p,arg);if cfg and cfg.Id>0 and I.NearBoard(p,arg) and q and not q.max and not q.reason then game:GetService('MarketplaceService'):PromptProductPurchase(p,cfg.Id);ok=true end

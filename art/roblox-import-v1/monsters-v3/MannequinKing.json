@@ -1,0 +1,69 @@
+{
+ "name": "MannequinKing",
+ "pose": "rest",
+ "groups": {
+  "Body": {
+   "tris": 364,
+   "textured": false
+  },
+  "Head": {
+   "tris": 796,
+   "textured": false
+  },
+  "ArmR": {
+   "tris": 540,
+   "textured": false
+  },
+  "LegR": {
+   "tris": 280,
+   "textured": false
+  },
+  "ArmL": {
+   "tris": 360,
+   "textured": false
+  },
+  "LegL": {
+   "tris": 280,
+   "textured": false
+  }
+ },
+ "pivots": {
+  "Head": [
+   0,
+   6.2,
+   0
+  ],
+  "ArmR": [
+   -0.92,
+   5.85,
+   -0.02
+  ],
+  "LegR": [
+   -0.34,
+   3.4,
+   -0.05
+  ],
+  "ArmL": [
+   0.92,
+   5.85,
+   -0.02
+  ],
+  "LegL": [
+   0.34,
+   3.4,
+   -0.05
+  ]
+ },
+ "bounds": [
+  [
+   -1.5425196886062622,
+   -0.01000000536441803,
+   -1.559999942779541
+  ],
+  [
+   1.4521691799163818,
+   8.699999809265137,
+   0.7549999952316284
+  ]
+ ]
+}
